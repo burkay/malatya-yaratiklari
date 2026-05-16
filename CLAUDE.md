@@ -12,6 +12,16 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
 ## Run
 - Double-click `index.html`, or open it in any modern browser. No server needed.
 
+## Repo & git
+- GitHub: `burkay/malatya-yaratiklari` — **private**, default branch `main`
+  (https://github.com/burkay/malatya-yaratiklari).
+- `.gitignore` excludes the copyrighted ROM (`*.gb`), saves (`*.srm`/`*.sav`),
+  `.claude/`, temp files. **Never commit the ROM / `.srm`** (see Legal/IP).
+- `gh` CLI is installed but **not on the Git Bash PATH**; full path is
+  `/c/Program Files/GitHub CLI/gh.exe`. For commits/pushes just use git:
+  `git -C "<repo>" add -A && git -C "<repo>" commit -m "…" && git -C "<repo>" push`.
+- Make public later: `gh repo edit burkay/malatya-yaratiklari --visibility public`.
+
 ## Status / roadmap
 - [x] v0.1 — turn-based **battle system**: types/effectiveness, stat stages,
       buff/debuff/heal moves, speed turn order, AI, animations, select, win/lose/run.
