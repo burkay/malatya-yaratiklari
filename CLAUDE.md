@@ -1,0 +1,188 @@
+# Malatya Yaratıkları (Malatya Creatures)
+
+## Purpose
+A Pokémon-style game built from scratch, with **original creatures themed around Malatya**
+(apricots/kayısı, Aslantepe, Tohma canyon, Nemrut, Battal Gazi). UI text is Turkish.
+Old Pokémon games are the design inspiration — this is original IP, not a fan game.
+
+## Tech stack
+- **Single-file web game**: `index.html` — HTML5 Canvas + vanilla JS (no deps, no build).
+- Creature art is drawn programmatically with canvas paths (no image assets).
+
+## Run
+- Double-click `index.html`, or open it in any modern browser. No server needed.
+
+## Status / roadmap
+- [x] v0.1 — turn-based **battle system**: types/effectiveness, stat stages,
+      buff/debuff/heal moves, speed turn order, AI, animations, select, win/lose/run.
+- [x] v0.2 — **authentic Gen-1 mechanics** (formulas only; original creatures):
+      DV-based stat formula (`gStat`/`gHp`), exact Gen-1 nested-floor damage,
+      base-Speed critical hits, the 1/256 accuracy quirk, ±6 stat stages,
+      medium-fast EXP curve (`n^3`) + level-up, progress persisted in `G.roster`.
+- [x] v0.3 — **overworld**: original 24×16 Malatya tile map (Battalgazi köyü,
+      kayısı orchards, Tohma deresi + köprü, Nemrut/Aslantepe rocks), grid
+      movement (arrows/WASD), camera, signs, tall-grass wild encounters wired
+      into the battle engine; lose → respawn at the village, progress persists.
+- [x] v0.4 — **polish**: synthesized WebAudio SFX + **original chiptune music**
+      (overworld / battle / victory / defeat themes, swap by screen+outcome)
+      + per-terrain footsteps
+      (grass / tall grass / path / bridge / flowers) + mute (M / button),
+      localStorage autosave + title "Devam Et", overworld party HUD (Lv + EXP bar),
+      encounter flash transition with fair ramping pacing, animated title mascots.
+      Audio note: all music/SFX are composed/synthesized in-code — never sample
+      or transcribe copyrighted tunes (keep it original IP).
+- [x] v0.5 — **catching**: Malatya-themed jars (`ITEMS`: Kayısı/Bakır/Altın Küp),
+      **authentic Gen-1 capture math** — break-free gate roll (`ITEMS[].gate`)
+      then `f = floor(maxHp*255/bf)/max(1,floor(hp/4))` comparison
+      (`ITEMS[].bf`); jars map to Poké/Great/Ultra tiers; no status bonus
+      (game has no statuses); Gen-1-style 3-shake wobble. "Yakala" command.
+      Collection screen "Yaratıklarım" (C / 🎒 button) to view & switch the
+      active creature; `G.bag` persisted; ~35% jar drop on a win.
+- [x] v0.6 — **multi-area world**: `AREAS` registry (Kayısı Bahçeleri / Tohma
+      Kanyonu / Nemrut Tepeleri / Aslantepe Höyüğü), per-area builders,
+      `T_GATE` transitions (`EXITS`), `loadArea` + `AREA_CACHE`, weighted
+      per-area encounter tables with level bands (`rollEncounter`), area saved
+      in localStorage, flash on area change. Loss still respawns at the village.
+- [x] v0.7 — **per-area music** (`TRACKS.kanyon/nemrut/aslantepe`; Bahçeler keeps
+      the default theme; swaps on area change) + **economy & shop**: `G.money`
+      (🪙 in HUD, earned from wins ~8×lvl), `T_NPC` merchant in the village,
+      `#screen-shop` to buy jars (`ITEMS[].price`), money persisted.
+- [x] v0.8 — **Gen-1 status conditions** + **speed-based run**: non-volatile
+      `slp/frz/par/brn/psn` + volatile confusion & flinch (`combatant.status`/
+      `slpTurns`/`volat`); `preMoveBlocked` gate (freeze→sleep→flinch→confuse→
+      par), `endRound` burn/poison 1/16 tick, burn ½ Atk, par ¼ Spd, Ateş
+      burn-immunity + Ateş thaws freeze, catch status bonus S (25/12), HUD
+      badge. Moves carry `{status,chance}` / `{flinch}` secondaries + a
+      `kind:"status"` move (kayisah "Uyku Poleni"). `tryRun` uses the Gen-1
+      escape formula (`G.runs` attempt counter, paralysis-aware speeds).
+- [x] v0.9 — **persistent HP/status + village healer**: `G.roster[id]` now also
+      stores `hp`/`st`; `makeCombatant` restores them (enemies pass neither →
+      full/clean), `endBattle` persists them every battle. Whiteout (loss) =
+      Gen-1: respawn at village fully healed (`hp:undefined`/`st:null`). New
+      `T_HEAL` tile + `useHealer()` in Battalgazi köyü (18,8): free full heal +
+      status cure. Damage/status now carry across wins & flees → sustain loop.
+- [x] v1.0 — **party + mid-battle switching** (Tier 2): `G.party` = ordered ids
+      ≤6 (`PARTY_MAX`); box = `roster − party`; `G.activeId` is a synced alias
+      of the lead (`syncLead`). Battle builds `G.partyMon` for the whole party
+      (`G.pIndex` on-field, `G.participated` set). "🔄 Değiştir" command —
+      voluntary switch costs the turn (`enemyResponds`), forced switch on faint
+      is free; whiteout only when the **whole** party faints. Switching clears
+      stages + volatile (`resetVolatile`, Gen-1). Gen-1 **EXP split**:
+      `awardExp(p,e,parts)` divides among non-fainted participants. `endBattle`
+      persists every member; healer heals the whole party. Collection screen →
+      Takım/Kutu manager (lead/box/add). Save bumped to **v2** (`party` array;
+      v1 saves migrate from `activeId`). HUD party pips + `👥 alive/total`.
+- [x] v1.1 — **iklimli köyler**: the 4 areas are now distinct climate villages
+      (`AREAS[].climate` → `CLIMATES`): Battalgazi (ılıman), Tohma (serin
+      kanyon), Köz (volkanik), Höyük (bozkır). `CLIM` palette (set in
+      `loadArea`, read by `drawTile`) recolors grass/tall/tree/rock/water and
+      switches vegetation by `CLIM.flora` (apricot/reed/ember/steppe) — visual
+      + content only, no battle effect. Builders gained köy house clusters
+      (`T_BLD`) + rewritten signs. New per-village signature fauna in `SPECIES`
+      (Dutkuş/Sazkeler/Korbaykuş/Bozkurt) added to each area's `enc` table.
+- [x] v1.2 — **karlı köy (Beydağı)**: 5th area `kar` (`buildKar`, climate
+      `karli`, two-way east gate ↔ Köz Köyü/nemrut). New walkable `T_SNOW`
+      tile (snow patches; own `drawTile` branch + footstep crunch; **not** in
+      `BLOCKED`). `CLIM.snow` flag drives `drawSnow()` — a `CLOCK`-driven
+      light falling-snow screen overlay in `drawWorld`. `flora:"snow"` frosts
+      `T_TALL`/`T_FLOW`. New signature creature `kartilki` (Su) in `kar.enc`.
+- [x] v1.3 — **havalı köyler + genelleştirilmiş hava katmanı**: `drawSnow`
+      → `drawWeather(camX,camY)` switching on `CLIM.weather`
+      (`snow|rain|wind|sun`); `karli` migrated `snow:true`→`weather:"snow"`;
+      `drawWorld` check `CLIM.snow`→`CLIM.weather` (still pre-avatar, camera-
+      anchored — no player drift). 3 new villages: **Sürgü** (`yagmur`, rain
+      streaks), **Günova** (`gunes`, warm `drawSun()` ambient glow),
+      **Rüzgârtepe** (`ruzgar`, ~8 drifting leaves). New climates
+      `yagmurli/sicak/ruzgarli`; signature creatures `yagkurba` (Su) /
+      `gunbas` (Ateş) / `yelyaprak` (Meyve). Gates added: `kar`→`yagmur`
+      (east), `aslantepe`→`gunes` (south), `gunes`→`ruzgar` (east); all
+      existing exits preserved. No new tiles (overlays only). Per-weather
+      `TRACKS` themes added (`kar/yagmur/gunes/ruzgar`, keyed by AREA id).
+- [x] v1.4 — **müzik tarzı: upbeat platformer**: all overworld/village/
+      weather themes recomposed fast, major-key, bouncy & syncopated in the
+      spirit of classic platformer chiptune (original notes — never
+      transcribed, per the IP rule). Bright square lead (`tk.wave||"square"`,
+      no track sets `wave`) + oom-pah triangle bass; steady hi-hat on every
+      theme except the `defeat` loss cue (`wantHat = MUS.track==="defeat" ?
+      false : (i%2===0)`). `battle`/`victory`/`defeat` melodies unchanged.
+      (An earlier slow drama-score pass was tried and reverted per feedback.)
+      New theme = add a `TRACKS[areaId]` (lead/bass equal length).
+- [x] v1.5 — **canavar görselleri: vektör + gradyan**: `drawCreature` gained
+      shared volume helpers `shade(hex,f)` + `bodyGrad(x,y,r)` (radial light→
+      `col`→dark, derived from the species' single `color`), a grounded soft
+      contact shadow (drawn pre-idle so it doesn't bob), and dark rim strokes.
+      The 6 original branches use `bodyGrad`; the 8 previously-blob species
+      (`dutkus/sazkeler/korbaykus/bozkurt/kartilki/yagkurba/gunbas/yelyaprak`)
+      now have distinct silhouettes (`komeş` keeps an upgraded blob). Plus
+      idle sway + eye-blink from v1.x. Optional next: per-part motion
+      (mouth/ear/tail), devicePixelRatio-crisp canvas.
+- [ ] Save/load: localStorage done; optionally import legacy `.srm` data (user has one)
+- [ ] Next ideas (Tier 3): dual-typing, evolutions, trainer NPCs (1.5× EXP),
+      an area-boss/champion goal, more creatures/areas
+
+## Legal / IP boundary (important)
+- `Pokemon-Yellow Version.gb` (real ROM) and any `.srm` are in the folder.
+- **Never extract copyrighted ROM content** into the game: sprites, music, maps,
+  Pokémon species/names/Pokédex text, dialogue. That = infringement and breaks
+  the "original IP" goal.
+- **OK:** replicate game *mechanics/formulas* (systems, not expression) from
+  general/community knowledge; parse the user's own `.srm` save data.
+- All creatures, names, art, type chart stay original (Malatya-themed).
+
+## Layout
+- `index.html` — entire game. Sections inside the `<script>`:
+  `TYPES/CHART` → `SPECIES` → stat math → damage → `STATE` → rendering →
+  animation → `BATTLE FLOW` → screens/setup.
+
+## Conventions
+- Code comments in English; all player-facing UI text in Turkish.
+- New creatures: add to `SPECIES` (base stats hp/atk/def/spd, types, color, moves);
+  add a branch in `drawCreature()` for its mascot art — give it a distinct
+  silhouette and use the in-scope `bodyGrad(x,y,r)` for the main mass +
+  `shade(col,±f)` for parts, then a `dark` rim stroke (don't fall back to the
+  flat-`col` blob). **`types` must be from the existing 5**
+  (`Meyve/Su/Ateş/Taş/Ruh`) or `CHART`/STAB break.
+- Areas/villages: each `AREAS[id]` has `climate` → `CLIMATES[...]`. To add a
+  climate, add a palette entry (`grassA/B`, `tall`, `tree*`, `rock`, `water`,
+  `accent`, `flora`); `drawTile` reads the active `CLIM`. Per-village fauna =
+  that area's `enc` table (weighted, level bands); `rollEncounter` is generic.
+  Keep `exits`/`safe`/`T_GATE` coords stable so transitions/respawn don't break.
+  Walkable terrain tiles must stay out of `BLOCKED` (e.g. `T_SNOW`). A climate
+  may set `weather:"snow"|"rain"|"wind"|"sun"` → `drawWorld` calls
+  `drawWeather(camX,camY)` **before** the avatar; particle types are camera-
+  anchored (offset by `camX/camY`, wrapped) so they don't drift with the
+  player; `sun` is a static screen-space glow. Add new weather as a branch
+  in `drawWeather` (reuse the wrap pattern) — don't make it screen-locked.
+- Types live in `TYPES`; effectiveness in `CHART[attacker][defender]` (0.5 / 1 / 2).
+- Moves via `mkMove(name,type,power,acc,kind,opt)`. `kind`: damage / buff /
+  debuff / heal / `status`. Status opts: damage moves take a secondary
+  `{status,chance}` (`status` ∈ slp/frz/par/brn/psn/`confuse`) or `{flinch:p}`;
+  `kind:"status"` is a pure-status move (`{status}`, no power). Status logic
+  lives in `inflictStatus`/`inflictConfuse`/`preMoveBlocked`/`endRound`.
+- Keep it dependency-free and single-file unless we deliberately decide otherwise.
+- Stats scale via `calcStats()` at fixed `LEVEL` (prototype).
+
+## Gen-1 parity status (reviewed 2026-05-16)
+- Audited against `../mechanics/Pokemon-Yellow-Mechanics.md`. Faithful: stat
+  formula (EV=0 by design), ±6 stage multipliers (exact fractions), base-Speed
+  crit (doubles level, ignores stages), 1/256 accuracy quirk, `n^3` EXP curve
+  + level-up, STAB ×3/2 floor, per-type chaining, speed turn order.
+- Fixed: damage level sub-term now `floor(2*L/5)+2`; catch math replaced with
+  the real Gen-1 gate + `f` algorithm.
+- v0.8 added: full Gen-1 status system (incl. catch status bonus, burn/par
+  stat hooks, freeze permanence + Ateş thaw) and the Gen-1 speed-based run
+  formula.
+- v0.9: status & HP are now **persistent across battles** (Gen-1-faithful) —
+  cured by the village healer or a whiteout. Volatile confusion/flinch are
+  still battle-scoped (correct — Gen-1 clears them on switch/battle end).
+- v1.0: **EXP split** across non-fainted participants now matches the doc
+  formula (`/numParticipants`). Switching clears stat stages + volatile
+  (Gen-1). Voluntary switch costs the turn; faint-replacement is free.
+- **Remaining intentional gaps (not bugs):** no Stat Experience (EV=0), no
+  accuracy/evasion stages, no move priority/high-crit moves, original 5-type
+  chart with one immunity (Ateş↔burn only). Revisit only if a feature
+  explicitly calls for them.
+
+## Notes
+- The user has a real Pokémon `.srm` battery save; possible future feature is
+  importing data from it. Not wired up yet.

@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Malatya Yaratıkları — Savaş</title>
+<style>
+  :root{
+    --bg:#0e1726; --panel:#16223a; --panel2:#1f3052;
+    --ink:#eaf0ff; --muted:#9fb3d6; --line:#33476f;
+    --accent:#f3a23a; --accent2:#5fd0c5; --danger:#ff6b6b; --ok:#6be07a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(1200px 800px at 50% -10%,#1b2c4d,#0e1726 60%);
+    color:var(--ink);
+    font-family:"Segoe UI",system-ui,Arial,sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    min-height:100vh;padding:16px;
+  }
+  #app{
+    width:min(820px,100%);
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,0,0,.55);
+  }
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:12px 18px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#1c2c4d,#16223a);
+  }
+  header h1{font-size:18px;letter-spacing:.3px}
+  header h1 span{color:var(--accent)}
+  header .tag{font-size:12px;color:var(--muted)}
+  canvas{display:block;width:100%;height:auto;background:#0b1322}
+
+  /* ---- HUD ---- */
+  #hud{padding:14px;border-top:1px solid var(--line);background:var(--panel)}
+  #log{
+    min-height:58px;background:var(--bg);border:1px solid var(--line);
+    border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.45;
+    color:var(--ink);margin-bottom:12px;
+  }
+  #log .sys{color:var(--muted)}
+  .menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .menu.one{grid-template-columns:1fr}
+  button.cmd{
+    appearance:none;cursor:pointer;font:inherit;color:var(--ink);
+    background:var(--panel2);border:1px solid var(--line);
+    padding:13px 14px;border-radius:10px;text-align:left;
+    transition:transform .06s ease,border-color .15s,background .15s;
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+  }
+  button.cmd:hover:not(:disabled){border-color:var(--accent);background:#243a63}
+  button.cmd:active:not(:disabled){transform:translateY(1px)}
+  button.cmd:disabled{opacity:.45;cursor:default}
+  button.cmd .mv{font-weight:600}
+  button.cmd .meta{font-size:12px;color:var(--muted);text-align:right}
+  .pill{
+    font-size:11px;padding:2px 8px;border-radius:999px;
+    border:1px solid var(--line);color:var(--muted);white-space:nowrap;
+  }
+  .center{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 16px;text-align:center}
+  .center h2{font-size:26px}
+  .center p{color:var(--muted);max-width:520px;line-height:1.5}
+  .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
+  @media(max-width:560px){.choices{grid-template-columns:1fr}}
+  .choice{
+    cursor:pointer;background:var(--panel2);border:1px solid var(--line);
+    border-radius:14px;padding:16px;text-align:center;transition:.15s;
+  }
+  .choice:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .choice canvas{background:transparent;margin:0 auto 8px;border-radius:10px}
+  .choice .nm{font-weight:700;font-size:16px}
+  .choice .ty{font-size:12px;color:var(--muted);margin-top:3px}
+  .choice .st{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .btn-primary{
+    cursor:pointer;font:inherit;font-weight:700;color:#11161f;
+    background:var(--accent);border:0;padding:13px 26px;border-radius:10px;
+  }
+  .btn-primary:hover{filter:brightness(1.07)}
+  footer{padding:10px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);text-align:center}
+  #screen-world{padding:12px 16px;border-top:1px solid var(--line);background:var(--panel)}
+  #worldbar{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:13px}
+  #world-hint{color:var(--muted)}
+  #world-toast{color:var(--accent2);font-weight:600;min-height:18px;transition:opacity .3s;flex:1;text-align:center}
+  #world-party{display:flex;align-items:center;gap:8px;font-size:13px;white-space:nowrap}
+  #world-party .nm{font-weight:700;color:var(--ink)}
+  #world-party .lv{color:var(--muted)}
+  .xpbar{width:84px;height:7px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+  .xpbar i{display:block;height:100%;background:var(--accent2);transition:width .4s}
+  #muteBtn,#bagBtn{cursor:pointer;background:none;border:1px solid var(--line);color:var(--muted);
+    border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;white-space:nowrap}
+  #muteBtn:hover,#bagBtn:hover{border-color:var(--accent)}
+  #app{position:relative}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;
+    transition:opacity .16s ease;z-index:60}
+  #btn-start{animation:pulse 1.9s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  #shop-list{display:flex;flex-direction:column;gap:10px;width:min(440px,100%)}
+  .shop-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+  .shop-row .si{display:flex;flex-direction:column;text-align:left}
+  .shop-row .si b{font-size:15px}
+  .shop-row .si span{font-size:12px;color:var(--muted)}
+  .shop-row button{cursor:pointer;font:inherit;font-weight:700;color:#11161f;
+    background:var(--accent);border:0;padding:9px 16px;border-radius:8px;white-space:nowrap}
+  .shop-row button:disabled{opacity:.4;cursor:default}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Malatya <span>Yaratıkları</span></h1>
+    <div class="tag">Malatya · v0.4</div>
+  </header>
+
+  <canvas id="scene" width="820" height="380"></canvas>
+
+  <!-- Title -->
+  <div id="screen-title" class="center">
+    <h2>Malatya Yaratıkları</h2>
+    <p>Kayısı bahçelerinden Aslantepe höyüğüne, Tohma kanyonundan Nemrut'un köz tepelerine —
+       Malatya'nın efsanevi yaratıklarıyla sıra tabanlı savaşlara gir.</p>
+    <button class="btn-primary hidden" id="btn-continue">Devam Et</button>
+    <button class="btn-primary" id="btn-start">Yeni Oyun</button>
+  </div>
+
+  <!-- Select -->
+  <div id="screen-select" class="center hidden">
+    <h2>Yoldaşını Seç</h2>
+    <p>İlk yoldaşını seç, sonra Malatya'yı keşfetmeye başla. Uzun otlarda vahşi yaratıklar saklanır.</p>
+    <div class="choices" id="choices"></div>
+  </div>
+
+  <!-- Battle HUD -->
+  <div id="hud" class="hidden">
+    <div id="log"><span class="sys">Bir vahşi yaratık belirdi…</span></div>
+    <div class="menu" id="menu"></div>
+  </div>
+
+  <!-- Result -->
+  <div id="screen-result" class="center hidden">
+    <h2 id="result-title">Zafer!</h2>
+    <p id="result-text"></p>
+    <button class="btn-primary" id="btn-again">Tekrar Oyna</button>
+  </div>
+
+  <!-- Collection / party -->
+  <div id="screen-party" class="center hidden">
+    <h2>Yaratıklarım</h2>
+    <p>Takımın savaşa girer (en fazla 6). Lider başta savaşır; kutudakileri takıma alabilirsin.</p>
+    <div class="choices" id="party-list"></div>
+    <button class="btn-primary" id="btn-party-close">Kapat</button>
+  </div>
+
+  <!-- Shop -->
+  <div id="screen-shop" class="center hidden">
+    <h2>Gezgin Tüccar</h2>
+    <p>"Hoş geldin! En sağlam küpler bende. Altın: <b id="shop-money">0</b> 🪙"</p>
+    <div id="shop-list"></div>
+    <button class="btn-primary" id="btn-shop-close">Çık</button>
+  </div>
+
+  <!-- Overworld -->
+  <div id="screen-world" class="hidden">
+    <div id="worldbar">
+      <div id="world-party"></div>
+      <span id="world-toast"></span>
+      <button id="bagBtn">🎒 Yaratıklarım</button>
+      <button id="muteBtn">🔊 Ses</button>
+    </div>
+  </div>
+
+  <footer>Özgün yaratıklar · Otomatik kayıt · Savaş: 1–4 · Gezinti: ok/WASD · C: yaratıklar · M: ses</footer>
+  <div id="flash"></div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   MALATYA YARATIKLARI — turn-based battle prototype
+   Single-file HTML5 Canvas + vanilla JS. No assets, no deps.
+   ============================================================ */
+
+/* ---------- Types & effectiveness chart ---------- */
+const TYPES = ["Meyve","Su","Ateş","Taş","Ruh"];
+const TYPE_COLOR = {Meyve:"#f3a23a",Su:"#4ea8ff",Ateş:"#ff6b4a",Taş:"#b6a98c",Ruh:"#b07bff"};
+// chart[attacker][defender] = multiplier
+const CHART = {
+  Meyve:{Meyve:.5, Su:2,   Ateş:.5, Taş:2,   Ruh:.5},
+  Su:   {Meyve:.5, Su:.5,  Ateş:2,  Taş:2,   Ruh:1 },
+  Ateş: {Meyve:2,  Su:.5,  Ateş:.5, Taş:.5,  Ruh:1 },
+  Taş:  {Meyve:.5, Su:.5,  Ateş:2,  Taş:1,   Ruh:2 },
+  Ruh:  {Meyve:1,  Su:1,   Ateş:1,  Taş:.5,  Ruh:2 },
+};
+
+/* ---------- Move kinds: damage | buff | debuff | heal ---------- */
+function mkMove(name,type,power,acc,kind,opt){return Object.assign({name,type,power,acc,kind},opt||{});}
+
+/* ---------- Species ---------- */
+// base stats: hp, atk, def, spd
+const SPECIES = {
+  kayisah:{ name:"Kayışah", types:["Meyve"], base:{hp:48,atk:50,def:50,spd:46}, color:"#f3a23a", catch:55,
+    blurb:"Kayısı ejderi. Dengeli ve dayanıklı.",
+    moves:[
+      mkMove("Çekirdek Atışı","Meyve",45,100,"damage"),
+      mkMove("Kayısı Bombası","Meyve",70,85,"damage",{status:"confuse",chance:.10}),
+      mkMove("Uyku Poleni","Meyve",0,75,"status",{status:"slp"}),
+      mkMove("Şifa Özü","Meyve",0,100,"heal",{ratio:.5}),
+    ]},
+  tohmakan:{ name:"Tohmakan", types:["Su"], base:{hp:45,atk:48,def:44,spd:62}, color:"#4ea8ff", catch:75,
+    blurb:"Tohma kanyonunun hızlı su yılanı.",
+    moves:[
+      mkMove("Su Darbesi","Su",45,100,"damage"),
+      mkMove("Burgaç","Su",70,85,"damage",{status:"frz",chance:.10}),
+      mkMove("Pul Zırhı","Su",0,100,"buff",{stat:"def",stages:2}),
+      mkMove("Sis Perdesi","Su",0,100,"debuff",{stat:"atk",stages:-1}),
+    ]},
+  aslatas:{ name:"Aslataş", types:["Taş"], base:{hp:62,atk:52,def:64,spd:34}, color:"#b6a98c", catch:65,
+    blurb:"Aslantepe'nin taş aslanı. Tanksı.",
+    moves:[
+      mkMove("Kaya Pençesi","Taş",45,100,"damage"),
+      mkMove("Taş Yağmuru","Taş",75,80,"damage",{flinch:.30}),
+      mkMove("Kaya Kalkanı","Taş",0,100,"buff",{stat:"def",stages:2}),
+      mkMove("Kükreme","Taş",0,100,"debuff",{stat:"atk",stages:-1}),
+    ]},
+  nemralev:{ name:"Nemralev", types:["Ateş"], base:{hp:43,atk:62,def:38,spd:54}, color:"#ff6b4a", catch:85,
+    blurb:"Nemrut'un köz ruhu. Cam top gibi vurucu.",
+    moves:[
+      mkMove("Köz Atışı","Ateş",45,100,"damage"),
+      mkMove("Alev Topu","Ateş",75,85,"damage",{status:"brn",chance:.10}),
+      mkMove("Isınma","Ateş",0,100,"buff",{stat:"atk",stages:2}),
+      mkMove("Yakış","Ateş",0,100,"debuff",{stat:"def",stages:-1}),
+    ]},
+  battalruh:{ name:"Battalruh", types:["Ruh"], base:{hp:52,atk:56,def:50,spd:56}, color:"#b07bff", catch:30,
+    blurb:"Battal Gazi'nin savaşçı ruhu. Efsanevi.",
+    moves:[
+      mkMove("Ruh Kılıcı","Ruh",50,100,"damage"),
+      mkMove("Gazi Vuruşu","Ruh",80,80,"damage",{status:"par",chance:.30}),
+      mkMove("Savaş Narası","Ruh",0,100,"buff",{stat:"atk",stages:2}),
+      mkMove("Ata Şifası","Ruh",0,100,"heal",{ratio:.5}),
+    ]},
+  komes:{ name:"Kömeş", types:["Meyve"], base:{hp:41,atk:41,def:41,spd:41}, color:"#c98a4b", catch:200,
+    blurb:"Kömeden doğan ufak yaratık. Yaygın ve zayıf.",
+    moves:[
+      mkMove("Çekirdek Atışı","Meyve",40,100,"damage"),
+      mkMove("Kabuk Vuruşu","Taş",35,100,"damage"),
+      mkMove("Tatlı Koku","Meyve",0,100,"debuff",{stat:"atk",stages:-1}),
+      mkMove("Şifa Özü","Meyve",0,100,"heal",{ratio:.35}),
+    ]},
+  // ---- iklim imza yaratıkları (her köye özgü) ----
+  dutkus:{ name:"Dutkuş", types:["Meyve"], base:{hp:44,atk:44,def:40,spd:58}, color:"#8a4f9e", catch:170,
+    blurb:"Battalgazi bahçelerinin dut kuşu. Çevik ve uysal.",
+    moves:[
+      mkMove("Gaga Vuruşu","Meyve",42,100,"damage"),
+      mkMove("Dut Bombası","Meyve",65,90,"damage",{status:"confuse",chance:.10}),
+      mkMove("Tüy Savurma","Meyve",0,100,"debuff",{stat:"atk",stages:-1}),
+      mkMove("Şifa Özü","Meyve",0,100,"heal",{ratio:.35}),
+    ]},
+  sazkeler:{ name:"Sazkeler", types:["Su"], base:{hp:50,atk:46,def:54,spd:42}, color:"#3f8f6a", catch:90,
+    blurb:"Tohma sazlıklarının kertenkelesi. Sabırlı ve dayanıklı.",
+    moves:[
+      mkMove("Su Sıçraması","Su",45,100,"damage"),
+      mkMove("Kamış Kamçısı","Su",65,90,"damage",{status:"par",chance:.10}),
+      mkMove("Sazlık Zırhı","Su",0,100,"buff",{stat:"def",stages:2}),
+      mkMove("Çamur Atışı","Su",0,100,"debuff",{stat:"atk",stages:-1}),
+    ]},
+  korbaykus:{ name:"Korbaykuş", types:["Ateş"], base:{hp:46,atk:60,def:42,spd:60}, color:"#e5733a", catch:70,
+    blurb:"Köz tepelerinin baykuşu. Sıcak rüzgârda avlanır.",
+    moves:[
+      mkMove("Köz Gagası","Ateş",45,100,"damage"),
+      mkMove("Alev Dalışı","Ateş",75,85,"damage",{status:"brn",chance:.10}),
+      mkMove("Kül Bulutu","Ateş",0,100,"debuff",{stat:"def",stages:-1}),
+      mkMove("Isınma","Ateş",0,100,"buff",{stat:"atk",stages:2}),
+    ]},
+  bozkurt:{ name:"Bozkurt", types:["Taş"], base:{hp:52,atk:62,def:44,spd:60}, color:"#9a9382", catch:45,
+    blurb:"Höyük bozkırının boz kurdu. Sürü hâlinde, hızlı.",
+    moves:[
+      mkMove("Bozkır Pençesi","Taş",48,100,"damage"),
+      mkMove("Sürü Saldırısı","Taş",75,85,"damage",{flinch:.20}),
+      mkMove("Uluma","Taş",0,100,"buff",{stat:"atk",stages:2}),
+      mkMove("Toz Bulutu","Taş",0,100,"debuff",{stat:"atk",stages:-1}),
+    ]},
+  kartilki:{ name:"Kartilki", types:["Su"], base:{hp:48,atk:54,def:46,spd:60}, color:"#dfe9f5", catch:80,
+    blurb:"Beydağı'nın kar tilkisi. Tipide bile çevik.",
+    moves:[
+      mkMove("Kar Pençesi","Su",45,100,"damage"),
+      mkMove("Buz Saçması","Su",70,90,"damage",{status:"frz",chance:.10}),
+      mkMove("Kürk Zırhı","Su",0,100,"buff",{stat:"def",stages:2}),
+      mkMove("Tipi","Su",0,80,"status",{status:"slp"}),
+    ]},
+  yagkurba:{ name:"Yağkurba", types:["Su"], base:{hp:55,atk:50,def:52,spd:48}, color:"#4f8a9a", catch:90,
+    blurb:"Yağmur köyünün iri kurbağası. Sağanakta güçlenir.",
+    moves:[
+      mkMove("Su Tokatı","Su",45,100,"damage"),
+      mkMove("Sağanak","Su",75,85,"damage",{status:"par",chance:.10}),
+      mkMove("Balçık Kalkanı","Su",0,100,"buff",{stat:"def",stages:2}),
+      mkMove("Vıraklama","Su",0,100,"debuff",{stat:"atk",stages:-1}),
+    ]},
+  gunbas:{ name:"Günbaş", types:["Ateş"], base:{hp:46,atk:60,def:44,spd:58}, color:"#ffb43a", catch:75,
+    blurb:"Güneş ovasının kertenkelesi. Sıcakta hızlanır.",
+    moves:[
+      mkMove("Güneş Çarpması","Ateş",45,100,"damage"),
+      mkMove("Kavurma","Ateş",75,85,"damage",{status:"brn",chance:.10}),
+      mkMove("Güneşlenme","Ateş",0,100,"buff",{stat:"atk",stages:2}),
+      mkMove("Pırıltı","Ateş",0,100,"debuff",{stat:"def",stages:-1}),
+    ]},
+  yelyaprak:{ name:"Yelyaprak", types:["Meyve"], base:{hp:44,atk:48,def:42,spd:64}, color:"#8fae4a", catch:110,
+    blurb:"Rüzgâr köyünün yaprak ruhu. Eserken uçar.",
+    moves:[
+      mkMove("Yaprak Keseri","Meyve",45,100,"damage"),
+      mkMove("Rüzgâr Burgusu","Meyve",65,90,"damage",{flinch:.20}),
+      mkMove("Savruluş","Meyve",0,100,"debuff",{stat:"atk",stages:-1}),
+      mkMove("Fotosentez","Meyve",0,100,"heal",{ratio:.5}),
+    ]},
+};
+const PLAYER_PICKS = ["kayisah","tohmakan","aslatas"];
+
+/* ---------- Stat math — authentic Gen-1 (DV/IV based, EV=0) ----------
+   Non-HP : floor( (Base + DV) * 2 * Lvl / 100 ) + 5
+   HP     : floor( (Base + DV) * 2 * Lvl / 100 ) + Lvl + 10
+   DV ("Determinant Value", Gen-1 IV) range 0..15.
+   These are documented mathematical systems, not ROM content.        */
+const LEVEL = 12;                                  // default starting level
+const AVG_DV = {hp:8,atk:8,def:8,spd:8};           // representative DVs for previews
+const randDV = ()=>({hp:rnd16(),atk:rnd16(),def:rnd16(),spd:rnd16()});
+const rnd16  = ()=>Math.floor(Math.random()*16);
+function gStat(base,dv,lvl){ return Math.floor((base+dv)*2*lvl/100)+5; }
+function gHp  (base,dv,lvl){ return Math.floor((base+dv)*2*lvl/100)+lvl+10; }
+function calcStats(b,dv,lvl){
+  return {
+    maxHp: gHp (b.hp ,dv.hp ,lvl),
+    atk:   gStat(b.atk,dv.atk,lvl),
+    def:   gStat(b.def,dv.def,lvl),
+    spd:   gStat(b.spd,dv.spd,lvl),
+  };
+}
+// medium-fast experience group: total EXP to reach level n = n^3
+const xpForLevel = n => n*n*n;
+// Gen-1 base EXP yield, derived from this species' own base stats (original)
+function baseExpYield(b){ return Math.round((b.hp+b.atk+b.def+b.spd)/2); }
+
+function makeCombatant(id, opts){
+  opts = opts||{};
+  const sp  = SPECIES[id];
+  const lvl = opts.level || LEVEL;
+  const dv  = opts.dv || randDV();
+  const s   = calcStats(sp.base, dv, lvl);
+  const exp = opts.exp!=null ? opts.exp : xpForLevel(lvl);
+  // Persisted HP/status (player only — enemies pass neither → full & clean).
+  const hp = opts.hp!=null ? Math.max(0, Math.min(s.maxHp, opts.hp)) : s.maxHp;
+  const st = (opts.hp===0) ? null : (opts.st || null);  // fainted carries no status
+  return {
+    id, sp, level:lvl, dv,
+    maxHp:s.maxHp, hp, dispHp:hp,
+    atk:s.atk, def:s.def, spd:s.spd,
+    baseSpd: sp.base.spd,                           // Gen-1 crit uses BASE Speed
+    stages:{atk:0,def:0},
+    status:st, slpTurns: st==="slp" ? 1+Math.floor(Math.random()*7) : 0,
+    volat:{conf:0,flinch:false},                    // volatile: never persisted
+    exp, expCur:xpForLevel(lvl), expNext:xpForLevel(lvl+1),
+    moves: sp.moves.map(m=>Object.assign({},m)),
+    types: sp.types,
+    shakeT:0, flashT:0, faintT:0,
+  };
+}
+function stageMul(st){ return st>=0 ? (2+st)/2 : 2/(2-st); }
+function burnMul(c){ return c.status==="brn" ? 0.5 : 1; }            // Gen-1: burn halves Atk
+function statusSpeedMul(c){ return c.status==="par" ? 0.25 : 1; }    // Gen-1: paralysis ¼ Speed
+function effAtk(c){ return c.atk * stageMul(c.stages.atk) * burnMul(c); }
+function effDef(c){ return c.def * stageMul(c.stages.def); }
+
+/* ---------- Status conditions — authentic Gen-1 systems ----------
+   Non-volatile (one at a time, set on the combatant): slp/frz/par/brn/psn.
+   Volatile (cleared at battle end): confusion, flinch.
+   NOTE: status is battle-scoped here — it is NOT persisted to G.roster, so it
+   clears between battles. Gen-1 persists it until cured; we defer that until a
+   healer/cure exists (roadmap), to avoid an unwinnable softlock with no cure.  */
+const ST = {                                         // HUD tag + colour
+  slp:{tag:"UYKU", col:"#9a8cff"}, frz:{tag:"DON", col:"#7fd0ff"},
+  par:{tag:"FELÇ", col:"#f3c23a"}, brn:{tag:"YANIK",col:"#ff7a4a"},
+  psn:{tag:"ZEHİR",col:"#c07bff"},
+};
+const STATUS_VERB = {slp:"uykuya daldı",frz:"buz tuttu",par:"felç oldu",
+                     brn:"yandı",psn:"zehirlendi",confuse:"kafası karıştı"};
+const dName = c => (c===G.enemy ? "Vahşi " : "") + c.sp.name;
+// Faithful immunity *mechanism* (original chart): Ateş can't be burned.
+function immuneTo(c, st){ return st==="brn" && c.types.includes("Ateş"); }
+function inflictStatus(c, st){                       // non-volatile
+  if(c.hp<=0 || c.status || immuneTo(c,st)) return false;   // Gen-1: 1 NV status max
+  c.status = st;
+  if(st==="slp") c.slpTurns = 1 + Math.floor(Math.random()*7);  // Gen-1 sleep: 1..7
+  return true;
+}
+function inflictConfuse(c){                          // volatile
+  if(c.hp<=0 || c.volat.conf>0) return false;
+  c.volat.conf = 1 + Math.floor(Math.random()*4);    // Gen-1 confusion: 1..4 turns
+  return true;
+}
+function applyStatusEffect(c, st){
+  return st==="confuse" ? inflictConfuse(c) : inflictStatus(c, st);
+}
+
+/* ---------- Damage ---------- */
+function typeMult(moveType, defTypes){
+  let m=1; for(const t of defTypes) m *= (CHART[moveType]?.[t] ?? 1); return m;
+}
+// Gen-1 critical hit: probability = floor(baseSpeed/2) / 256 (normal moves).
+// On a crit the formula uses 2×Level and IGNORES stat-stage modifiers.
+function critChance(c){ return Math.min(255, Math.floor(c.baseSpd/2)) / 256; }
+
+function calcDamage(att, def, move){
+  const crit = Math.random() < critChance(att);
+  const L = crit ? att.level*2 : att.level;
+  const A = crit ? att.atk*burnMul(att) : effAtk(att);  // crit ignores stages, not burn
+  const D = crit ? def.def : effDef(def);
+  const eff  = typeMult(move.type, def.types);
+  const stab = att.types.includes(move.type) ? 1.5 : 1;
+  if(eff===0) return {dmg:0, eff:0, crit:false};
+
+  // authentic Gen-1 nested-floor core. Gen-1 integer-divides the level
+  // sub-term: floor(2*Level*Crit/5) + 2  (L already carries the ×2 on a crit).
+  let dmg = Math.floor(Math.floor(Math.floor(
+              (Math.floor(2*L/5) + 2) * move.power * A / Math.max(1,D)) / 50) + 2);
+  dmg = Math.floor(dmg * stab);
+  // type effectiveness applied factor-by-factor (dual-type chaining)
+  for(const t of def.types) dmg = Math.floor(dmg * (CHART[move.type]?.[t] ?? 1));
+  // Gen-1 damage spread: ×(217..255)/255
+  dmg = Math.floor(dmg * (217 + Math.floor(Math.random()*39)) / 255);
+  return {dmg: Math.max(1,dmg), eff, crit};
+}
+function effLabel(eff){
+  if(eff===0) return "Etkisiz…";
+  if(eff>=2)  return "Süper etkili!";
+  if(eff>1)   return "Çok etkili!";
+  if(eff<1)   return "Pek etkili değil…";
+  return "";
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const G = { screen:"title", player:null, enemy:null, busy:false, over:false,
+            roster:{}, party:[], activeId:null, bag:{kup:8, bakir:3, altin:0}, money:100 };
+
+/* ---------- Party helpers (party = ordered ids ≤6; box = roster − party) ----- */
+const PARTY_MAX = 6;
+function syncLead(){ G.activeId = G.party[0] || null; }   // activeId == party lead
+function isFainted(id){ const r=G.roster[id]; return !!r && r.hp!=null && r.hp<=0; }
+function partyAlive(){ return G.party.filter(id=>!isFainted(id)); }
+function boxIds(){ return Object.keys(G.roster).filter(id=>!G.party.includes(id)); }
+function addToParty(id){                                    // returns true if joined
+  if(G.party.includes(id) || G.party.length>=PARTY_MAX) return false;
+  G.party.push(id); syncLead(); return true;
+}
+
+const $ = s=>document.querySelector(s);
+const screens = {
+  title:  $("#screen-title"),
+  select: $("#screen-select"),
+  battle: $("#hud"),
+  result: $("#screen-result"),
+  world:  $("#screen-world"),
+  party:  $("#screen-party"),
+  shop:   $("#screen-shop"),
+};
+function show(name){
+  for(const k in screens) screens[k].classList.toggle("hidden", k!==name);
+  G.screen = name;
+  // overworld screens use the current area's theme (Bahçeler → default "world")
+  const areaTrack = (AREA && TRACKS[AREA]) ? AREA : "world";
+  const m = name==="battle" ? "battle"
+          : name==="result" ? (G.resultMus||areaTrack)        // victory / defeat
+          : (name==="world"||name==="party"||name==="shop") ? areaTrack
+          : "world";
+  setMusic(m);
+}
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+/* ---------- Battle log ---------- */
+const logEl = $("#log");
+function log(text, sys=false){
+  logEl.innerHTML = sys ? `<span class="sys">${text}</span>` : text;
+}
+
+/* ============================================================
+   RENDERING (canvas)
+   ============================================================ */
+const cv = $("#scene");
+let ctx = cv.getContext("2d");           // mutable: temporarily swapped for card previews
+const W = cv.width, H = cv.height;
+// run fn with all drawing primitives pointed at another 2d context
+function withCtx(targetCtx, fn){ const prev=ctx; ctx=targetCtx; try{ fn(); } finally{ ctx=prev; } }
+
+function bg(){
+  // sky
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#24406e"); g.addColorStop(.55,"#3a5a86"); g.addColorStop(1,"#c9a36b");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // sun
+  ctx.fillStyle="rgba(255,225,170,.65)";
+  ctx.beginPath(); ctx.arc(W*0.78,86,40,0,7); ctx.fill();
+  // mountains (Beydağı-ish silhouettes)
+  ctx.fillStyle="#2c3f5e";
+  ctx.beginPath(); ctx.moveTo(0,250);
+  ctx.lineTo(120,150); ctx.lineTo(230,250);
+  ctx.lineTo(360,120); ctx.lineTo(520,250);
+  ctx.lineTo(650,170); ctx.lineTo(820,250); ctx.lineTo(820,H); ctx.lineTo(0,H);
+  ctx.closePath(); ctx.fill();
+  // ground
+  ctx.fillStyle="#7d6a3f"; ctx.fillRect(0,250,W,H-250);
+  ctx.fillStyle="rgba(110,150,80,.35)"; ctx.fillRect(0,250,W,40);
+  // platforms
+  platform(W*0.72, 250, 150, 26);   // enemy
+  platform(W*0.26, 332, 190, 30);   // player
+}
+function platform(cx,cy,rw,rh){
+  ctx.save(); ctx.fillStyle="rgba(60,90,50,.55)";
+  ctx.beginPath(); ctx.ellipse(cx,cy,rw,rh,0,0,7); ctx.fill(); ctx.restore();
+}
+
+/* --- creature art: simple programmatic mascots --- */
+function drawCreature(id, cx, cy, scale, facing){
+  ctx.save();
+  // soft contact shadow — grounded (does not bob with the idle sway)
+  ctx.fillStyle="rgba(0,0,0,.20)";
+  ctx.beginPath(); ctx.ellipse(cx, cy+46*scale, 30*scale, 8*scale, 0,0,7); ctx.fill();
+  const idleX=Math.sin(CLOCK*1.05+cx*0.045)*1.5;     // gentle, alive idle sway
+  const idleY=Math.sin(CLOCK*1.8 +cx*0.02 )*2;
+  ctx.translate(cx+idleX, cy+idleY); ctx.scale(facing*scale, scale);
+  const col = SPECIES[id].color;
+  // volume helpers: derive light/dark tones from the species' single colour
+  const shade=(h,f)=>{ const n=parseInt(h.slice(1),16), c=v=>Math.max(0,Math.min(255,v+f));
+    return `rgb(${c(n>>16)},${c((n>>8)&255)},${c(n&255)})`; };
+  const dark=shade(col,-55);
+  const bodyGrad=(x,y,r)=>{ const g=ctx.createRadialGradient(x-r*0.35,y-r*0.4,r*0.12, x,y,r*1.05);
+    g.addColorStop(0,shade(col,62)); g.addColorStop(0.55,col); g.addColorStop(1,dark); return g; };
+  const blink = ((CLOCK + cx*0.013) % 3.0) < 0.12;   // occasional eye blink
+  const eye=(x,y)=>{
+    if(blink){ ctx.strokeStyle="#11161f"; ctx.lineWidth=2; ctx.beginPath();
+      ctx.moveTo(x-3.4,y); ctx.lineTo(x+3.4,y); ctx.stroke(); return; }
+    ctx.fillStyle="#11161f"; ctx.beginPath(); ctx.arc(x,y,3.4,0,7); ctx.fill();
+    ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(x-1,y-1,1.2,0,7); ctx.fill(); };
+  ctx.lineJoin="round";
+  if(id==="kayisah"){                                   // apricot dragon
+    ctx.fillStyle="#2f6b2f";                            // leaf
+    ctx.beginPath(); ctx.ellipse(-6,-44,12,7,-0.5,0,7); ctx.fill();
+    ctx.fillStyle=bodyGrad(0,0,38); ctx.beginPath(); ctx.arc(0,0,38,0,7); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=2; ctx.stroke();
+    ctx.strokeStyle="rgba(120,60,15,.4)"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(2,-32); ctx.quadraticCurveTo(-10,0,2,32); ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.16)"; ctx.beginPath(); ctx.arc(-13,-13,12,0,7); ctx.fill();
+    eye(-12,-4); eye(12,-4);
+    ctx.strokeStyle="#11161f"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,9,9,0.15,Math.PI-0.15); ctx.stroke();
+  } else if(id==="tohmakan"){                           // water serpent
+    ctx.fillStyle=bodyGrad(8,-4,44);
+    for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(-30+i*16, Math.sin(i)*10, 19-i*2,0,7); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(26,-6,22,0,7); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.20)"; ctx.beginPath(); ctx.arc(20,-14,8,0,7); ctx.fill();
+    eye(20,-10); eye(33,-10);
+  } else if(id==="aslatas"){                            // stone lion
+    ctx.fillStyle="#8c7c5e";                            // mane
+    for(let a=0;a<12;a++){ const an=a/12*7; ctx.beginPath();
+      ctx.moveTo(0,0); ctx.lineTo(Math.cos(an)*48,Math.sin(an)*48);
+      ctx.lineTo(Math.cos(an+.4)*40,Math.sin(an+.4)*40); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle=bodyGrad(0,0,40); roundRect(-30,-30,60,60,14); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=2; ctx.stroke();
+    eye(-12,-4); eye(12,-4);
+    ctx.fillStyle="#11161f"; ctx.beginPath(); ctx.moveTo(0,6); ctx.lineTo(-6,14); ctx.lineTo(6,14); ctx.closePath(); ctx.fill();
+  } else if(id==="nemralev"){                           // ember spirit
+    ctx.fillStyle=bodyGrad(0,-4,42); ctx.beginPath();
+    ctx.moveTo(0,-42); ctx.quadraticCurveTo(34,-6,20,30);
+    ctx.quadraticCurveTo(0,46,-20,30); ctx.quadraticCurveTo(-34,-6,0,-42); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle="#ffd27a"; ctx.beginPath();
+    ctx.moveTo(0,-18); ctx.quadraticCurveTo(15,4,8,24);
+    ctx.quadraticCurveTo(0,32,-8,24); ctx.quadraticCurveTo(-15,4,0,-18); ctx.fill();
+    eye(-9,4); eye(9,4);
+  } else if(id==="battalruh"){                          // warrior ghost
+    ctx.fillStyle=bodyGrad(0,0,34); ctx.beginPath();
+    ctx.arc(0,-6,30,Math.PI,0); ctx.lineTo(30,28);
+    for(let i=0;i<4;i++) ctx.quadraticCurveTo(30-7.5*(2*i+1),40,30-15*(i+1),28);
+    ctx.lineTo(-30,-6); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="rgba(233,226,255,.45)"; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.strokeStyle="#e9e2ff"; ctx.lineWidth=4;            // sword
+    ctx.beginPath(); ctx.moveTo(20,-26); ctx.lineTo(46,-52); ctx.stroke();
+    eye(-10,-8); eye(10,-8);
+  } else if(id==="dutkus"){                             // mulberry bird
+    ctx.fillStyle=shade(col,-40); ctx.beginPath();        // tail
+    ctx.moveTo(-18,4); ctx.quadraticCurveTo(-44,2,-42,20); ctx.quadraticCurveTo(-30,16,-16,14); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=bodyGrad(-2,6,26); ctx.beginPath(); ctx.ellipse(-2,6,22,18,-0.15,0,7); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=shade(col,-22); ctx.beginPath(); ctx.ellipse(0,9,12,9,0.5,0,7); ctx.fill();   // wing
+    ctx.fillStyle=bodyGrad(10,-15,15); ctx.beginPath(); ctx.arc(10,-14,13,0,7); ctx.fill();     // head
+    ctx.fillStyle="#f3c23a"; ctx.beginPath();             // beak
+    ctx.moveTo(22,-15); ctx.lineTo(34,-12); ctx.lineTo(22,-7); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="#caa24a"; ctx.lineWidth=2;           // legs
+    ctx.beginPath(); ctx.moveTo(-2,22); ctx.lineTo(-2,30); ctx.moveTo(6,22); ctx.lineTo(6,30); ctx.stroke();
+    eye(12,-16);
+  } else if(id==="sazkeler"){                           // reed lizard
+    ctx.strokeStyle=shade(col,-30); ctx.lineWidth=7; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(-16,4); ctx.quadraticCurveTo(-40,2,-46,18); ctx.stroke();      // tail
+    ctx.fillStyle=shade(col,-30);
+    for(const lx of [-12,16]){ ctx.beginPath(); ctx.ellipse(lx,16,5,9,0.4,0,7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(lx-7,15,5,9,-0.4,0,7); ctx.fill(); }
+    ctx.fillStyle=bodyGrad(0,2,32); ctx.beginPath(); ctx.ellipse(0,2,30,15,0,0,7); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=shade(col,50);                          // back ridge
+    for(let i=0;i<5;i++){ ctx.beginPath(); ctx.moveTo(-14+i*9,-10); ctx.lineTo(-9+i*9,-20); ctx.lineTo(-4+i*9,-10); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle=bodyGrad(28,-2,15); ctx.beginPath();    // head
+    ctx.moveTo(20,-11); ctx.quadraticCurveTo(44,-8,42,2); ctx.quadraticCurveTo(40,11,20,12); ctx.closePath(); ctx.fill();
+    eye(34,-2);
+  } else if(id==="korbaykus"){                          // ember owl
+    ctx.fillStyle=shade(col,-30);                         // wings
+    ctx.beginPath(); ctx.ellipse(-22,4,11,20,0.2,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(22,4,11,20,-0.2,0,7); ctx.fill();
+    ctx.fillStyle=bodyGrad(0,6,32); ctx.beginPath(); ctx.ellipse(0,6,23,27,0,0,7); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=shade(col,42); ctx.beginPath(); ctx.ellipse(0,12,12,16,0,0,7); ctx.fill();   // belly
+    ctx.fillStyle=bodyGrad(0,-17,21); ctx.beginPath(); ctx.arc(0,-16,20,0,7); ctx.fill();      // head
+    ctx.fillStyle=shade(col,-25); ctx.beginPath();        // ear tufts
+    ctx.moveTo(-18,-30); ctx.lineTo(-10,-42); ctx.lineTo(-5,-27); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(18,-30); ctx.lineTo(10,-42); ctx.lineTo(5,-27); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#f3c23a"; ctx.beginPath();             // beak
+    ctx.moveTo(0,-11); ctx.lineTo(-5,-3); ctx.lineTo(5,-3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="#caa24a"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(-7,32); ctx.lineTo(-7,38); ctx.moveTo(7,32); ctx.lineTo(7,38); ctx.stroke();
+    eye(-8,-17); eye(8,-17);
+  } else if(id==="bozkurt"){                            // grey wolf
+    ctx.fillStyle=shade(col,-35);
+    ctx.fillRect(-16,16,6,18); ctx.fillRect(12,16,6,18);  // far legs
+    ctx.beginPath(); ctx.moveTo(-20,2); ctx.quadraticCurveTo(-44,-4,-40,20);  // tail
+    ctx.quadraticCurveTo(-30,16,-18,12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=bodyGrad(-2,2,34); ctx.beginPath(); ctx.ellipse(-4,4,26,16,0,0,7); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=shade(col,-15); ctx.fillRect(-12,16,6,18); ctx.fillRect(16,16,6,18); // near legs
+    ctx.fillStyle=bodyGrad(24,-10,18); ctx.beginPath();   // head
+    ctx.moveTo(14,-18); ctx.lineTo(28,-22); ctx.lineTo(41,-5); ctx.lineTo(40,4);
+    ctx.quadraticCurveTo(24,10,14,2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=shade(col,-25); ctx.beginPath();        // ear
+    ctx.moveTo(16,-18); ctx.lineTo(18,-32); ctx.lineTo(27,-21); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#11161f"; ctx.beginPath(); ctx.arc(41,-1,2.4,0,7); ctx.fill(); // nose
+    eye(28,-8);
+  } else if(id==="kartilki"){                           // snow fox
+    ctx.fillStyle=shade(col,-22); ctx.beginPath();        // bushy tail
+    ctx.moveTo(-16,4); ctx.quadraticCurveTo(-48,-6,-44,22); ctx.quadraticCurveTo(-34,26,-16,16); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=shade(col,45); ctx.beginPath(); ctx.arc(-43,18,7,0,7); ctx.fill(); // tail tip
+    ctx.fillStyle=shade(col,-30); ctx.fillRect(-12,16,5,16); ctx.fillRect(10,16,5,16);
+    ctx.fillStyle=bodyGrad(-2,4,30); ctx.beginPath(); ctx.ellipse(-2,4,24,15,0,0,7); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=bodyGrad(24,-8,16); ctx.beginPath();    // head
+    ctx.moveTo(14,-15); ctx.lineTo(40,-3); ctx.lineTo(20,9); ctx.quadraticCurveTo(12,2,14,-15); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=shade(col,-25); ctx.beginPath();        // ears
+    ctx.moveTo(14,-15); ctx.lineTo(12,-32); ctx.lineTo(25,-17); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(22,-13); ctx.lineTo(27,-30); ctx.lineTo(33,-11); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#11161f"; ctx.beginPath(); ctx.arc(40,-2,2.2,0,7); ctx.fill(); // nose
+    eye(24,-6);
+  } else if(id==="yagkurba"){                           // rain frog
+    ctx.fillStyle=shade(col,-30); ctx.beginPath();        // hind legs
+    ctx.ellipse(-24,16,12,8,0.5,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(24,16,12,8,-0.5,0,7); ctx.fill();
+    ctx.fillStyle=bodyGrad(0,6,34); ctx.beginPath(); ctx.ellipse(0,6,30,22,0,0,7); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=shade(col,38); ctx.beginPath(); ctx.ellipse(0,14,18,11,0,0,7); ctx.fill(); // belly
+    ctx.fillStyle=bodyGrad(-11,-13,12); ctx.beginPath(); ctx.arc(-11,-14,11,0,7); ctx.fill(); // eye bumps
+    ctx.fillStyle=bodyGrad(11,-13,12); ctx.beginPath(); ctx.arc(11,-14,11,0,7); ctx.fill();
+    ctx.strokeStyle="#11161f"; ctx.lineWidth=2;           // wide smile
+    ctx.beginPath(); ctx.arc(0,2,16,0.15,Math.PI-0.15); ctx.stroke();
+    eye(-11,-15); eye(11,-15);
+  } else if(id==="gunbas"){                             // sun lizard
+    ctx.fillStyle=shade(col,28);                          // sun-ray frill
+    for(let a=0;a<12;a++){ const an=a/12*7; ctx.beginPath();
+      ctx.moveTo(18,-6); ctx.lineTo(18+Math.cos(an)*32,-6+Math.sin(an)*32);
+      ctx.lineTo(18+Math.cos(an+.45)*20,-6+Math.sin(an+.45)*20); ctx.closePath(); ctx.fill(); }
+    ctx.strokeStyle=shade(col,-30); ctx.lineWidth=7; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(-14,6); ctx.quadraticCurveTo(-42,4,-46,20); ctx.stroke(); // tail
+    ctx.fillStyle=shade(col,-25);
+    for(const lx of [-12,14]){ ctx.beginPath(); ctx.ellipse(lx,16,5,9,0.3,0,7); ctx.fill(); }
+    ctx.fillStyle=bodyGrad(-2,2,30); ctx.beginPath(); ctx.ellipse(-2,2,28,14,0,0,7); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=bodyGrad(20,-5,16); ctx.beginPath(); ctx.arc(20,-4,15,0,7); ctx.fill(); // head
+    eye(24,-6);
+  } else if(id==="yelyaprak"){                          // leaf / wind sprite
+    ctx.strokeStyle="rgba(255,255,255,.22)"; ctx.lineWidth=2;   // wind wisps
+    ctx.beginPath(); ctx.moveTo(-42,-18); ctx.quadraticCurveTo(-20,-24,-2,-15);
+    ctx.moveTo(-40,28); ctx.quadraticCurveTo(-16,30,4,21); ctx.stroke();
+    ctx.fillStyle=bodyGrad(0,0,40); ctx.beginPath();      // leaf body
+    ctx.moveTo(0,-44); ctx.quadraticCurveTo(40,-10,8,40);
+    ctx.quadraticCurveTo(0,44,-8,40); ctx.quadraticCurveTo(-40,-10,0,-44); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.strokeStyle=shade(col,-42); ctx.lineWidth=2.5;    // mid vein + ribs
+    ctx.beginPath(); ctx.moveTo(2,-40); ctx.lineTo(-2,38);
+    for(let i=-3;i<=3;i++){ ctx.moveTo(0,i*9); ctx.lineTo(i<0?-15:15, i*9-7); } ctx.stroke();
+    ctx.strokeStyle="#5c3a1f"; ctx.lineWidth=3;           // stem
+    ctx.beginPath(); ctx.moveTo(-2,40); ctx.lineTo(-2,48); ctx.stroke();
+    eye(-7,-2); eye(7,-2);
+  } else {                                              // komeş blob
+    ctx.fillStyle=bodyGrad(0,4,30); ctx.beginPath(); ctx.ellipse(0,4,30,26,0,0,7); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.14)"; ctx.beginPath(); ctx.arc(-10,-6,9,0,7); ctx.fill();
+    eye(-9,0); eye(9,0);
+  }
+  ctx.restore();
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+/* --- HP boxes --- */
+function hpBox(c, x, y, alignRight){
+  const w=250,h=64;
+  ctx.save();
+  ctx.fillStyle="rgba(12,18,32,.86)"; ctx.strokeStyle="#33476f"; ctx.lineWidth=2;
+  roundRect(x,y,w,h,12); ctx.fill(); ctx.stroke();
+  ctx.fillStyle="#eaf0ff"; ctx.font="bold 17px Segoe UI";
+  ctx.textAlign="left"; ctx.fillText(c.sp.name, x+14, y+24);
+  ctx.fillStyle="#9fb3d6"; ctx.font="12px Segoe UI";
+  ctx.fillText("Sv "+c.level, x+w-44, y+24);
+  // type chips
+  let tx=x+14;
+  for(const t of c.types){
+    const tw=ctx.measureText(t).width+16;
+    ctx.fillStyle=TYPE_COLOR[t]; roundRect(tx,y+h-22,tw,16,8); ctx.fill();
+    ctx.fillStyle="#11161f"; ctx.font="bold 11px Segoe UI";
+    ctx.fillText(t,tx+8,y+h-10); tx+=tw+6;
+  }
+  // non-volatile status badge (+ confusion marker)
+  if(c.status && ST[c.status]){
+    const s=ST[c.status];
+    ctx.font="bold 11px Segoe UI";
+    const tw=ctx.measureText(s.tag).width+14;
+    ctx.fillStyle=s.col; roundRect(tx,y+h-22,tw,16,8); ctx.fill();
+    ctx.fillStyle="#11161f"; ctx.fillText(s.tag,tx+7,y+h-10); tx+=tw+6;
+  }
+  if(c.volat && c.volat.conf>0){
+    ctx.font="bold 11px Segoe UI";
+    const lab="?", tw=ctx.measureText(lab).width+14;
+    ctx.fillStyle="#ffd27a"; roundRect(tx,y+h-22,tw,16,8); ctx.fill();
+    ctx.fillStyle="#11161f"; ctx.fillText(lab,tx+7,y+h-10);
+  }
+  // hp bar
+  const bx=x+14, by=y+34, bw=w-28, bh=10;
+  ctx.fillStyle="#0b1322"; roundRect(bx,by,bw,bh,5); ctx.fill();
+  const ratio=Math.max(0,c.dispHp/c.maxHp);
+  const col = ratio>.5?"#6be07a":ratio>.2?"#f3c23a":"#ff6b6b";
+  ctx.fillStyle=col; roundRect(bx,by,Math.max(2,bw*ratio),bh,5); ctx.fill();
+  ctx.fillStyle="#9fb3d6"; ctx.font="11px Segoe UI"; ctx.textAlign="right";
+  ctx.fillText(Math.ceil(c.dispHp)+" / "+c.maxHp, x+w-14, y+h-9);
+  ctx.restore();
+}
+
+function render(){
+  ctx.clearRect(0,0,W,H);
+  if(G.screen==="world"){ drawWorld(); return; }
+  bg();
+  if(G.screen==="title"){
+    PLAYER_PICKS.forEach((id,i)=>
+      drawCreature(id, W*(0.30+0.20*i), 248+Math.sin(CLOCK*2+i*1.3)*9, 1.0, 1));
+  }
+  if(G.screen!=="battle") return;          // title/select/result: just the scenery
+  const p=G.player, e=G.enemy;
+  if(p&&e){
+    const eShake = e.shakeT>0 ? Math.sin(e.shakeT*40)*7 : 0;
+    const pShake = p.shakeT>0 ? Math.sin(p.shakeT*40)*7 : 0;
+    const eY = e.faintT>0 ? e.faintT*120 : 0;
+    const pY = p.faintT>0 ? p.faintT*120 : 0;
+
+    // rakip: yukarı-sağ (uzakta) ; oyuncu: aşağı-sol (yakında)
+    const eCX=W*0.75, eCY=148, pCX=W*0.24, pCY=242;
+    drawCreature(e.id, eCX+eShake, eCY+eY, e.faintT>0?1-e.faintT*.5:1, -1);
+    if(e.flashT>0){ ctx.save(); ctx.globalAlpha=e.flashT; ctx.fillStyle="#fff";
+      ctx.beginPath(); ctx.arc(eCX,eCY,50,0,7); ctx.fill(); ctx.restore(); }
+
+    drawCreature(p.id, pCX+pShake, pCY+pY, p.faintT>0?1.3-p.faintT*.6:1.3, 1);
+    if(p.flashT>0){ ctx.save(); ctx.globalAlpha=p.flashT; ctx.fillStyle="#fff";
+      ctx.beginPath(); ctx.arc(pCX,pCY,64,0,7); ctx.fill(); ctx.restore(); }
+
+    // info panels sit centered UNDER each creature (clear of the sprites)
+    const boxW=250;
+    const eBoxX=Math.round(Math.min(W-boxW-8, Math.max(8, eCX-boxW/2)));
+    const pBoxX=Math.round(Math.min(W-boxW-8, Math.max(8, pCX-boxW/2)));
+    const eBoxY=206, pBoxY=H-64;
+    hpBox(e, eBoxX, eBoxY);
+    hpBox(p, pBoxX, pBoxY);
+    if(G.partyMon){                                  // party-remaining pips (above player box)
+      const px=pBoxX+boxW-12, py=pBoxY-9;
+      for(let i=0;i<G.partyMon.length;i++){
+        const m=G.partyMon[i], cx=px-i*16;
+        ctx.beginPath(); ctx.arc(cx,py,5,0,7);
+        if(m.hp>0){ ctx.fillStyle = i===G.pIndex ? "#6be07a" : "#9fb3d6"; ctx.fill(); }
+        else { ctx.strokeStyle="#ff6b6b"; ctx.lineWidth=2; ctx.stroke(); }
+      }
+    }
+  }
+}
+
+/* ---------- animation primitives ---------- */
+let lastT=performance.now();
+function loop(now){
+  const dt=(now-lastT)/1000; lastT=now; CLOCK+=dt;
+  for(const c of [G.player,G.enemy]){
+    if(!c) continue;
+    if(c.shakeT>0) c.shakeT=Math.max(0,c.shakeT-dt);
+    if(c.flashT>0) c.flashT=Math.max(0,c.flashT-dt*3);
+    if(c.dispHp!==c.hp){
+      const d=c.hp-c.dispHp, step=Math.sign(d)*Math.max(0.4, Math.abs(d))*dt*4;
+      c.dispHp = Math.abs(step)>=Math.abs(d) ? c.hp : c.dispHp+step;
+    }
+  }
+  if(G.screen==="world") updateWorld(Math.min(dt,0.05));
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+async function animHit(c){ c.shakeT=0.35; c.flashT=1; await waitHp(c); }
+function waitHp(c){ return new Promise(res=>{
+  const iv=setInterval(()=>{ if(Math.abs(c.dispHp-c.hp)<0.6){c.dispHp=c.hp;clearInterval(iv);res();} }, 16);
+});}
+async function animFaint(c){
+  for(let i=0;i<=1;i+=0.04){ c.faintT=i; await sleep(16); } c.faintT=1;
+}
+
+/* ============================================================
+   BATTLE FLOW
+   ============================================================ */
+const menuEl=$("#menu");
+function clearMenu(){ menuEl.innerHTML=""; menuEl.classList.remove("one"); }
+function btn(label, meta, cls, onClick, disabled){
+  const b=document.createElement("button");
+  b.className="cmd"+(cls?(" "+cls):"");
+  b.innerHTML=`<span class="mv">${label}</span>`+(meta?`<span class="meta">${meta}</span>`:"");
+  if(disabled) b.disabled=true; else b.addEventListener("click",onClick);
+  menuEl.appendChild(b); return b;
+}
+
+function rootMenu(){
+  if(G.over) return;
+  clearMenu();
+  btn("⚔️ Savaş","Bir hamle seç","",()=>moveMenu());
+  btn("🫙 Yakala","Bir küp fırlat","",()=>itemMenu());
+  const canSwap = benchAlive().length>0;
+  btn("🔄 Değiştir", canSwap?"Yoldaş değiştir":"Yedek yok", "",
+      ()=>switchMenu(false), !canSwap);
+  btn("🏃 Kaç","Vahşi yaratıktan kaç","",()=>tryRun());
+}
+// Malatya-themed catch items (original art/names; the capture *math* is the
+// documented Gen-1 system). Per jar, Gen-1 ball constants:
+//   gate = ceiling of the R0 break-free roll (lower = easier to pass)
+//   bf   = HP-factor divisor in f = floor(maxHp*255/bf)/max(1,floor(hp/4))
+// Tiers mirror Poké / Great / Ultra Ball (no Master-tier: keeps it a challenge).
+const ITEMS={
+  kup:  {name:"Kayısı Küpü", gate:255, bf:12, tier:"Standart", icon:"🫙", price:150},
+  bakir:{name:"Bakır Küp",   gate:200, bf:8,  tier:"Gelişmiş", icon:"🥣", price:450},
+  altin:{name:"Altın Küp",   gate:150, bf:12, tier:"Usta",     icon:"🏺", price:1200},
+};
+const ITEM_ORDER=["kup","bakir","altin"];
+function itemMenu(){
+  clearMenu();
+  ITEM_ORDER.forEach(id=>{
+    const it=ITEMS[id], n=G.bag[id]||0;
+    btn(`${it.icon} ${it.name}`, `Adet ${n} · ${it.tier}`, "", ()=>throwJar(id), n<=0);
+  });
+  const back=document.createElement("button");
+  back.className="cmd"; back.style.gridColumn="1 / -1";
+  back.innerHTML='<span class="mv">↩︎ Geri</span>';
+  back.addEventListener("click",rootMenu); menuEl.appendChild(back);
+}
+// Authentic Gen-1 capture math (a documented system, not ROM content):
+// a ball gate roll, then an HP/jar f-comparison. catchRate is per-species
+// (0..255). This game has no status conditions, so the Gen-1 status bonus S=0.
+async function throwJar(itemId){
+  if(G.busy||G.over) return;
+  if((G.bag[itemId]||0)<=0) return;
+  sfx("select");
+  G.busy=true; lockMenu();
+  G.bag[itemId]--;
+  const e=G.enemy, it=ITEMS[itemId];
+  sfx("throw");
+  log(`${it.name} fırlattın!`);
+  e.flashT=1; e.shakeT=0.3;
+  await sleep(720);
+  const rate=SPECIES[e.id].catch||60;
+  // Gen-1 status bonus S: sleep/freeze = +25, par/brn/psn = +12, none = 0.
+  const S = e.status ? ((e.status==="slp"||e.status==="frz") ? 25 : 12) : 0;
+  // Step 1 — break-free gate: R0 in 0..gate; pass if R0 <= catchRate + S.
+  const R0 = Math.floor(Math.random()*(it.gate+1));
+  const passedGate = R0 <= rate + S;
+  // Step 2 — f-comparison: f = floor(maxHp*255/bf) / max(1,floor(hp/4)), cap 255.
+  let f = 0, caught = false;
+  if(passedGate){
+    f = Math.min(255, Math.floor(
+          Math.floor(e.maxHp*255 / it.bf) / Math.max(1, Math.floor(e.hp/4))));
+    caught = Math.floor(Math.random()*256) <= f;
+  }
+  // Wobble count mirrors Gen-1 feel: 3 on a catch; 3 if it cleared the gate
+  // but slipped the f-roll (it nearly stuck); else scaled by how close the
+  // gate roll was to the catch rate.
+  const shakes = caught ? 3
+               : passedGate ? 3
+               : (rate >= it.gate*0.7 ? 2 : rate >= it.gate*0.3 ? 1 : 0);
+  for(let i=0;i<shakes;i++){
+    await sleep(560); sfx("wobble"); e.shakeT=0.26;
+    log(`Küp sallanıyor… (${i+1}/3)`);
+  }
+  await sleep(540);
+  if(caught){
+    sfx("caught");
+    log(`<b>${e.sp.name} yakalandı!</b>`);
+    const prev=G.roster[e.id];
+    if(!prev || e.level>prev.level)
+      G.roster[e.id]={level:e.level, exp:xpForLevel(e.level), dv:e.dv};
+    const joined = addToParty(e.id);                 // → party if room, else box
+    await sleep(950);
+    G.over=true;
+    endBattle(false,false,e.id,joined);
+  } else {
+    sfx("weak");
+    log(`${e.sp.name} küpten kurtuldu!`);
+    await sleep(900);
+    const pl=G.player, m=aiChoose(e,pl);          // wasted turn → enemy attacks
+    await applyMove(e,pl,m,false);
+    if(e.hp<=0){ await knockout(e); return; }     // enemy self-KO via confusion
+    if(pl.hp<=0){ await knockout(pl); return; }
+    if(await endRound()) return;
+    G.busy=false; rootMenu();
+  }
+}
+function moveMenu(){
+  clearMenu();
+  const p=G.player;
+  p.moves.forEach((m,i)=>{
+    let meta = m.kind==="damage"
+      ? `${m.type} · Güç ${m.power} · İsb %${m.acc}`
+      : `${m.type} · ${({buff:"Güçlendir",debuff:"Zayıflat",heal:"İyileş",status:"Durum"})[m.kind]}`;
+    if(m.status) meta += ` · %${Math.round(m.chance*100||100)} ${m.status==="confuse"?"KAFA":ST[m.status].tag}`;
+    if(m.flinch) meta += ` · %${Math.round(m.flinch*100)} İRKİL`;
+    btn(`${i+1}. ${m.name}`, meta, "", ()=>doTurn(i));
+  });
+  const back=document.createElement("button");
+  back.className="cmd"; back.style.gridColumn="1 / -1";
+  back.innerHTML='<span class="mv">↩︎ Geri</span>';
+  back.addEventListener("click",rootMenu); menuEl.appendChild(back);
+}
+function lockMenu(){ [...menuEl.children].forEach(b=>b.disabled=true); }
+
+/* ---------- AI ---------- */
+function aiChoose(self, foe){
+  const dmgMoves = self.moves.filter(m=>m.kind==="damage");
+  let best=null,bestScore=-1;
+  for(const m of dmgMoves){
+    const eff=typeMult(m.type,foe.types);
+    const stab=self.types.includes(m.type)?1.5:1;
+    const score=m.power*eff*stab*(m.acc/100);
+    if(score>bestScore){bestScore=score;best=m;}
+  }
+  // heal if hurt and has heal
+  const heal=self.moves.find(m=>m.kind==="heal");
+  if(heal && self.hp/self.maxHp < 0.35 && Math.random()<0.7) return heal;
+  // sometimes use a buff move early
+  const buff=self.moves.find(m=>m.kind==="buff");
+  if(buff && self.hp/self.maxHp>0.7 && (self.stages[buff.stat]||0)<2 && Math.random()<0.3) return buff;
+  // land a status move while the foe is still clean
+  const stMove=self.moves.find(m=>m.kind==="status");
+  if(stMove && !foe.status && Math.random()<0.45) return stMove;
+  // 25% random damage move for unpredictability
+  if(dmgMoves.length && Math.random()<0.25) return dmgMoves[Math.floor(Math.random()*dmgMoves.length)];
+  return best || self.moves[0];
+}
+
+// Gen-1 pre-move gate. Returns true if the turn is consumed without the move.
+// Order (≈Gen-1): freeze → sleep → flinch → confusion → full-paralysis.
+async function preMoveBlocked(a, who){
+  if(a.status==="frz"){                                  // no natural thaw (Gen-1)
+    log(`${who} buz tuttu, kıpırdayamıyor!`); await sleep(900); return true;
+  }
+  if(a.status==="slp"){
+    a.slpTurns--;
+    if(a.slpTurns<=0){ a.status=null; log(`${who} uyandı!`); }
+    else log(`${who} mışıl mışıl uyuyor…`);
+    await sleep(900); return true;                        // wake-up turn still wasted
+  }
+  if(a.volat.flinch){
+    a.volat.flinch=false;
+    log(`${who} irkildi, hareket edemedi!`); await sleep(880); return true;
+  }
+  if(a.volat.conf>0){
+    a.volat.conf--;
+    if(a.volat.conf===0){ log(`${who} kafasını topladı!`); await sleep(820); }
+    else {
+      log(`${who} kafası karışık…`); await sleep(720);
+      if(Math.random()<0.5){                              // 50% typeless self-hit
+        const d = Math.max(1, Math.floor(Math.floor(Math.floor(
+            (Math.floor(2*a.level/5)+2)*40*a.atk/Math.max(1,a.def))/50)+2));
+        a.hp=Math.max(0,a.hp-d);
+        log(`${who} şaşkınlıkla kendine vurdu! (${d})`);
+        await animHit(a); await sleep(840); return true;
+      }
+    }
+  }
+  if(a.status==="par" && Math.random()<0.25){             // Gen-1 full-para: 25%
+    log(`${who} felçli, hareket edemedi!`); await sleep(900); return true;
+  }
+  return false;
+}
+// End-of-round residual (burn/poison 1/16 max HP) + volatile cleanup.
+// Returns true if the battle ended (someone fainted).
+async function endRound(){
+  for(const c of [G.player, G.enemy]){
+    if(!c || c.hp<=0) continue;
+    if(c.status==="brn" || c.status==="psn"){
+      const tick=Math.max(1, Math.floor(c.maxHp/16));
+      c.hp=Math.max(0, c.hp-tick);
+      log(`${dName(c)} ${c.status==="brn"?"yanığından":"zehirden"} ${tick} CP kaybetti!`);
+      await animHit(c); await sleep(820);
+      if(c.hp<=0){ await knockout(c); return true; }
+    }
+  }
+  if(G.player) G.player.volat.flinch=false;               // flinch never carries over
+  if(G.enemy)  G.enemy.volat.flinch=false;
+  return false;
+}
+
+/* ---------- resolve one move ---------- */
+async function applyMove(att, def, move, attackerIsPlayer){
+  const who = attackerIsPlayer ? att.sp.name : "Vahşi "+att.sp.name;
+  if(await preMoveBlocked(att, who)) return;
+  log(`${who}, ${move.name} kullandı!`);
+  await sleep(620);
+
+  // Gen-1 accuracy check: thresh = floor(acc/100*255); miss if rand(0..255) >= thresh.
+  // At 100% acc this still misses ~1/256 of the time — the authentic Gen-1 quirk.
+  const accThresh = Math.floor(move.acc/100*255);
+  if(Math.floor(Math.random()*256) >= accThresh){
+    log(`${who} ıskaladı!`); await sleep(800); return;
+  }
+
+  if(move.kind==="damage"){
+    const {dmg,eff,crit}=calcDamage(att,def,move);
+    def.hp=Math.max(0,def.hp-dmg);
+    sfx(eff>1?"super":eff<1?"weak":"hit");
+    await animHit(def);
+    if(crit){ log("<b>Kritik vuruş!</b>"); await sleep(560); }
+    const lbl=effLabel(eff);
+    log(`${dmg} hasar!` + (lbl?` <b>${lbl}</b>`:""));
+    await sleep(820);
+    // Gen-1: a Fire-type (Ateş) hit thaws a frozen target.
+    if(def.hp>0 && def.status==="frz" && move.type==="Ateş"){
+      def.status=null; log(`${dName(def)} çözüldü!`); await sleep(760);
+    }
+    // secondary effect: status / flinch chance on a connecting damage move
+    if(def.hp>0 && move.status && Math.random()<move.chance){
+      if(applyStatusEffect(def, move.status)){
+        log(`${dName(def)} ${STATUS_VERB[move.status]}!`);
+        def.flashT=0.7; sfx("weak"); await sleep(840);
+      }
+    }
+    if(def.hp>0 && move.flinch && Math.random()<move.flinch){
+      def.volat.flinch=true;                  // consumed if def acts later this round
+    }
+  } else if(move.kind==="status"){            // pure status move (e.g. Uyku Poleni)
+    if(applyStatusEffect(def, move.status)){
+      log(`${dName(def)} ${STATUS_VERB[move.status]}!`);
+      def.flashT=0.7; sfx("select"); await sleep(860);
+    } else {
+      log("Ama işe yaramadı!"); await sleep(820);
+    }
+  } else if(move.kind==="heal"){
+    const heal=Math.floor(att.maxHp*move.ratio);
+    const before=att.hp; att.hp=Math.min(att.maxHp,att.hp+heal);
+    sfx("heal");
+    await waitHp(att);
+    log(`${who} ${att.hp-before} CP yeniledi.`);
+    await sleep(820);
+  } else { // buff / debuff
+    const target = move.kind==="buff" ? att : def;
+    const cur = target.stages[move.stat]||0;
+    const next = Math.max(-6,Math.min(6,cur+move.stages));   // Gen-1 stage range
+    target.stages[move.stat]=next;
+    if(next===cur){
+      log(`Ama daha fazla ${move.stat==="atk"?"yükselemez":"değişemez"}!`);
+      await sleep(820); return;
+    }
+    const tn = target===att ? who : (def===G.enemy ? "Vahşi "+def.sp.name : def.sp.name);
+    const stN = move.stat==="atk"?"saldırısı":"savunması";
+    log(`${tn} ${stN} ${move.stages>0?"yükseldi":"düştü"}!`);
+    sfx("select"); target.flashT=0.7; await sleep(820);
+  }
+}
+
+async function doTurn(playerMoveIdx){
+  if(G.busy||G.over) return;
+  sfx("select");
+  G.busy=true; lockMenu();
+  const p=G.player, e=G.enemy;
+  const pMove=p.moves[playerMoveIdx];
+  const eMove=aiChoose(e,p);
+
+  // turn order: speed, ties random
+  const pFirst = effSpd(p)===effSpd(e) ? Math.random()<.5 : effSpd(p)>effSpd(e);
+  const order = pFirst ? [[p,e,pMove,true],[e,p,eMove,false]]
+                       : [[e,p,eMove,false],[p,e,pMove,true]];
+
+  for(const [a,d,m,isP] of order){
+    if(a.hp<=0||d.hp<=0) continue;
+    await applyMove(a,d,m,isP);
+    if(a.hp<=0){ await knockout(a); return; }   // self-KO via confusion
+    if(d.hp<=0){ await knockout(d); return; }
+  }
+  if(await endRound()) return;                   // burn/poison tick
+  G.busy=false; rootMenu();
+}
+function effSpd(c){ return c.spd * statusSpeedMul(c); }   // Gen-1: paralysis ¼ Speed
+
+// Gen-1: switching out clears stat stages + all volatile status.
+function resetVolatile(c){ c.stages={atk:0,def:0}; c.volat={conf:0,flinch:false}; }
+// Indices of bench party members that can still fight.
+function benchAlive(){
+  return G.partyMon.map((c,i)=>i).filter(i=>i!==G.pIndex && G.partyMon[i].hp>0);
+}
+function doSwitch(idx){
+  resetVolatile(G.player);                          // leaving mon loses stages/volatile
+  const out=G.player.sp.name;
+  G.pIndex=idx; G.player=G.partyMon[idx];
+  G.participated.add(idx);                          // shares EXP on a win
+  log(`${out} geri döndü! Haydi, <b>${G.player.sp.name}</b>!`);
+}
+// Enemy's free retaliation (shared by item/run/voluntary-switch turns).
+// Returns true if the battle flow was handed off (ended or a switch is pending).
+async function enemyResponds(){
+  const e=G.enemy, p=G.player, m=aiChoose(e,p);
+  await applyMove(e,p,m,false);
+  if(e.hp<=0){ await knockout(e); return true; }
+  if(p.hp<=0){ await knockout(p); return true; }
+  if(await endRound()) return true;
+  return false;
+}
+function switchMenu(forced){
+  clearMenu();
+  const opts=benchAlive();
+  for(const i of opts){
+    const c=G.partyMon[i];
+    const tag=c.status?` · ${ST[c.status]?ST[c.status].tag:""}`:"";
+    btn(`${c.sp.name}`, `Sv ${c.level} · CP ${Math.ceil(c.hp)}/${c.maxHp}${tag}`, "",
+        ()=>chooseSwitch(i, forced));
+  }
+  if(!forced){
+    const back=document.createElement("button");
+    back.className="cmd"; back.style.gridColumn="1 / -1";
+    back.innerHTML='<span class="mv">↩︎ Geri</span>';
+    back.addEventListener("click",rootMenu); menuEl.appendChild(back);
+  }
+}
+async function chooseSwitch(idx, forced){
+  if(G.over) return;
+  sfx("select"); G.busy=true; lockMenu();
+  doSwitch(idx);
+  await sleep(820);
+  if(forced){                                       // free: a fresh turn begins
+    G.busy=false; rootMenu();
+  } else {                                           // voluntary: costs the turn
+    if(await enemyResponds()) return;
+    G.busy=false; rootMenu();
+  }
+}
+
+async function knockout(loser){
+  await sleep(200);
+  sfx("faint");
+  log(`${loser===G.enemy?"Vahşi ":""}${loser.sp.name} bayıldı!`);
+  await animFaint(loser);
+  await sleep(900);
+  if(loser===G.enemy){ endBattle(true); return; }   // wild defeated → win
+  loser.hp=0; resetVolatile(loser);                  // our mon fainted
+  if(benchAlive().length){                            // send out the next one
+    log(`Sıradaki yaratığını seç!`);
+    G.busy=true; switchMenu(true);
+  } else {
+    endBattle(false);                                 // whole party down → whiteout
+  }
+}
+
+// Authentic Gen-1 escape formula (wild only): with current Speeds (paralysis
+// applies) and the per-battle attempt count C,
+//   A = playerSpeed mod 256,  B = (enemySpeed/4) mod 256,
+//   F = floor(A*32 / B) + 30*C   → always flee if B==0 or F>255,
+//   else flee if rand(0..255) < F.
+async function tryRun(){
+  if(G.busy||G.over) return;
+  sfx("select");
+  G.busy=true; lockMenu();
+  const e=G.enemy, p=G.player;
+  G.runs=(G.runs||0)+1;
+  const A = Math.floor(p.spd*statusSpeedMul(p)) & 255;
+  const B = Math.floor(e.spd*statusSpeedMul(e)/4) & 255;
+  const F = B===0 ? 256 : Math.floor(A*32 / B) + 30*G.runs;
+  const ok = F>255 ? true : Math.floor(Math.random()*256) < F;
+  log(ok ? "Güvenle kaçtın." : "Kaçamadın!");
+  await sleep(900);
+  if(ok){ G.over=true; endBattle(false,true); }
+  else {
+    const m=aiChoose(e,p);
+    await applyMove(e,p,m,false);
+    if(e.hp<=0){ await knockout(e); return; }   // enemy self-KO via confusion
+    if(p.hp<=0){ await knockout(p); return; }
+    if(await endRound()) return;
+    G.busy=false; rootMenu();
+  }
+}
+
+// Gen-1 wild EXP gain: floor( baseExpYield * defeatedLevel / 7 ), then
+// level up through the medium-fast curve (total EXP for level n = n^3).
+function awardExp(p, e, parts){
+  // Gen-1: floor( baseExpYield * enemyLevel / 7 / numParticipants ). Wild → no
+  // trainer bonus. Split across non-fainted creatures that were sent out.
+  const gained = Math.floor(baseExpYield(e.sp.base) * e.level / 7 / Math.max(1, parts||1));
+  p.exp += gained;
+  let from = p.level;
+  while(p.level < 100 && p.exp >= xpForLevel(p.level+1)){
+    p.level++;
+    const s = calcStats(p.sp.base, p.dv, p.level);   // recompute with same DVs
+    const hpGain = s.maxHp - p.maxHp;                 // Gen-1: current HP rises too
+    p.maxHp=s.maxHp; p.hp+=hpGain; p.dispHp=p.hp;
+    p.atk=s.atk; p.def=s.def; p.spd=s.spd;
+  }
+  p.expCur=xpForLevel(p.level); p.expNext=xpForLevel(p.level+1);
+  return { gained, leveled: p.level>from, from, to:p.level };
+}
+
+function endBattle(playerWon, ran, caught, joined){
+  G.over=true;
+  const whiteout = !ran && !playerWon && !caught;   // whole party fainted
+  let txt;
+  if(ran){
+    txt = "Savaştan çekildin. Bahçeler seni bekliyor.";
+  } else if(caught){
+    const sp=SPECIES[caught];
+    txt = joined
+      ? `${sp.name} bir küpe girdi ve takımına katıldı! 👥`
+      : `${sp.name} yakalandı! Takım dolu — kutuna gönderildi. "Yaratıklarım" (C) ekranından takıma alabilirsin.`;
+  } else if(playerWon){
+    // Gen-1 EXP split: every non-fainted creature that was sent out shares it.
+    const parts = [...G.participated].filter(i=>G.partyMon[i] && G.partyMon[i].hp>0);
+    const n = Math.max(1, parts.length);
+    let leadLine="", others=[], leveledAny=false;
+    for(const i of parts){
+      const mon=G.partyMon[i], r=awardExp(mon, G.enemy, n);
+      if(r.leveled) leveledAny=true;
+      if(i===G.pIndex) leadLine=`${mon.sp.name} +${r.gained} TP`+(r.leveled?` ⭐ Sv ${r.from}→${r.to}`:"");
+      else others.push(`${mon.sp.name} +${r.gained}`+(r.leveled?` ⭐Sv${r.to}`:""));
+    }
+    if(leveledAny) setTimeout(()=>sfx("level"),900);
+    txt = `Vahşi ${G.enemy.sp.name} yenildi! ${leadLine}`;
+    if(others.length) txt += ` · (${others.join(", ")})`;
+    const gold=8*G.enemy.level + Math.floor(Math.random()*9);
+    G.money+=gold; txt += ` · 🪙 +${gold}`;
+    if(Math.random()<0.30){ G.bag.kup++; txt += " · 🫙 Kayısı Küpü buldun!"; }
+  } else {
+    txt = `Tüm takımın bayıldı! Şifacı seni Battalgazi Köyü'nde iyileştirdi.`;
+  }
+  G.resultMus = ran ? "world" : (playerWon||caught) ? "victory" : "defeat";
+
+  // Persist EVERY party member's progress + HP/status. Whiteout = Gen-1: wake
+  // up at the village fully healed (hp:undefined → restored at full, st:null).
+  G.partyMon.forEach((c,i)=>{
+    const id=G.party[i]; if(!id) return;
+    G.roster[id] = {
+      level:c.level, exp:c.exp, dv:c.dv,
+      hp: whiteout ? undefined : c.hp,
+      st: whiteout ? null : (c.hp<=0 ? null : c.status)
+    };
+  });
+  saveGame();
+
+  $("#result-title").textContent =
+    ran ? "Kaçtın" : caught ? "Yakalandı! 🫙" : (playerWon?"Zafer! 🏆":"Yenildin…");
+  $("#result-text").textContent  = txt;
+
+  const again=$("#btn-again");
+  again.textContent = whiteout ? "Köye dön →" : "Devam et →";
+  again.onclick = ()=>{
+    if(whiteout){ enterWorld(true); toast(`Takımın iyileşti. Battalgazi Köyü'ne döndün.`); }
+    else { resumeWorld(); }
+  };
+  setTimeout(()=>show("result"), 700);
+}
+
+/* ============================================================
+   POLISH — synth audio, save/load, party HUD, transitions
+   ============================================================ */
+let AC=null, MUTED=false, CLOCK=0;
+function ensureAudio(){
+  if(AC) return;                                   // create once, on a user gesture
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.resume) AC.resume();
+    startSched();                                  // begin background music
+  }catch(e){ AC=null; }
+}
+function tone(freq,dur,type,vol,slideTo){
+  if(!AC||MUTED) return;
+  const t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain();
+  o.type=type||"square"; o.frequency.setValueAtTime(freq,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol||0.05,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(AC.destination);
+  o.start(t); o.stop(t+dur+0.03);
+}
+function sfx(name){
+  if(!AC||MUTED) return;
+  switch(name){
+    case "select": tone(620,0.07,"square",0.045); break;
+    case "hit":    tone(170,0.10,"square",0.055,90); break;
+    case "super":  tone(150,0.17,"sawtooth",0.065,70); break;
+    case "weak":   tone(300,0.10,"sine",0.04,250); break;
+    case "heal":   tone(520,0.10,"sine",0.05);
+                   setTimeout(()=>tone(720,0.13,"sine",0.05),95); break;
+    case "faint":  tone(430,0.45,"sawtooth",0.055,70); break;
+    case "encounter":
+      tone(660,0.09,"square",0.055);
+      setTimeout(()=>tone(440,0.09,"square",0.055),100);
+      setTimeout(()=>tone(880,0.18,"square",0.06),210); break;
+    case "throw":  tone(680,0.20,"sine",0.05,150); break;       // jar arc
+    case "wobble": tone(330,0.06,"square",0.04,260); break;     // jar rattle
+    case "caught":
+      [660,880,1175,1320].forEach((f,i)=>setTimeout(()=>tone(f,0.13,"triangle",0.06),i*100)); break;
+    case "buy":
+      tone(880,0.05,"square",0.05); setTimeout(()=>tone(1175,0.08,"square",0.05),60); break;
+    case "level":
+      [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,0.13,"triangle",0.055),i*95)); break;
+    case "win":
+      [523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,0.16,"triangle",0.055),i*120)); break;
+    case "lose":
+      [400,330,260].forEach((f,i)=>setTimeout(()=>tone(f,0.22,"sawtooth",0.05),i*150)); break;
+  }
+}
+function setMuted(m){
+  MUTED=m;
+  const b=$("#muteBtn"); if(b) b.textContent=m?"🔇 Kapalı":"🔊 Ses";
+  saveGame();
+}
+
+/* ---- background music: ORIGINAL chiptune (composed here, not sampled) ----
+   Two looping themes built from oscillators. The note sequences below are
+   our own composition with an Anatolian modal colour for the Malatya theme. */
+const MV=0.038;                                    // music volume (under SFX)
+let MUS={timer:null,next:0,step:0,track:"world"}, HAT=null;
+const midi = m => 440*Math.pow(2,(m-69)/12);
+function mnote(freq,start,dur,type,vol){
+  const o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,start);
+  g.gain.setValueAtTime(0.0001,start);
+  g.gain.exponentialRampToValueAtTime(vol,start+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+  o.connect(g).connect(AC.destination);
+  o.start(start); o.stop(start+dur+0.02);
+}
+function hat(start,vol){
+  if(!HAT){
+    HAT=AC.createBuffer(1,Math.floor(AC.sampleRate*0.2),AC.sampleRate);
+    const d=HAT.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  }
+  const s=AC.createBufferSource(), g=AC.createGain(), f=AC.createBiquadFilter();
+  s.buffer=HAT; f.type="highpass"; f.frequency.value=7000;
+  g.gain.setValueAtTime(vol,start); g.gain.exponentialRampToValueAtTime(0.0001,start+0.05);
+  s.connect(f).connect(g).connect(AC.destination);
+  s.start(start); s.stop(start+0.07);
+}
+// original phrases as MIDI numbers (0 = rest), 8 steps per bar, 4-bar loops
+/* Overworld/village themes: upbeat, bouncy, major-key chiptune in the
+   spirit of classic platformer music — fast, syncopated, bright square
+   lead + oom-pah triangle bass. Original compositions in that mood,
+   never transcribed from any work (IP rule). */
+const TRACKS={
+  // main village/overworld — perky town march: repeated-note + triad pops,
+  // busy walking bass, faster — deliberately distinct from kanyon (Tohma)
+  world:{ bpm:168, lead:[
+    72,72, 0,76,  0,79, 0,76, 74,74, 0,77,  0,79, 0,77,
+    81, 0,79,77, 76, 0,74, 0, 72,76,79,76, 74,72, 0, 0],
+    bass:[
+    48,52,55,52, 48,52,55,52, 43,47,50,47, 43,47,50,47,
+    41,45,48,45, 41,45,48,45, 43,50,43,50, 48, 0, 0, 0] },
+  battle:{ bpm:154, lead:[
+    69,76,81,79, 76,77,76,74, 72,74,76,72, 69, 0,69,71,
+    72,76,81,80, 81,76,72,69, 71,74,77,76, 74,72,71, 0],
+    bass:[
+    45,45,45,45, 41,41,41,41, 43,43,43,43, 40,40,40,40,
+    45,45,45,45, 41,41,41,41, 40,40,40,40, 45,45,45,45] },
+  // bright, rising — plays on the result screen after a win
+  victory:{ bpm:132, lead:[
+    72,76,79,84, 83,84, 0, 0, 81,84,79,81, 76,72, 0, 0],
+    bass:[
+    48,48,53,53, 55,55,55,55, 57,57,52,52, 55,55,48,48] },
+  // short, descending, minor — plays on the result screen after a loss
+  defeat:{ bpm:74, lead:[
+    69, 0,67, 0, 65, 0,64, 0, 62, 0,60, 0, 64,62,60, 0],
+    bass:[
+    45, 0, 0, 0, 41, 0, 0, 0, 40, 0, 0, 0, 45, 0, 0, 0] },
+  // ---- per-area themes (original, upbeat platformer mood) ----
+  // Tohma Kanyonu: lively flowing G-major runs
+  kanyon:{ bpm:155, lead:[
+    67, 0,71,74,  0,74,71, 0, 69, 0,72,74,  0,74,72, 0,
+    71, 0,74,79,  0,77,76, 0, 74,72,71,69, 67, 0, 0, 0],
+    bass:[
+    43, 0,50, 0, 43, 0,50, 0, 47, 0,54, 0, 47, 0,54, 0,
+    45, 0,52, 0, 45, 0,52, 0, 43, 0,50, 0, 43, 0, 0, 0] },
+  // Nemrut Tepeleri: punchy, driving
+  nemrut:{ bpm:165, lead:[
+    69, 0,69,72,  0,71,69, 0, 67, 0,69,71, 69, 0, 0, 0],
+    bass:[
+    45, 0,45, 0, 41, 0,41, 0, 40, 0,40, 0, 45, 0, 0, 0] },
+  // Aslantepe Höyüğü: bouncy modal
+  aslantepe:{ bpm:158, lead:[
+    72, 0,76,72, 74, 0,71, 0, 72,76,79,76, 74,72, 0, 0],
+    bass:[
+    45, 0,52, 0, 41, 0,48, 0, 45, 0,52, 0, 43, 0, 0, 0] },
+  // ---- per-weather themes (original, upbeat platformer mood) ----
+  // Beydağı (kar): playful icy bounce
+  kar:{ bpm:162, lead:[
+    84, 0,79, 0, 81,79,76, 0, 77, 0,79, 0, 76, 0, 0, 0],
+    bass:[
+    48, 0,55, 0, 48, 0,55, 0, 43, 0,50, 0, 48, 0, 0, 0] },
+  // Sürgü (yağmur): splashy, lively
+  yagmur:{ bpm:158, lead:[
+    71, 0,74,76,  0,76,74, 0, 72, 0,74,76,  0,77,76, 0,
+    79, 0,76,74,  0,72,71, 0, 72,74,76,79, 76, 0, 0, 0],
+    bass:[
+    43, 0,50, 0, 43, 0,50, 0, 45, 0,52, 0, 45, 0,52, 0,
+    41, 0,48, 0, 41, 0,48, 0, 43, 0,50, 0, 43, 0, 0, 0] },
+  // Günova (güneş): sunny happy bounce
+  gunes:{ bpm:166, lead:[
+    72, 0,77,76,  0,77,79, 0, 81, 0,79,77,  0,76,77, 0,
+    79, 0,81,84,  0,81,79, 0, 77,76,74,72, 72, 0, 0, 0],
+    bass:[
+    41, 0,48, 0, 41, 0,48, 0, 48, 0,55, 0, 48, 0,55, 0,
+    43, 0,50, 0, 43, 0,50, 0, 41, 0,48, 0, 41, 0, 0, 0] },
+  // Rüzgârtepe (rüzgâr): quick airy hop
+  ruzgar:{ bpm:170, lead:[
+    76, 0,81,79,  0,79,76, 0, 77, 0,79,81, 79, 0, 0, 0],
+    bass:[
+    45, 0,52, 0, 41, 0,48, 0, 43, 0,50, 0, 45, 0, 0, 0] },
+};
+function startSched(){
+  if(MUS.timer || !AC) return;
+  MUS.next=AC.currentTime+0.06; MUS.step=0;
+  MUS.timer=setInterval(()=>{
+    if(!AC) return;
+    const tk=TRACKS[MUS.track]; if(!tk) return;
+    const sd=60/tk.bpm/2;                           // eighth-note duration
+    if(MUTED){ MUS.next=AC.currentTime+0.06; return; }  // silent but stay in sync
+    while(MUS.next < AC.currentTime+0.14){
+      const i=MUS.step % tk.lead.length;
+      const L=tk.lead[i], B=tk.bass[i];
+      if(L) mnote(midi(L), MUS.next, sd*0.92, tk.wave||"square", MV);
+      if(B) mnote(midi(B), MUS.next, sd*0.95, "triangle", MV*1.15);
+      // upbeat mood: steady hat drives every theme except the loss cue
+      const wantHat = MUS.track==="defeat" ? false : (i%2===0);
+      if(wantHat) hat(MUS.next, 0.011);
+      MUS.step++; MUS.next+=sd;
+    }
+  },25);
+}
+function setMusic(name){
+  if(!name || MUS.track===name){ if(AC) startSched(); return; }
+  MUS.track=name;
+  if(AC){ MUS.step=0; MUS.next=AC.currentTime+0.05; startSched(); }
+}
+
+/* ---- footsteps: synthesized, different per terrain ---- */
+let NOISE=null;
+function noiseHit(start,dur,vol,fType,fFreq,q){
+  if(!AC) return;
+  if(!NOISE){
+    NOISE=AC.createBuffer(1,Math.floor(AC.sampleRate*0.3),AC.sampleRate);
+    const d=NOISE.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  }
+  const s=AC.createBufferSource(), g=AC.createGain(), f=AC.createBiquadFilter();
+  s.buffer=NOISE; f.type=fType; f.frequency.value=fFreq; if(q) f.Q.value=q;
+  g.gain.setValueAtTime(0.0001,start);
+  g.gain.exponentialRampToValueAtTime(vol,start+0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+  s.connect(f).connect(g).connect(AC.destination);
+  s.start(start); s.stop(start+dur+0.02);
+}
+// each walkable tile gets its own footstep voice
+function footstep(tile){
+  if(!AC||MUTED) return;
+  // schedule a hair ahead — starting an envelope/source exactly at
+  // currentTime gets clamped into the past → audible click/crackle
+  const t=AC.currentTime+0.03, r=0.9+Math.random()*0.2;  // slight natural variation
+  switch(tile){
+    case T_TALL:                                         // bushy swish through grass
+      noiseHit(t,      0.090, 0.030, "highpass", 1700*r);
+      noiseHit(t+0.03, 0.060, 0.020, "highpass", 2600*r);
+      break;
+    case T_PATH:                                         // firm packed-dirt tap
+      noiseHit(t, 0.035, 0.024, "lowpass", 1100*r);
+      tone(104*r, 0.045, "sine", 0.018);
+      break;
+    case T_BRIDGE:                                       // hollow wooden clop
+      tone(150*r, 0.075, "triangle", 0.05, 92*r);
+      noiseHit(t, 0.045, 0.014, "lowpass", 850*r);
+      break;
+    case T_SNOW:                                         // soft packed-snow crunch
+      noiseHit(t,      0.045, 0.022, "lowpass",  900*r);
+      noiseHit(t+0.02, 0.030, 0.012, "highpass", 3000*r);
+      break;
+    case T_FLOW:                                         // grass + tiny petal tick
+      noiseHit(t, 0.050, 0.018, "bandpass", 1400*r, 1.2);
+      tone(1500*r, 0.02, "sine", 0.010);
+      break;
+    default:                                             // soft grass rustle
+      noiseHit(t, 0.055, 0.020, "bandpass", 1300*r, 1.1);
+  }
+}
+
+/* ---- localStorage autosave ---- */
+const SAVE_KEY="malatya-yaratiklari-save";
+function saveGame(){
+  try{
+    const w=G.world;
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      v:2, party:G.party, activeId:G.activeId, roster:G.roster, bag:G.bag, money:G.money, muted:MUTED, area:AREA,
+      world: w ? {tx:w.tx,ty:w.ty,dir:w.dir} : null
+    }));
+  }catch(e){}
+}
+function hasSave(){ try{ return !!localStorage.getItem(SAVE_KEY); }catch(e){ return false; } }
+function loadGame(){
+  try{
+    const d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
+    if(!d||!d.activeId||!SPECIES[d.activeId]) return false;
+    G.roster=d.roster||{}; MUTED=!!d.muted;
+    // Party: v2 saves carry it; v1 (old) saves migrate from the single activeId.
+    let pr = Array.isArray(d.party) ? d.party : (d.activeId ? [d.activeId] : []);
+    pr = pr.filter(id=>SPECIES[id] && G.roster[id]).slice(0, PARTY_MAX);
+    if(!pr.length){ const k=Object.keys(G.roster).filter(id=>SPECIES[id]); if(k.length) pr=[k[0]]; }
+    if(!pr.length) return false;
+    G.party = pr; syncLead();
+    G.bag=Object.assign({kup:8,bakir:3,altin:0}, d.bag||{});
+    G.money=typeof d.money==="number"?d.money:100;
+    const a=loadArea(AREAS[d.area]?d.area:"bahce");
+    const ok = d.world && walkable(d.world.tx,d.world.ty)
+               && MAP[d.world.ty][d.world.tx]!==T_GATE;     // never resume on a gate
+    const wp = ok ? d.world : {tx:a.safe[0],ty:a.safe[1],dir:"down"};
+    G.world={ tx:wp.tx,ty:wp.ty, px:wp.tx*TILE,py:wp.ty*TILE, dir:wp.dir||"down",
+              moving:false,t:0, fromX:wp.tx,fromY:wp.ty,toX:wp.tx,toY:wp.ty,
+              encCD:3, stepsSince:0, lock:false };
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ---- overworld party HUD ---- */
+function updateWorldHud(){
+  const el=$("#world-party"); if(!el) return;
+  const id=G.activeId;
+  if(!id){ el.innerHTML=""; return; }
+  const r=G.roster[id]||{level:LEVEL,exp:xpForLevel(LEVEL)};
+  const cur=xpForLevel(r.level), next=xpForLevel(r.level+1);
+  const pct=Math.max(0,Math.min(1,(r.exp-cur)/(next-cur)))*100;
+  el.innerHTML =
+    `<span class="nm">${SPECIES[id].name}</span>`+
+    `<span class="lv">Sv ${r.level}</span>`+
+    `<span class="xpbar"><i style="width:${pct.toFixed(0)}%"></i></span>`+
+    `<span class="lv">👥 ${partyAlive().length}/${G.party.length}</span>`+
+    `<span class="lv">🪙 ${G.money}</span>`;
+}
+
+/* ---- screen flash transition ---- */
+async function flashTo(fn){
+  const f=$("#flash");
+  if(f) f.style.opacity="1";
+  await sleep(170);
+  fn();
+  await sleep(50);
+  if(f) f.style.opacity="0";
+}
+
+/* ============================================================
+   OVERWORLD — original hand-built tile map of Malatya
+   ============================================================ */
+const TILE=40, MAPW=24, MAPH=16;
+const T_GRASS=0,T_TALL=1,T_PATH=2,T_WATER=3,T_TREE=4,T_ROCK=5,T_BLD=6,T_SIGN=7,T_FLOW=8,T_BRIDGE=9,T_GATE=10,T_NPC=11,T_HEAL=12,T_SNOW=13;
+const BLOCKED=new Set([T_WATER,T_TREE,T_ROCK,T_BLD,T_SIGN,T_NPC,T_HEAL]); // T_GATE is walkable
+let MAP=null, AREA=null, EXITS={};
+const SIGN_TEXT={};
+const DIRV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+const AREA_CACHE={};
+
+/* ---- climate palettes (visual + content only; no battle effect) ----
+   Each köy maps to a climate. drawTile reads the active CLIM at draw time;
+   loadArea sets it. flora = vegetation style for T_TALL / T_FLOW. */
+const CLIMATES={
+  iliman:  { name:"Ilıman bahçe",
+    grassA:"#5fa653", grassB:"#67ad58", tall:"#3f7d3a",
+    treeTrunk:"#6b4a2a", treeA:"#2f6b34", treeB:"#3a8040",
+    rock:"#8a8170", water:"#2f6fb0", accent:"#f3a23a", flora:"apricot" },
+  kanyon:  { name:"Serin nehir kanyonu",
+    grassA:"#4f9a72", grassB:"#5aa67e", tall:"#357a5c",
+    treeTrunk:"#5d5a4a", treeA:"#2f6b5a", treeB:"#3a8074",
+    rock:"#7d8694", water:"#1f7fa8", accent:"#9fd6c8", flora:"reed" },
+  volkanik:{ name:"Sıcak volkanik",
+    grassA:"#8a7a3a", grassB:"#94833f", tall:"#6b5a2a",
+    treeTrunk:"#4a2f22", treeA:"#5a4a2a", treeB:"#7a5a30",
+    rock:"#9a5a3a", water:"#5a6f7a", accent:"#ff6b3a", flora:"ember" },
+  bozkir:  { name:"Yarı-kurak bozkır",
+    grassA:"#b8a86a", grassB:"#c2b274", tall:"#9a8a4a",
+    treeTrunk:"#7a6a4a", treeA:"#8a8050", treeB:"#9a9060",
+    rock:"#bdb29a", water:"#6f8fa0", accent:"#e8d27a", flora:"steppe" },
+  karli:   { name:"Karlı dağ", weather:"snow",
+    grassA:"#cfe0ec", grassB:"#dae8f2", tall:"#7f9a8e",
+    treeTrunk:"#5a4a40", treeA:"#dfeaf0", treeB:"#bcd0da",
+    rock:"#9aa6b0", water:"#7fb8d6", accent:"#eaf4ff", flora:"snow" },
+  yagmurli:{ name:"Yağmurlu", weather:"rain",
+    grassA:"#3c6b48", grassB:"#43764f", tall:"#2c5740",
+    treeTrunk:"#43382c", treeA:"#27543a", treeB:"#356b48",
+    rock:"#5b6770", water:"#1f5a78", accent:"#8fb9c8", flora:"reed" },
+  sicak:   { name:"Sıcak ve güneşli", weather:"sun",
+    grassA:"#7fae3e", grassB:"#8cba47", tall:"#5f8a2e",
+    treeTrunk:"#6a4a26", treeA:"#4f8a32", treeB:"#6fa83c",
+    rock:"#c9a86a", water:"#3f9fc8", accent:"#ffd23a", flora:"steppe" },
+  ruzgarli:{ name:"Rüzgârlı", weather:"wind",
+    grassA:"#6fa86a", grassB:"#7cb377", tall:"#4f8a52",
+    treeTrunk:"#6b5340", treeA:"#4f8a52", treeB:"#6fae6a",
+    rock:"#aab0a6", water:"#4f9ec0", accent:"#e6d27a", flora:"apricot" },
+};
+let CLIM=CLIMATES.iliman;
+
+// grid builder with set/rect/border helpers — keeps each area builder short
+function newGrid(){
+  const g=Array.from({length:MAPH},()=>Array(MAPW).fill(T_GRASS));
+  const inb=(x,y)=>x>=0&&x<MAPW&&y>=0&&y<MAPH;
+  const set=(x,y,t)=>{ if(inb(x,y)) g[y][x]=t; };
+  const rect=(x0,y0,x1,y1,t)=>{ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)set(x,y,t); };
+  const border=()=>{ for(let x=0;x<MAPW;x++){set(x,0,T_TREE);set(x,MAPH-1,T_TREE);}
+                      for(let y=0;y<MAPH;y++){set(0,y,T_TREE);set(MAPW-1,y,T_TREE);} };
+  return {g,set,rect,border};
+}
+
+// ---- Kayısı Bahçeleri (start: Battalgazi köyü + orchards + Tohma) ----
+function buildBahce(){
+  const {g,set,rect,border}=newGrid();
+  border();
+  rect(1,1,4,2,T_ROCK); set(5,1,T_ROCK); set(1,3,T_ROCK);
+  rect(2,7,22,7,T_PATH);                       // E-W path → east gate
+  rect(12,1,12,14,T_PATH);                     // N-S path → south gate
+  rect(3,4,4,5,T_BLD); rect(6,4,7,5,T_BLD);    // köy evleri
+  rect(14,2,18,5,T_TALL); rect(3,10,7,12,T_TALL); rect(15,11,19,13,T_TALL);
+  rect(9,9,15,10,T_WATER); set(12,9,T_BRIDGE); set(12,10,T_BRIDGE);
+  rect(8,12,10,13,T_ROCK); rect(20,12,21,13,T_FLOW);
+  set(5,6,T_SIGN); set(18,6,T_SIGN); set(3,9,T_SIGN);
+  set(5,8,T_NPC);                              // gezgin tüccar (shop)
+  set(18,8,T_HEAL);                            // şifacı (heal + cure)
+  set(22,7,T_GATE); set(12,14,T_GATE);
+  return { grid:g, safe:[2,7],
+    exits:{ "22,7":{to:"kanyon",tx:2,ty:8,dir:"right"},
+            "12,14":{to:"aslantepe",tx:12,ty:2,dir:"down"} },
+    signs:{ "5,6":"Battalgazi Köyü — ılıman bahçe iklimi. Tüccardan küp alabilir, şifacıya yaratığını iyileştirebilirsin.",
+            "18,6":"Şifacının kulübesi ↓ — canını ve durumunu ücretsiz yeniler.",
+            "3,9":"Kayısı otlarında Dutkuş ve Kömeş saklanır. Dikkatli yürü!" } };
+}
+// ---- Tohma Kanyonu (water + rock, mid level) ----
+function buildKanyon(){
+  const {g,set,rect,border}=newGrid();
+  border();
+  rect(1,1,22,3,T_ROCK); rect(1,12,22,14,T_ROCK);   // canyon walls
+  rect(1,8,22,8,T_PATH);                            // through-path
+  rect(3,5,8,7,T_WATER); rect(15,9,20,11,T_WATER);  // Tohma river pools
+  rect(10,5,13,7,T_TALL); rect(9,9,13,11,T_TALL); rect(17,5,20,7,T_TALL);
+  rect(2,9,3,11,T_FLOW);
+  rect(6,4,7,4,T_BLD); rect(18,4,19,4,T_BLD);        // Tohma köyü evleri
+  set(5,4,T_SIGN); set(16,4,T_SIGN);                 // off the through-path (row 8)
+  set(1,8,T_GATE); set(22,8,T_GATE);
+  return { grid:g, safe:[2,8],
+    exits:{ "1,8":{to:"bahce",tx:21,ty:7,dir:"left"},
+            "22,8":{to:"nemrut",tx:2,ty:8,dir:"right"} },
+    signs:{ "5,4":"Tohma Köyü — serin kanyon iklimi. Sazlık ve nehir kıyısı.",
+            "16,4":"Sazlıklarda Sazkeler ve Tohmakan yüzer. Doğu → Köz Köyü, Batı → Battalgazi." } };
+}
+// ---- Nemrut Tepeleri (rocky, fiery, high level) ----
+function buildNemrut(){
+  const {g,set,rect,border}=newGrid();
+  border();
+  rect(1,1,22,2,T_ROCK); rect(1,13,22,14,T_ROCK);
+  rect(5,4,9,6,T_ROCK); rect(14,4,18,6,T_ROCK);
+  rect(5,9,9,11,T_ROCK); rect(14,9,19,11,T_ROCK);
+  rect(1,8,22,8,T_PATH); rect(11,3,11,12,T_PATH);
+  rect(3,4,4,6,T_TALL); rect(19,4,21,6,T_TALL);
+  rect(3,10,4,12,T_TALL); rect(20,10,21,12,T_TALL);
+  rect(12,4,13,5,T_FLOW);                            // köz (embers)
+  rect(4,3,6,3,T_BLD); rect(15,3,17,3,T_BLD);        // Köz köyü evleri
+  set(11,3,T_SIGN);
+  set(1,8,T_GATE); set(22,8,T_GATE);
+  return { grid:g, safe:[2,8],
+    exits:{ "1,8":{to:"kanyon",tx:21,ty:8,dir:"left"},
+            "22,8":{to:"kar",tx:2,ty:8,dir:"right"} },
+    signs:{ "11,3":"Köz Köyü — sıcak volkanik iklim. Korbaykuş ve Nemralev köz tepelerinde; Battalruh nadiren. Doğu → Beydağı (karlı)." } };
+}
+// ---- Aslantepe Höyüğü (ancient stone ring, high level) ----
+function buildAslantepe(){
+  const {g,set,rect,border}=newGrid();
+  border();
+  rect(4,3,19,3,T_ROCK); rect(4,12,19,12,T_ROCK);   // höyük ring
+  rect(4,3,4,12,T_ROCK); rect(19,3,19,12,T_ROCK);
+  set(12,3,T_PATH); set(12,12,T_PATH); set(4,8,T_PATH); set(19,8,T_PATH);
+  rect(10,6,13,9,T_ROCK);                            // central mound
+  rect(12,1,12,3,T_PATH); rect(12,12,12,14,T_PATH);
+  rect(6,5,8,10,T_TALL); rect(15,5,17,10,T_TALL); rect(2,5,3,10,T_TALL);
+  rect(20,5,21,10,T_FLOW);
+  rect(6,2,9,2,T_BLD); rect(15,2,16,2,T_BLD);        // Höyük köyü evleri
+  set(10,2,T_SIGN);
+  set(12,1,T_GATE); set(12,14,T_GATE);
+  return { grid:g, safe:[12,2],
+    exits:{ "12,1":{to:"bahce",tx:12,ty:13,dir:"up"},
+            "12,14":{to:"gunes",tx:12,ty:2,dir:"down"} },
+    signs:{ "10,2":"Höyük Köyü — yarı-kurak bozkır iklimi. Bozkurt sürüleri ve Aslataş höyüğü çevreler. Güney → Günova (sıcak)." } };
+}
+// ---- Beydağı Köyü (snowy mountain: light snowfall + snow patches) ----
+function buildKar(){
+  const {g,set,rect,border}=newGrid();
+  border();
+  rect(1,1,22,2,T_TREE); rect(1,14,22,14,T_TREE);    // snowy pine ridges
+  rect(1,8,22,8,T_PATH);                             // through-path (always clear)
+  rect(3,3,9,5,T_SNOW); rect(14,3,20,5,T_SNOW);      // yer yer kar (üst)
+  rect(3,11,9,13,T_SNOW); rect(15,10,20,13,T_SNOW);  // yer yer kar (alt)
+  rect(10,4,13,6,T_TALL); rect(9,10,13,12,T_TALL); rect(16,5,20,7,T_TALL);  // donmuş otlar
+  rect(15,9,19,10,T_WATER);                          // buz tutmuş gölet (off-path)
+  rect(5,4,6,4,T_ROCK);                              // kar altında kaya
+  rect(4,3,5,3,T_BLD); rect(18,12,19,12,T_BLD);      // Beydağı köyü kulübeleri
+  set(8,7,T_SIGN);                                   // köy tabelası (path'in üstü)
+  set(1,8,T_GATE); set(22,8,T_GATE);
+  return { grid:g, safe:[2,8],
+    exits:{ "1,8":{to:"nemrut",tx:21,ty:8,dir:"left"},
+            "22,8":{to:"yagmur",tx:2,ty:8,dir:"right"} },
+    signs:{ "8,7":"Beydağı Köyü — karlı dağ iklimi. Hafif kar yağar; Kartilki donmuş otlarda gizlenir. Batı → Köz Köyü, Doğu → Sürgü (yağmurlu)." } };
+}
+// ---- Sürgü Köyü (rainy: constant rain overlay + ponds/reeds) ----
+function buildYagmur(){
+  const {g,set,rect,border}=newGrid();
+  border();
+  rect(1,1,22,2,T_TREE); rect(1,14,22,14,T_TREE);    // wet woodland edges
+  rect(1,8,22,8,T_PATH);                             // through-path (always clear)
+  rect(4,3,9,5,T_WATER); rect(15,10,20,12,T_WATER);  // yağmur göletleri (off-path)
+  rect(10,3,13,6,T_TALL); rect(9,10,13,12,T_TALL); rect(16,4,20,6,T_TALL);
+  rect(3,10,6,12,T_FLOW); rect(16,3,18,3,T_FLOW);    // sazlık
+  rect(4,6,5,6,T_TREE); rect(19,9,20,9,T_TREE);
+  rect(3,3,4,3,T_BLD); rect(19,12,20,12,T_BLD);      // Sürgü köyü kulübeleri
+  set(8,7,T_SIGN);
+  set(1,8,T_GATE);
+  return { grid:g, safe:[2,8],
+    exits:{ "1,8":{to:"kar",tx:21,ty:8,dir:"left"} },
+    signs:{ "8,7":"Sürgü Köyü — yağmurlu iklim. Sağanak hiç dinmez; Yağkurba sazlıklarda. Batı → Beydağı." } };
+}
+// ---- Günova Köyü (hot & sunny: warm glow overlay + dry steppe) ----
+function buildGunes(){
+  const {g,set,rect,border}=newGrid();
+  border();
+  rect(1,1,22,2,T_ROCK); rect(1,14,22,14,T_ROCK);    // sun-baked rim
+  rect(1,8,22,8,T_PATH);                             // E-W through-path
+  rect(12,1,12,8,T_PATH);                            // N entry corridor
+  rect(3,4,7,6,T_TALL); rect(15,4,19,6,T_TALL);      // kuru otlar
+  rect(4,10,8,12,T_TALL); rect(15,10,19,12,T_TALL);
+  rect(9,11,11,12,T_WATER);                          // küçük gölet (off-path)
+  rect(3,3,4,3,T_FLOW); rect(19,11,21,12,T_FLOW);
+  rect(5,9,6,9,T_TREE); rect(17,3,18,3,T_TREE);
+  rect(4,4,5,4,T_BLD); rect(18,11,19,11,T_BLD);      // Günova köyü kulübeleri
+  set(10,7,T_SIGN);
+  set(12,1,T_GATE); set(22,8,T_GATE);
+  return { grid:g, safe:[12,2],
+    exits:{ "12,1":{to:"aslantepe",tx:12,ty:13,dir:"up"},
+            "22,8":{to:"ruzgar",tx:2,ty:8,dir:"right"} },
+    signs:{ "10,7":"Günova Köyü — sıcak ve güneşli iklim. Kavurucu güneş; Günbaş kuru otlarda. Kuzey → Höyük, Doğu → Rüzgârtepe." } };
+}
+// ---- Rüzgârtepe Köyü (windy: a few leaves drifting across) ----
+function buildRuzgar(){
+  const {g,set,rect,border}=newGrid();
+  border();
+  rect(1,1,22,2,T_ROCK); rect(1,14,22,14,T_ROCK);    // windswept ridges
+  rect(1,8,22,8,T_PATH);                             // through-path (always clear)
+  rect(3,4,8,6,T_TALL); rect(14,4,20,6,T_TALL);      // dalgalanan otlar
+  rect(4,10,9,12,T_TALL); rect(14,10,20,12,T_TALL);
+  rect(10,4,11,5,T_TREE); rect(17,10,18,11,T_TREE);  // birkaç ağaç (yaprak kaynağı)
+  rect(20,5,21,6,T_FLOW); rect(3,11,4,12,T_FLOW);
+  rect(3,3,4,3,T_BLD); rect(19,12,20,12,T_BLD);      // Rüzgârtepe köyü kulübeleri
+  set(8,7,T_SIGN);
+  set(1,8,T_GATE);
+  return { grid:g, safe:[2,8],
+    exits:{ "1,8":{to:"gunes",tx:21,ty:8,dir:"left"} },
+    signs:{ "8,7":"Rüzgârtepe Köyü — rüzgârlı iklim. Yapraklar ara ara savrulur; Yelyaprak otlarda. Batı → Günova." } };
+}
+const AREAS={
+  bahce:    { name:"Battalgazi Köyü", climate:"iliman", build:buildBahce,
+    enc:[ {id:"komes",w:4,lo:6,hi:10}, {id:"dutkus",w:4,lo:6,hi:10}, {id:"kayisah",w:3,lo:7,hi:11}, {id:"tohmakan",w:2,lo:7,hi:11} ] },
+  kanyon:   { name:"Tohma Köyü", climate:"kanyon", build:buildKanyon,
+    enc:[ {id:"tohmakan",w:5,lo:11,hi:16}, {id:"sazkeler",w:4,lo:11,hi:16}, {id:"komes",w:2,lo:10,hi:14}, {id:"aslatas",w:2,lo:12,hi:17} ] },
+  nemrut:   { name:"Köz Köyü", climate:"volkanik", build:buildNemrut,
+    enc:[ {id:"nemralev",w:5,lo:16,hi:22}, {id:"korbaykus",w:4,lo:16,hi:21}, {id:"aslatas",w:2,lo:16,hi:21}, {id:"battalruh",w:1,lo:19,hi:24} ] },
+  aslantepe:{ name:"Höyük Köyü", climate:"bozkir", build:buildAslantepe,
+    enc:[ {id:"bozkurt",w:5,lo:13,hi:18}, {id:"aslatas",w:3,lo:13,hi:18}, {id:"battalruh",w:2,lo:15,hi:20}, {id:"nemralev",w:1,lo:14,hi:19} ] },
+  kar:      { name:"Beydağı Köyü", climate:"karli", build:buildKar,
+    enc:[ {id:"kartilki",w:5,lo:18,hi:24}, {id:"tohmakan",w:3,lo:18,hi:23}, {id:"battalruh",w:2,lo:20,hi:26}, {id:"aslatas",w:2,lo:18,hi:23} ] },
+  yagmur:   { name:"Sürgü Köyü", climate:"yagmurli", build:buildYagmur,
+    enc:[ {id:"yagkurba",w:5,lo:20,hi:26}, {id:"tohmakan",w:3,lo:20,hi:25}, {id:"sazkeler",w:3,lo:20,hi:25}, {id:"battalruh",w:1,lo:22,hi:28} ] },
+  gunes:    { name:"Günova Köyü", climate:"sicak", build:buildGunes,
+    enc:[ {id:"gunbas",w:5,lo:16,hi:22}, {id:"nemralev",w:3,lo:16,hi:21}, {id:"korbaykus",w:2,lo:16,hi:21}, {id:"aslatas",w:2,lo:15,hi:20} ] },
+  ruzgar:   { name:"Rüzgârtepe Köyü", climate:"ruzgarli", build:buildRuzgar,
+    enc:[ {id:"yelyaprak",w:5,lo:18,hi:24}, {id:"dutkus",w:3,lo:16,hi:21}, {id:"kayisah",w:2,lo:18,hi:23}, {id:"battalruh",w:1,lo:20,hi:26} ] },
+};
+function loadArea(id){
+  if(!AREAS[id]) id="bahce";
+  let a=AREA_CACHE[id];
+  if(!a){ a=AREAS[id].build(); AREA_CACHE[id]=a; }
+  AREA=id; MAP=a.grid; EXITS=a.exits||{};
+  CLIM=CLIMATES[AREAS[id].climate]||CLIMATES.iliman;   // visual palette per köy
+  for(const k in SIGN_TEXT) delete SIGN_TEXT[k];
+  Object.assign(SIGN_TEXT, a.signs||{});
+  return a;
+}
+
+const pressed=new Set();
+const KEYMAP={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",
+  w:"up",a:"left",s:"down",d:"right",W:"up",A:"left",S:"down",D:"right"};
+
+function curDir(){
+  for(const d of ["up","down","left","right"]) if(pressed.has(d)) return d;
+  return null;
+}
+function walkable(x,y){
+  return x>=0&&x<MAPW&&y>=0&&y<MAPH && !BLOCKED.has(MAP[y][x]);
+}
+function tryStep(dir){
+  const w=G.world; w.dir=dir;
+  const [dx,dy]=DIRV[dir], nx=w.tx+dx, ny=w.ty+dy;
+  if(!walkable(nx,ny)) return;                       // bump → just turn to face
+  w.moving=true; w.t=0; w.fromX=w.tx; w.fromY=w.ty; w.toX=nx; w.toY=ny;
+}
+function goArea(ex){
+  loadArea(ex.to);
+  const w=G.world;
+  w.tx=ex.tx; w.ty=ex.ty; w.px=ex.tx*TILE; w.py=ex.ty*TILE;
+  w.dir=ex.dir||w.dir; w.moving=false; w.t=0;
+  w.fromX=w.tx; w.fromY=w.ty; w.toX=w.tx; w.toY=w.ty;
+  w.encCD=4; w.stepsSince=0; w.lock=false;
+  updateWorldHud(); saveGame(); show("world");
+  toast(`${AREAS[ex.to].name} bölgesine girdin.`);
+}
+function onStep(){
+  const w=G.world;
+  footstep(MAP[w.ty][w.tx]);                  // terrain-specific step sound
+  const ex=EXITS[w.tx+","+w.ty];
+  if(ex){ w.lock=true; sfx("select"); flashTo(()=>goArea(ex)); return; }  // area transition
+  saveGame();
+  if(w.encCD>0){ w.encCD--; w.stepsSince=0; return; }
+  if(MAP[w.ty][w.tx]!==T_TALL){ w.stepsSince=0; return; }
+  // fair pacing: a few safe steps, then a ramping chance — caps at ~30%
+  const MIN=4;
+  w.stepsSince=(w.stepsSince||0)+1;
+  if(w.stepsSince<MIN) return;
+  const p=Math.min(0.30, 0.05 + 0.035*(w.stepsSince-MIN));
+  if(Math.random()<p){
+    w.stepsSince=0; w.lock=true;
+    sfx("encounter");
+    flashTo(startWildBattle);
+  }
+}
+function updateWorld(dt){
+  const w=G.world; if(!w||w.lock) return;
+  if(w.moving){
+    w.t += dt/0.16;                                  // ~160 ms per tile
+    if(w.t>=1){
+      w.moving=false; w.t=0;
+      w.tx=w.toX; w.ty=w.toY; w.px=w.tx*TILE; w.py=w.ty*TILE;
+      onStep();
+    } else {
+      w.px=(w.fromX+(w.toX-w.fromX)*w.t)*TILE;
+      w.py=(w.fromY+(w.toY-w.fromY)*w.t)*TILE;
+    }
+  } else {
+    const d=curDir(); if(d) tryStep(d);
+  }
+}
+function interact(){
+  const w=G.world; if(!w||w.moving) return;
+  const [dx,dy]=DIRV[w.dir], nx=w.tx+dx, ny=w.ty+dy;
+  if(nx<0||nx>=MAPW||ny<0||ny>=MAPH) return;
+  const tt=MAP[ny][nx];
+  if(tt===T_SIGN) toast(SIGN_TEXT[nx+","+ny] || "…");
+  else if(tt===T_NPC) openShop();
+  else if(tt===T_HEAL) useHealer();
+}
+// Village healer: full HP + cure status, free (Gen-1 Pokémon Center).
+function useHealer(){
+  if(G.screen!=="world") return;
+  let wasHurt=false;
+  for(const id of G.party){                 // Gen-1 Pokémon Center: heals all
+    const r=G.roster[id]; if(!r) continue;
+    if(r.hp!=null || r.st) wasHurt=true;
+    delete r.hp;                              // absent → restored at full HP
+    r.st=null;                                // cure non-volatile status
+  }
+  sfx("heal"); saveGame(); updateWorldHud();
+  toast(wasHurt
+    ? `Şifacı tüm takımını iyileştirdi — can ve durum yenilendi! ✨`
+    : `Takımın zaten turp gibi. "Yine de iyi şanslar!"`);
+}
+let toastTimer=null;
+function toast(msg){
+  const el=$("#world-toast"); el.textContent=msg||""; el.style.opacity=1;
+  clearTimeout(toastTimer);
+  if(msg) toastTimer=setTimeout(()=>{ el.style.opacity=0; }, 4000);
+}
+
+/* --- world rendering --- */
+function drawTile(t,sx,sy,gx,gy){
+  if(t===T_WATER){
+    ctx.fillStyle=CLIM.water; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.strokeStyle="rgba(255,255,255,.22)"; ctx.lineWidth=2;
+    for(let i=0;i<3;i++){ const yy=sy+9+i*11; ctx.beginPath();
+      ctx.moveTo(sx+4,yy); ctx.quadraticCurveTo(sx+TILE/2,yy+5,sx+TILE-4,yy); ctx.stroke(); }
+    return;
+  }
+  ctx.fillStyle=((gx+gy)&1)?CLIM.grassA:CLIM.grassB; ctx.fillRect(sx,sy,TILE,TILE);
+  ctx.fillStyle="rgba(0,0,0,.06)";
+  ctx.fillRect(sx+6,sy+TILE-9,3,5); ctx.fillRect(sx+TILE-11,sy+9,3,5);
+  if(t===T_PATH||t===T_BRIDGE){
+    ctx.fillStyle = t===T_BRIDGE?"#8a5a2f":"#caa86a";
+    roundRect(sx+1,sy+1,TILE-2,TILE-2,5); ctx.fill();
+    if(t===T_BRIDGE){ ctx.strokeStyle="rgba(0,0,0,.28)"; ctx.lineWidth=2;
+      for(let i=1;i<4;i++){ ctx.beginPath(); ctx.moveTo(sx+1,sy+i*10); ctx.lineTo(sx+TILE-1,sy+i*10); ctx.stroke(); } }
+  } else if(t===T_TALL){
+    ctx.fillStyle=CLIM.tall;
+    for(let i=0;i<6;i++){ const bx=sx+6+(i%3)*11, by=sy+13+Math.floor(i/3)*13;
+      ctx.beginPath(); ctx.moveTo(bx,by+8); ctx.lineTo(bx+4,by-6); ctx.lineTo(bx+8,by+8); ctx.fill(); }
+    ctx.fillStyle=CLIM.accent;
+    if(CLIM.flora==="reed"){                                   // sazlık başakları
+      ctx.fillRect(sx+13,sy+8,2,9); ctx.fillRect(sx+26,sy+20,2,9);
+    } else if(CLIM.flora==="ember"){                           // köz parıltısı
+      ctx.beginPath(); ctx.arc(sx+13,sy+30,2.5,0,7);
+      ctx.arc(sx+25,sy+33,2,0,7); ctx.arc(sx+30,sy+22,2,0,7); ctx.fill();
+    } else if(CLIM.flora==="steppe"){                          // kuru tohum tutamı
+      for(const [px,py] of [[14,14],[27,27]]){ ctx.beginPath();
+        ctx.moveTo(sx+px,sy+py+4); ctx.lineTo(sx+px-2,sy+py-3);
+        ctx.lineTo(sx+px+2,sy+py-3); ctx.fill(); }
+    } else if(CLIM.flora==="snow"){                            // kar tutmuş otlar
+      for(const [px,py] of [[10,12],[21,16],[30,24]]){
+        ctx.beginPath(); ctx.arc(sx+px,sy+py,3.2,0,7); ctx.fill(); }
+    } else {                                                   // kayısı
+      ctx.beginPath(); ctx.arc(sx+14,sy+15,3,0,7); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx+27,sy+27,3,0,7); ctx.fill();
+    }
+  } else if(t===T_TREE){
+    ctx.fillStyle=CLIM.treeTrunk; ctx.fillRect(sx+TILE/2-4,sy+TILE-15,8,15);
+    ctx.fillStyle=CLIM.treeA; ctx.beginPath(); ctx.arc(sx+TILE/2,sy+16,15,0,7); ctx.fill();
+    ctx.fillStyle=CLIM.treeB; ctx.beginPath(); ctx.arc(sx+TILE/2-6,sy+18,9,0,7); ctx.fill();
+  } else if(t===T_ROCK){
+    ctx.fillStyle=CLIM.rock; roundRect(sx+4,sy+8,TILE-8,TILE-12,8); ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,.12)"; roundRect(sx+8,sy+12,12,8,4); ctx.fill();
+  } else if(t===T_BLD){
+    ctx.fillStyle="#9a5b4a"; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.strokeStyle="rgba(0,0,0,.22)"; ctx.lineWidth=2; ctx.strokeRect(sx+2,sy+2,TILE-4,TILE-4);
+    ctx.fillStyle="#3a2520"; ctx.fillRect(sx+9,sy+9,11,11);
+  } else if(t===T_SIGN){
+    ctx.fillStyle="#6b4a2a"; ctx.fillRect(sx+TILE/2-2,sy+20,4,16);
+    ctx.fillStyle="#caa86a"; roundRect(sx+8,sy+8,TILE-16,15,3); ctx.fill();
+  } else if(t===T_FLOW){
+    if(CLIM.flora==="reed"){                                   // kamış öbeği
+      for(const [fx,fy] of [[12,30],[20,32],[28,29]]){
+        ctx.fillStyle=CLIM.treeA; ctx.fillRect(sx+fx-1,sy+fy-16,2,16);
+        ctx.fillStyle=CLIM.accent; ctx.beginPath(); ctx.ellipse(sx+fx,sy+fy-16,3,5,0,0,7); ctx.fill(); }
+    } else if(CLIM.flora==="ember"){                           // köz yığını
+      ctx.fillStyle="#3a2520"; roundRect(sx+8,sy+20,TILE-16,12,4); ctx.fill();
+      ctx.fillStyle=CLIM.accent;
+      for(const [fx,fy] of [[15,26],[22,24],[27,28]]){ ctx.beginPath(); ctx.arc(sx+fx,sy+fy,3,0,7); ctx.fill(); }
+    } else if(CLIM.flora==="steppe"){                          // kuru çalı
+      ctx.fillStyle=CLIM.tall;
+      for(const [fx,fy] of [[14,28],[24,30],[20,24]]){ ctx.beginPath();
+        ctx.moveTo(sx+fx,sy+fy); ctx.lineTo(sx+fx-5,sy+fy-9);
+        ctx.lineTo(sx+fx+5,sy+fy-9); ctx.fill(); }
+      ctx.fillStyle=CLIM.accent;
+      ctx.beginPath(); ctx.arc(sx+18,sy+20,2,0,7); ctx.arc(sx+26,sy+22,2,0,7); ctx.fill();
+    } else if(CLIM.flora==="snow"){                            // kar yığını
+      ctx.fillStyle=CLIM.tall;
+      for(const [fx,fy] of [[14,30],[24,31]]){ ctx.beginPath();
+        ctx.moveTo(sx+fx,sy+fy); ctx.lineTo(sx+fx-4,sy+fy-8);
+        ctx.lineTo(sx+fx+4,sy+fy-8); ctx.fill(); }
+      ctx.fillStyle="#eef5fb";
+      ctx.beginPath(); ctx.ellipse(sx+TILE/2,sy+30,14,7,0,0,7); ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.85)";
+      ctx.beginPath(); ctx.arc(sx+15,sy+24,3,0,7); ctx.arc(sx+25,sy+23,2.4,0,7); ctx.fill();
+    } else {                                                   // bahar çiçekleri
+      for(const [fx,fy,fc] of [[12,14,"#ff6b6b"],[27,18,"#f3d23a"],[18,28,"#b07bff"]]){
+        ctx.fillStyle="#2f6b34"; ctx.fillRect(sx+fx-1,sy+fy,2,8);
+        ctx.fillStyle=fc; ctx.beginPath(); ctx.arc(sx+fx,sy+fy,4,0,7); ctx.fill(); }
+    }
+  } else if(t===T_GATE){
+    ctx.fillStyle="#caa86a"; roundRect(sx+1,sy+1,TILE-2,TILE-2,5); ctx.fill();  // path under
+    ctx.fillStyle="#7d6a4a";                                                    // stone posts
+    ctx.fillRect(sx+4,sy+6,7,TILE-10); ctx.fillRect(sx+TILE-11,sy+6,7,TILE-10);
+    ctx.fillStyle="#9a865f";                                                    // arch
+    ctx.beginPath(); ctx.arc(sx+TILE/2,sy+10,TILE/2-4,Math.PI,0); ctx.fill();
+    ctx.fillStyle="#11161f";                                                    // opening
+    ctx.beginPath(); ctx.arc(sx+TILE/2,sy+12,TILE/2-9,Math.PI,0); ctx.fill();
+  } else if(t===T_NPC){
+    const cx=sx+TILE/2, base=sy+TILE-6;
+    ctx.fillStyle="rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(cx,base+3,11,4,0,0,7); ctx.fill();
+    ctx.fillStyle="#6b8f3a"; roundRect(cx-9,base-22,18,20,5); ctx.fill();        // robe
+    ctx.fillStyle="#caa86a"; ctx.fillRect(cx-9,base-12,18,5);                     // apron/sash
+    ctx.fillStyle="#f0c39a"; ctx.beginPath(); ctx.arc(cx,base-28,8,0,7); ctx.fill(); // head
+    ctx.fillStyle="#7a4a22"; ctx.beginPath();                                     // turban/cap
+    ctx.arc(cx,base-30,8,Math.PI,0); ctx.fill(); ctx.fillRect(cx-8,base-31,16,3);
+    ctx.fillStyle="#11161f";
+    ctx.beginPath(); ctx.arc(cx-3,base-27,1.5,0,7); ctx.arc(cx+3,base-27,1.5,0,7); ctx.fill();
+    ctx.fillStyle="#f3a23a"; ctx.beginPath(); ctx.arc(cx+12,base-10,4,0,7); ctx.fill(); // a jar
+  } else if(t===T_HEAL){
+    // şifa kulübesi — cream hut, terracotta roof, apricot healing cross
+    ctx.fillStyle="#eef2f7"; roundRect(sx+4,sy+13,TILE-8,TILE-15,4); ctx.fill();
+    ctx.fillStyle="#c0563a"; ctx.beginPath();
+    ctx.moveTo(sx+1,sy+15); ctx.lineTo(sx+TILE/2,sy+2); ctx.lineTo(sx+TILE-1,sy+15);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#f3a23a";
+    ctx.fillRect(sx+TILE/2-2,sy+18,4,12); ctx.fillRect(sx+TILE/2-6,sy+22,12,4);
+  } else if(t===T_SNOW){                                       // yer yer kar (yürünür)
+    ctx.fillStyle="#e8f1f9"; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle="rgba(255,255,255,.72)"; roundRect(sx+3,sy+3,TILE-6,TILE-6,7); ctx.fill();
+    ctx.fillStyle="rgba(150,180,205,.45)";
+    ctx.beginPath(); ctx.arc(sx+12,sy+27,2,0,7); ctx.arc(sx+29,sy+12,1.7,0,7); ctx.fill();
+  }
+}
+function drawAvatar(px,py,dir,moving,t){
+  const cx=px+TILE/2, base=py+TILE-3;
+  const bob = moving ? Math.abs(Math.sin(t*Math.PI*2))*3 : 0;
+  ctx.fillStyle="rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(cx,base,12,5,0,0,7); ctx.fill();
+  ctx.fillStyle="#3563b0"; roundRect(cx-9,base-26-bob,18,20,5); ctx.fill();   // body
+  ctx.fillStyle="#f0c39a"; ctx.beginPath(); ctx.arc(cx,base-32-bob,9,0,7); ctx.fill(); // head
+  ctx.fillStyle="#e0532f";                                                    // cap
+  ctx.beginPath(); ctx.arc(cx,base-34-bob,9,Math.PI,0); ctx.fill();
+  ctx.fillRect(cx-9,base-35-bob,18,3);
+  if(dir!=="up"){
+    const fx = dir==="left"?-3 : dir==="right"?3 : 0;
+    ctx.fillStyle="#11161f";
+    ctx.beginPath(); ctx.arc(cx-4+fx,base-31-bob,1.6,0,7);
+    ctx.arc(cx+4+fx,base-31-bob,1.6,0,7); ctx.fill();
+  }
+}
+function drawWorld(){
+  const w=G.world; if(!w){ ctx.fillStyle="#0b1322"; ctx.fillRect(0,0,W,H); return; }
+  let camX=Math.round(w.px+TILE/2-W/2), camY=Math.round(w.py+TILE/2-H/2);
+  camX=Math.max(0,Math.min(MAPW*TILE-W,camX));
+  camY=Math.max(0,Math.min(MAPH*TILE-H,camY));
+  const x0=Math.max(0,Math.floor(camX/TILE)), y0=Math.max(0,Math.floor(camY/TILE));
+  const x1=Math.min(MAPW-1,Math.floor((camX+W)/TILE)), y1=Math.min(MAPH-1,Math.floor((camY+H)/TILE));
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++)
+    drawTile(MAP[y][x], x*TILE-camX, y*TILE-camY, x, y);
+  if(CLIM.weather) drawWeather(camX,camY);        // behind the avatar (not on top)
+  drawAvatar(w.px-camX, w.py-camY, w.dir, w.moving, w.t);
+}
+/* Weather overlays — world-anchored (offset by camera so they don't drift
+   with the player), animated off the global CLOCK. Drawn before the avatar.
+   Sun is a static screen-space ambient glow (no particles → no drift). */
+let SNOW=null, RAIN=null, LEAVES=null;
+function drawWeather(camX,camY){
+  const wk=CLIM.weather;
+  if(wk==="sun"){ drawSun(); return; }
+  const WX=W+80, WY=H+80, wrap=(v,m)=>((v%m)+m)%m;
+  ctx.save();
+  if(wk==="snow"){
+    if(!SNOW){ SNOW=[]; for(let i=0;i<70;i++) SNOW.push({
+      x:Math.random()*WX, y:Math.random()*WY, r:1+Math.random()*2.2,
+      sp:14+Math.random()*26, ph:Math.random()*7, dr:6+Math.random()*10 }); }
+    ctx.fillStyle="#fff";
+    for(const f of SNOW){
+      const x=wrap(f.x+Math.sin(CLOCK*0.8+f.ph)*f.dr-camX,WX)-40;
+      const y=wrap(f.y+CLOCK*f.sp-camY,WY)-40;
+      ctx.globalAlpha=0.4+(f.r/3.2)*0.4;
+      ctx.beginPath(); ctx.arc(x,y,f.r,0,7); ctx.fill();
+    }
+  } else if(wk==="rain"){
+    if(!RAIN){ RAIN=[]; for(let i=0;i<120;i++) RAIN.push({
+      x:Math.random()*WX, y:Math.random()*WY,
+      len:9+Math.random()*9, sp:260+Math.random()*180 }); }
+    ctx.strokeStyle="rgba(170,200,235,.55)"; ctx.lineWidth=1.4;
+    ctx.beginPath();
+    for(const f of RAIN){
+      const x=wrap(f.x-camX,WX)-40;
+      const y=wrap(f.y+CLOCK*f.sp-camY,WY)-40;
+      ctx.moveTo(x,y); ctx.lineTo(x-2.5,y+f.len);
+    }
+    ctx.stroke();
+  } else if(wk==="wind"){
+    if(!LEAVES){ LEAVES=[]; for(let i=0;i<8;i++) LEAVES.push({
+      x:Math.random()*WX, y:Math.random()*WY, r:3+Math.random()*2,
+      sp:34+Math.random()*26, ph:Math.random()*7, amp:18+Math.random()*22,
+      warm:Math.random()<0.5 }); }
+    for(const f of LEAVES){
+      const x=wrap(f.x+CLOCK*f.sp-camX,WX)-40;
+      const y=wrap(f.y+Math.sin(CLOCK*1.6+f.ph)*f.amp+CLOCK*8-camY,WY)-40;
+      ctx.save(); ctx.translate(x,y); ctx.rotate(CLOCK*2+f.ph);
+      ctx.fillStyle=f.warm?"#c9863a":"#7a9a3a";
+      ctx.beginPath(); ctx.ellipse(0,0,f.r*1.6,f.r*0.8,0,0,7); ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+function drawSun(){                               // warm ambient glow + soft sun
+  const pulse=0.5+Math.sin(CLOCK*0.6)*0.06;
+  const g=ctx.createRadialGradient(W*0.82,H*0.16,10, W*0.82,H*0.16,Math.max(W,H)*0.9);
+  g.addColorStop(0,`rgba(255,236,170,${0.30*pulse+0.16})`);
+  g.addColorStop(0.5,"rgba(255,210,120,0.06)");
+  g.addColorStop(1,"rgba(255,180,90,0)");
+  ctx.save();
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=`rgba(255,247,210,${0.5*pulse+0.3})`;
+  ctx.beginPath(); ctx.arc(W*0.82,H*0.16,26,0,7); ctx.fill();
+  ctx.restore();
+}
+
+/* --- world flow --- */
+function enterWorld(spawn){
+  if(spawn || !G.world){
+    loadArea("bahce");                            // new game / respawn → village
+    G.world={ tx:2,ty:7, px:2*TILE,py:7*TILE, dir:"down",
+              moving:false,t:0, fromX:2,fromY:7,toX:2,toY:7,
+              encCD:3, stepsSince:0, lock:false };
+  } else if(!MAP){ loadArea(AREA||"bahce"); }
+  G.world.encCD=Math.max(G.world.encCD,3);
+  G.world.lock=false; pressed.clear();
+  updateWorldHud(); saveGame();
+  show("world");
+}
+function resumeWorld(){
+  if(G.world){ G.world.encCD=3; G.world.stepsSince=0; G.world.lock=false; }
+  pressed.clear();
+  updateWorldHud(); saveGame();
+  show("world");
+}
+function chooseStarter(id){
+  ensureAudio(); sfx("select");
+  if(!G.roster[id]) G.roster[id]={level:LEVEL,exp:xpForLevel(LEVEL),dv:randDV()};
+  G.party=[id]; syncLead();
+  enterWorld(true);
+  toast(`${SPECIES[id].name} yanında! Uzun otları araştır.`);
+}
+// weighted pick from the current area's encounter table, with a level band
+function rollEncounter(){
+  const tbl=(AREAS[AREA]||AREAS.bahce).enc;
+  const tot=tbl.reduce((s,e)=>s+e.w,0);
+  let r=Math.random()*tot, pick=tbl[0];
+  for(const e of tbl){ if((r-=e.w)<=0){ pick=e; break; } }
+  if(pick.id===G.activeId){                       // avoid mirror match (one reroll)
+    const alt=tbl.find(e=>e.id!==G.activeId); if(alt) pick=alt;
+  }
+  return { id:pick.id, lvl:Math.max(2, pick.lo + Math.floor(Math.random()*(pick.hi-pick.lo+1))) };
+}
+function startWildBattle(){
+  // Build a combatant for every party member; the lead that can fight goes out.
+  G.partyMon = G.party.map(id=>makeCombatant(id, G.roster[id]));
+  if(G.partyMon.every(c=>c.hp<=0))                  // corrupt-save safety: revive
+    G.partyMon.forEach(c=>{ c.hp=c.maxHp; c.dispHp=c.maxHp; c.status=null; });
+  G.pIndex = Math.max(0, G.partyMon.findIndex(c=>c.hp>0));
+  G.player = G.partyMon[G.pIndex];
+  G.participated = new Set([G.pIndex]);              // for the Gen-1 EXP split
+  const {id,lvl}=rollEncounter();
+  G.enemy=makeCombatant(id,{level:lvl});
+  G.busy=false; G.over=false; G.returnTo="world"; G.runs=0;
+  show("battle");
+  log(`Uzun otlardan vahşi <b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) çıktı! Hadi, ${G.player.sp.name}!`, false);
+  setTimeout(rootMenu, 300);
+}
+
+/* ============================================================
+   SCREENS / SETUP
+   ============================================================ */
+function buildSelect(){
+  const wrap=$("#choices"); wrap.innerHTML="";
+  for(const id of PLAYER_PICKS){
+    const sp=SPECIES[id];
+    const saved=G.roster[id];
+    const lvl=saved?saved.level:LEVEL;
+    const s=calcStats(sp.base, saved?saved.dv:AVG_DV, lvl);
+    const card=document.createElement("div"); card.className="choice";
+    const c=document.createElement("canvas"); c.width=120;c.height=110;
+    card.appendChild(c);
+    const cc=c.getContext("2d");
+    withCtx(cc, ()=>drawCreature(id,60,62,1.05,1));   // mascot preview
+    const nm=document.createElement("div"); nm.className="nm"; nm.textContent=sp.name;
+    const ty=document.createElement("div"); ty.className="ty";
+    ty.textContent=sp.types.join("/")+" türü";
+    const st=document.createElement("div"); st.className="st";
+    st.innerHTML=`${sp.blurb}<br>Sv ${lvl}${saved?" (eğitilmiş)":""} · CP ${s.maxHp} · Sal ${s.atk} · Sav ${s.def} · Hız ${s.spd}`;
+    card.append(nm,ty,st);
+    card.addEventListener("click",()=>chooseStarter(id));
+    wrap.appendChild(card);
+  }
+}
+function setLead(id){
+  const i=G.party.indexOf(id);
+  if(i>0){ G.party.splice(i,1); G.party.unshift(id); syncLead(); }
+}
+function sendToBox(id){
+  if(G.party.length<=1) return false;               // never empty the party
+  const i=G.party.indexOf(id);
+  if(i>=0){ G.party.splice(i,1); syncLead(); return true; }
+  return false;
+}
+function partyCard(id, inParty){
+  const sp=SPECIES[id], r=G.roster[id];
+  const mx=calcStats(sp.base, r.dv||AVG_DV, r.level).maxHp;
+  const hp=r.hp!=null?r.hp:mx, fainted=hp<=0;
+  const card=document.createElement("div"); card.className="choice";
+  if(id===G.activeId) card.style.borderColor="var(--accent)";
+  if(fainted) card.style.opacity="0.55";
+  const c=document.createElement("canvas"); c.width=120;c.height=110;
+  card.appendChild(c);
+  withCtx(c.getContext("2d"), ()=>drawCreature(id,60,62,1.05,1));
+  const nm=document.createElement("div"); nm.className="nm"; nm.textContent=sp.name;
+  const ty=document.createElement("div"); ty.className="ty"; ty.textContent=sp.types.join("/")+" türü";
+  const st=document.createElement("div"); st.className="st";
+  const stTag = r.st && ST[r.st] ? ` · <b style="color:${ST[r.st].col}">${ST[r.st].tag}</b>` : "";
+  st.innerHTML=`Sv ${r.level} · CP ${Math.ceil(hp)}/${mx}`+
+    (id===G.activeId?` · <b>lider</b>`:"")+(fainted?` · <b>bayılmış</b>`:stTag);
+  const row=document.createElement("div");
+  row.style.cssText="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px";
+  const mkBtn=(label,fn,dis)=>{
+    const b=document.createElement("button");
+    b.textContent=label;
+    b.style.cssText="font:inherit;font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer;"+
+      "border:1px solid var(--line);background:none;color:var(--muted)";
+    if(dis){ b.disabled=true; b.style.opacity="0.4"; }
+    else b.addEventListener("click",e=>{ e.stopPropagation(); sfx("select"); fn();
+      updateWorldHud(); saveGame(); buildParty(); });
+    return b;
+  };
+  if(inParty){
+    if(id!==G.activeId) row.appendChild(mkBtn("⭐ Lider", ()=>setLead(id)));
+    row.appendChild(mkBtn("📦 Kutuya", ()=>sendToBox(id), G.party.length<=1));
+  } else {
+    row.appendChild(mkBtn("👥 Takıma al", ()=>addToParty(id), G.party.length>=PARTY_MAX));
+  }
+  card.append(nm,ty,st,row);
+  return card;
+}
+function buildParty(){
+  const wrap=$("#party-list"); wrap.innerHTML="";
+  const mkHead=t=>{ const h=document.createElement("div");
+    h.style.cssText="width:100%;font-weight:700;color:var(--ink);margin:6px 0 2px;text-align:left";
+    h.textContent=t; return h; };
+  wrap.appendChild(mkHead(`👥 Takım (${G.party.length}/${PARTY_MAX})`));
+  for(const id of G.party) wrap.appendChild(partyCard(id,true));
+  const box=boxIds();
+  if(box.length){
+    wrap.appendChild(mkHead(`📦 Kutu (${box.length})`));
+    for(const id of box) wrap.appendChild(partyCard(id,false));
+  }
+}
+function openParty(){
+  if(G.screen!=="world") return;
+  sfx("select"); pressed.clear(); buildParty(); show("party");
+}
+function closeParty(){ pressed.clear(); show("world"); }
+
+/* ---- gezgin tüccar shop ---- */
+function buildShop(){
+  $("#shop-money").textContent=G.money;
+  const wrap=$("#shop-list"); wrap.innerHTML="";
+  for(const id of ITEM_ORDER){
+    const it=ITEMS[id], have=G.bag[id]||0, afford=G.money>=it.price;
+    const row=document.createElement("div"); row.className="shop-row";
+    const info=document.createElement("div"); info.className="si";
+    info.innerHTML=`<b>${it.icon} ${it.name}</b><span>${it.tier} küp · elinde ${have}</span>`;
+    const buy=document.createElement("button");
+    buy.textContent=`${it.price} 🪙`;
+    buy.disabled=!afford;
+    buy.addEventListener("click",()=>{
+      if(G.money<it.price) return;
+      G.money-=it.price; G.bag[id]=(G.bag[id]||0)+1;
+      sfx("buy"); saveGame(); buildShop(); updateWorldHud();
+    });
+    row.append(info,buy); wrap.appendChild(row);
+  }
+}
+function openShop(){
+  if(G.screen!=="world") return;
+  sfx("select"); pressed.clear(); buildShop(); show("shop");
+}
+function closeShop(){ sfx("select"); pressed.clear(); show("world"); }
+/* keyboard — world movement + battle move shortcuts */
+document.addEventListener("keydown",e=>{
+  if(e.key==="m"||e.key==="M"){ ensureAudio(); setMuted(!MUTED); return; }
+  if(G.screen==="party"){
+    if(e.key==="Escape"||e.key==="c"||e.key==="C"){ closeParty(); e.preventDefault(); }
+    return;
+  }
+  if(G.screen==="shop"){
+    if(e.key==="Escape"||e.key===" "||e.key==="Enter"){ closeShop(); e.preventDefault(); }
+    return;
+  }
+  if(G.screen==="world"){
+    if(e.key==="c"||e.key==="C"){ openParty(); e.preventDefault(); return; }
+    if(KEYMAP[e.key]){ pressed.add(KEYMAP[e.key]); e.preventDefault(); }
+    else if(e.key===" "||e.key==="Enter"||e.key==="z"||e.key==="Z"){ interact(); e.preventDefault(); }
+    return;
+  }
+  if(G.screen==="battle" && !G.busy && !G.over && ["1","2","3","4"].includes(e.key)){
+    if(menuEl.children.length && menuEl.children[0].querySelector(".mv")?.textContent.startsWith("1."))
+      doTurn(parseInt(e.key,10)-1);
+  }
+});
+document.addEventListener("keyup",e=>{ if(KEYMAP[e.key]) pressed.delete(KEYMAP[e.key]); });
+
+$("#btn-start").addEventListener("click",()=>{ ensureAudio(); sfx("select"); buildSelect(); show("select"); });
+$("#btn-continue").addEventListener("click",e=>{
+  ensureAudio(); sfx("select");
+  if(loadGame()){
+    $("#muteBtn").textContent = MUTED?"🔇 Kapalı":"🔊 Ses";
+    updateWorldHud(); pressed.clear(); show("world");
+  } else {
+    e.target.classList.add("hidden");
+  }
+});
+$("#muteBtn").addEventListener("click",e=>{ ensureAudio(); setMuted(!MUTED); e.currentTarget.blur(); });
+$("#bagBtn").addEventListener("click",e=>{ openParty(); e.currentTarget.blur(); });
+$("#btn-party-close").addEventListener("click",()=>{ sfx("select"); closeParty(); });
+$("#btn-shop-close").addEventListener("click",()=>closeShop());
+
+if(hasSave()) $("#btn-continue").classList.remove("hidden");
+show("title");
+</script>
+</body>
+</html>

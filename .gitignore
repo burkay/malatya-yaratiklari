@@ -1,0 +1,17 @@
+# Copyrighted reference ROM / personal save data — never commit
+*.gb
+*.gbc
+*.srm
+*.sav
+
+# Local Claude project data (plans, memory, settings)
+.claude/
+
+# Temp / build scratch
+myc_check.js
+*.tmp
+
+# OS junk
+Thumbs.db
+.DS_Store
+desktop.ini
