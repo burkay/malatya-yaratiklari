@@ -1,6 +1,4 @@
-# Copyrighted reference ROM / personal save data — never commit
-*.gb
-*.gbc
+# Personal save data — never commit
 *.srm
 *.sav
 

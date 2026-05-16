@@ -15,8 +15,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
 ## Repo & git
 - GitHub: `burkay/malatya-yaratiklari` — **private**, default branch `main`
   (https://github.com/burkay/malatya-yaratiklari).
-- `.gitignore` excludes the copyrighted ROM (`*.gb`), saves (`*.srm`/`*.sav`),
-  `.claude/`, temp files. **Never commit the ROM / `.srm`** (see Legal/IP).
+- `.gitignore` excludes personal saves (`*.srm`/`*.sav`), `.claude/`, temp
+  files. **Never commit save data** (see Legal/IP).
 - `gh` CLI is installed but **not on the Git Bash PATH**; full path is
   `/c/Program Files/GitHub CLI/gh.exe`. For commits/pushes just use git:
   `git -C "<repo>" add -A && git -C "<repo>" commit -m "…" && git -C "<repo>" push`.
@@ -131,9 +131,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       an area-boss/champion goal, more creatures/areas
 
 ## Legal / IP boundary (important)
-- `Pokemon-Yellow Version.gb` (real ROM) and any `.srm` are in the folder.
-- **Never extract copyrighted ROM content** into the game: sprites, music, maps,
-  Pokémon species/names/Pokédex text, dialogue. That = infringement and breaks
+- **Never copy copyrighted Pokémon content** into the game: sprites, music,
+  maps, species/names/Pokédex text, dialogue. That = infringement and breaks
   the "original IP" goal.
 - **OK:** replicate game *mechanics/formulas* (systems, not expression) from
   general/community knowledge; parse the user's own `.srm` save data.
