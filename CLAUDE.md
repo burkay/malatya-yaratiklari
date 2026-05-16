@@ -22,6 +22,13 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   `git -C "<repo>" add -A && git -C "<repo>" commit -m "…" && git -C "<repo>" push`.
 - Make public later: `gh repo edit burkay/malatya-yaratiklari --visibility public`.
 
+## Deploy
+- Hosted as a **Render Static Site** (free) via `render.yaml` Blueprint:
+  no build step, `staticPublishPath: .` serves `index.html`, branch `main`.
+- Render dashboard → New + → Blueprint → pick the repo → Apply. Every push
+  to `main` auto-redeploys. HTTPS is automatic → `localStorage` saves and
+  Web Audio work normally (audio starts on first user gesture).
+
 ## Status / roadmap
 - [x] v0.1 — turn-based **battle system**: types/effectiveness, stat stages,
       buff/debuff/heal moves, speed turn order, AI, animations, select, win/lose/run.
