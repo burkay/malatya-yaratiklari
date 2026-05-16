@@ -1,0 +1,8 @@
+# Render Blueprint — static hosting for the single-file game (no build step).
+# Render dashboard: New + → Blueprint → pick this repo. Auto-deploys on push to main.
+services:
+  - type: web
+    name: malatya-yaratiklari
+    runtime: static
+    staticPublishPath: .
+    branch: main
