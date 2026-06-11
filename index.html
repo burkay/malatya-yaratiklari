@@ -492,36 +492,82 @@ function log(text, sys=false){
    RENDERING (canvas)
    ============================================================ */
 const cv = $("#scene");
+const W = cv.width, H = cv.height;       // logical size (CSS px) — all drawing uses these
+// HiDPI: scale the backing store by devicePixelRatio so vector art renders crisp
+const DPR = Math.min(3, window.devicePixelRatio||1);
+cv.width = W*DPR; cv.height = H*DPR;     // CSS width:100%/height:auto keeps the aspect
 let ctx = cv.getContext("2d");           // mutable: temporarily swapped for card previews
-const W = cv.width, H = cv.height;
+ctx.setTransform(DPR,0,0,DPR,0,0);
 // run fn with all drawing primitives pointed at another 2d context
 function withCtx(targetCtx, fn){ const prev=ctx; ctx=targetCtx; try{ fn(); } finally{ ctx=prev; } }
+// DPR-aware offscreen canvas for card previews (logical w×h coordinates)
+function previewCanvas(w,h){ const c=document.createElement("canvas");
+  c.width=w*DPR; c.height=h*DPR; c.getContext("2d").setTransform(DPR,0,0,DPR,0,0); return c; }
+
+// shade a "#rrggbb" by ±f — shared by the climate backdrop tinting
+function shadeHex(h,f){ const n=parseInt(h.slice(1),16), c=v=>Math.max(0,Math.min(255,v+f));
+  return `rgb(${c(n>>16)},${c((n>>8)&255)},${c(n&255)})`; }
 
 function bg(){
-  // sky
+  // battle/title backdrop — tinted by the active village climate (CLIM)
+  const sky = CLIM.sky || ["#24406e","#3a5a86","#c9a36b"];
   const g = ctx.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,"#24406e"); g.addColorStop(.55,"#3a5a86"); g.addColorStop(1,"#c9a36b");
+  g.addColorStop(0,sky[0]); g.addColorStop(.55,sky[1]); g.addColorStop(1,sky[2]);
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  // sun
-  ctx.fillStyle="rgba(255,225,170,.65)";
-  ctx.beginPath(); ctx.arc(W*0.78,86,40,0,7); ctx.fill();
+  // sun — hidden when overcast (rain/snow climates)
+  const wk=CLIM.weather;
+  if(wk!=="rain"&&wk!=="snow"){
+    ctx.fillStyle="rgba(255,225,170,.65)";
+    ctx.beginPath(); ctx.arc(W*0.78,86,40,0,7); ctx.fill();
+  }
   // mountains (Beydağı-ish silhouettes)
-  ctx.fillStyle="#2c3f5e";
+  ctx.fillStyle=CLIM.mtn||"#2c3f5e";
   ctx.beginPath(); ctx.moveTo(0,250);
   ctx.lineTo(120,150); ctx.lineTo(230,250);
   ctx.lineTo(360,120); ctx.lineTo(520,250);
   ctx.lineTo(650,170); ctx.lineTo(820,250); ctx.lineTo(820,H); ctx.lineTo(0,H);
   ctx.closePath(); ctx.fill();
-  // ground
-  ctx.fillStyle="#7d6a3f"; ctx.fillRect(0,250,W,H-250);
-  ctx.fillStyle="rgba(110,150,80,.35)"; ctx.fillRect(0,250,W,40);
+  // ground + a band of the local grass colour at the horizon
+  ctx.fillStyle=CLIM.gnd||"#7d6a3f"; ctx.fillRect(0,250,W,H-250);
+  ctx.save(); ctx.globalAlpha=.35; ctx.fillStyle=CLIM.grassA||"#6e9650";
+  ctx.fillRect(0,250,W,40); ctx.restore();
   // platforms
   platform(W*0.72, 250, 150, 26);   // enemy
   platform(W*0.26, 332, 190, 30);   // player
+  if(wk) battleWeather(wk);         // light weather ambience behind the creatures
 }
 function platform(cx,cy,rw,rh){
-  ctx.save(); ctx.fillStyle="rgba(60,90,50,.55)";
+  ctx.save(); ctx.globalAlpha=.55; ctx.fillStyle=shadeHex(CLIM.gnd||"#7d6a3f",-28);
   ctx.beginPath(); ctx.ellipse(cx,cy,rw,rh,0,0,7); ctx.fill(); ctx.restore();
+}
+/* Stateless weather ambience for the battle arena (screen-space, no camera —
+   particles derive from CLOCK + a per-index seed, so no arrays to maintain). */
+function battleWeather(wk){
+  const wr=(v,m)=>((v%m)+m)%m;
+  ctx.save();
+  if(wk==="sun"){ drawSun(); }
+  else if(wk==="snow"){
+    ctx.fillStyle="#fff";
+    for(let i=0;i<40;i++){ const sd=i*137.5;
+      const x=wr(sd*7.3+Math.sin(CLOCK*0.8+i)*9+CLOCK*12, W);
+      const y=wr(sd*4.7+CLOCK*(16+(i%5)*6), H);
+      ctx.globalAlpha=0.35+(i%3)*0.15;
+      ctx.beginPath(); ctx.arc(x,y,1.2+(i%3)*0.7,0,7); ctx.fill(); }
+  } else if(wk==="rain"){
+    ctx.strokeStyle="rgba(170,200,235,.4)"; ctx.lineWidth=1.2; ctx.beginPath();
+    for(let i=0;i<70;i++){ const sd=i*97.3;
+      const x=wr(sd-CLOCK*40, W), y=wr(sd*3.1+CLOCK*(300+(i%4)*40), H);
+      ctx.moveTo(x,y); ctx.lineTo(x-2.5,y+10); }
+    ctx.stroke();
+  } else if(wk==="wind"){
+    for(let i=0;i<6;i++){ const sd=i*61.7;
+      const x=wr(sd*5.9+CLOCK*(40+(i%3)*14), W);
+      const y=wr(sd*2.3, H*0.7)+Math.sin(CLOCK*1.6+i)*16;
+      ctx.save(); ctx.translate(x,y); ctx.rotate(CLOCK*2+i);
+      ctx.fillStyle=i%2?"#c9863a":"#7a9a3a";
+      ctx.beginPath(); ctx.ellipse(0,0,5,2.5,0,0,7); ctx.fill(); ctx.restore(); }
+  }
+  ctx.restore();
 }
 
 /* --- creature art: simple programmatic mascots --- */
@@ -1603,38 +1649,47 @@ const AREA_CACHE={};
    Each köy maps to a climate. drawTile reads the active CLIM at draw time;
    loadArea sets it. flora = vegetation style for T_TALL / T_FLOW. */
 const CLIMATES={
+  // sky/mtn/gnd: battle-backdrop palette (bg() tints the arena per climate)
   iliman:  { name:"Ilıman bahçe",
     grassA:"#5fa653", grassB:"#67ad58", tall:"#3f7d3a",
     treeTrunk:"#6b4a2a", treeA:"#2f6b34", treeB:"#3a8040",
-    rock:"#8a8170", water:"#2f6fb0", accent:"#f3a23a", flora:"apricot" },
+    rock:"#8a8170", water:"#2f6fb0", accent:"#f3a23a", flora:"apricot",
+    sky:["#24406e","#3a5a86","#c9a36b"], mtn:"#2c3f5e", gnd:"#7d6a3f" },
   kanyon:  { name:"Serin nehir kanyonu",
     grassA:"#4f9a72", grassB:"#5aa67e", tall:"#357a5c",
     treeTrunk:"#5d5a4a", treeA:"#2f6b5a", treeB:"#3a8074",
-    rock:"#7d8694", water:"#1f7fa8", accent:"#9fd6c8", flora:"reed" },
+    rock:"#7d8694", water:"#1f7fa8", accent:"#9fd6c8", flora:"reed",
+    sky:["#1c3a4a","#2e5a6a","#8fb3a8"], mtn:"#33505c", gnd:"#5f7a5a" },
   volkanik:{ name:"Sıcak volkanik",
     grassA:"#8a7a3a", grassB:"#94833f", tall:"#6b5a2a",
     treeTrunk:"#4a2f22", treeA:"#5a4a2a", treeB:"#7a5a30",
-    rock:"#9a5a3a", water:"#5a6f7a", accent:"#ff6b3a", flora:"ember" },
+    rock:"#9a5a3a", water:"#5a6f7a", accent:"#ff6b3a", flora:"ember",
+    sky:["#2e1a20","#6e3a2e","#d6884a"], mtn:"#4a2a26", gnd:"#6e4a32" },
   bozkir:  { name:"Yarı-kurak bozkır",
     grassA:"#b8a86a", grassB:"#c2b274", tall:"#9a8a4a",
     treeTrunk:"#7a6a4a", treeA:"#8a8050", treeB:"#9a9060",
-    rock:"#bdb29a", water:"#6f8fa0", accent:"#e8d27a", flora:"steppe" },
+    rock:"#bdb29a", water:"#6f8fa0", accent:"#e8d27a", flora:"steppe",
+    sky:["#3a3650","#7a6a5a","#e0c28c"], mtn:"#6e604a", gnd:"#a08a58" },
   karli:   { name:"Karlı dağ", weather:"snow",
     grassA:"#cfe0ec", grassB:"#dae8f2", tall:"#7f9a8e",
     treeTrunk:"#5a4a40", treeA:"#dfeaf0", treeB:"#bcd0da",
-    rock:"#9aa6b0", water:"#7fb8d6", accent:"#eaf4ff", flora:"snow" },
+    rock:"#9aa6b0", water:"#7fb8d6", accent:"#eaf4ff", flora:"snow",
+    sky:["#46586e","#8aa2c0","#e6eef8"], mtn:"#7d8ea2", gnd:"#c8d8e6" },
   yagmurli:{ name:"Yağmurlu", weather:"rain",
     grassA:"#3c6b48", grassB:"#43764f", tall:"#2c5740",
     treeTrunk:"#43382c", treeA:"#27543a", treeB:"#356b48",
-    rock:"#5b6770", water:"#1f5a78", accent:"#8fb9c8", flora:"reed" },
+    rock:"#5b6770", water:"#1f5a78", accent:"#8fb9c8", flora:"reed",
+    sky:["#222b38","#3c4a5c","#5e6e7c"], mtn:"#2e3a48", gnd:"#4a5e48" },
   sicak:   { name:"Sıcak ve güneşli", weather:"sun",
     grassA:"#7fae3e", grassB:"#8cba47", tall:"#5f8a2e",
     treeTrunk:"#6a4a26", treeA:"#4f8a32", treeB:"#6fa83c",
-    rock:"#c9a86a", water:"#3f9fc8", accent:"#ffd23a", flora:"steppe" },
+    rock:"#c9a86a", water:"#3f9fc8", accent:"#ffd23a", flora:"steppe",
+    sky:["#2e4a8e","#5a8ad6","#ffd9a0"], mtn:"#7a6a4a", gnd:"#9a8a4e" },
   ruzgarli:{ name:"Rüzgârlı", weather:"wind",
     grassA:"#6fa86a", grassB:"#7cb377", tall:"#4f8a52",
     treeTrunk:"#6b5340", treeA:"#4f8a52", treeB:"#6fae6a",
-    rock:"#aab0a6", water:"#4f9ec0", accent:"#e6d27a", flora:"apricot" },
+    rock:"#aab0a6", water:"#4f9ec0", accent:"#e6d27a", flora:"apricot",
+    sky:["#27466a","#4a7a9e","#bcd6a8"], mtn:"#3e5a52", gnd:"#6e8a50" },
 };
 let CLIM=CLIMATES.iliman;
 
@@ -1927,8 +1982,9 @@ function drawTile(t,sx,sy,gx,gy){
   if(t===T_WATER){
     ctx.fillStyle=CLIM.water; ctx.fillRect(sx,sy,TILE,TILE);
     ctx.strokeStyle="rgba(255,255,255,.22)"; ctx.lineWidth=2;
-    for(let i=0;i<3;i++){ const yy=sy+9+i*11; ctx.beginPath();
-      ctx.moveTo(sx+4,yy); ctx.quadraticCurveTo(sx+TILE/2,yy+5,sx+TILE-4,yy); ctx.stroke(); }
+    const ph=CLOCK*1.7+(gx*7+gy*13)*0.6;             // per-tile phase → no lockstep shimmer
+    for(let i=0;i<3;i++){ const yy=sy+9+i*11+Math.sin(ph+i*2.1)*1.6; ctx.beginPath();
+      ctx.moveTo(sx+4,yy); ctx.quadraticCurveTo(sx+TILE/2,yy+4+Math.sin(ph*1.3+i)*2,sx+TILE-4,yy); ctx.stroke(); }
     return;
   }
   ctx.fillStyle=((gx+gy)&1)?CLIM.grassA:CLIM.grassB; ctx.fillRect(sx,sy,TILE,TILE);
@@ -1941,8 +1997,10 @@ function drawTile(t,sx,sy,gx,gy){
       for(let i=1;i<4;i++){ ctx.beginPath(); ctx.moveTo(sx+1,sy+i*10); ctx.lineTo(sx+TILE-1,sy+i*10); ctx.stroke(); } }
   } else if(t===T_TALL){
     ctx.fillStyle=CLIM.tall;
+    const sw=Math.sin(CLOCK*2.3+gx*1.7+gy*0.9);      // per-tile rustle phase (tips only)
     for(let i=0;i<6;i++){ const bx=sx+6+(i%3)*11, by=sy+13+Math.floor(i/3)*13;
-      ctx.beginPath(); ctx.moveTo(bx,by+8); ctx.lineTo(bx+4,by-6); ctx.lineTo(bx+8,by+8); ctx.fill(); }
+      const tip=sw*(1.6+(i%3)*0.5);
+      ctx.beginPath(); ctx.moveTo(bx,by+8); ctx.lineTo(bx+4+tip,by-6); ctx.lineTo(bx+8,by+8); ctx.fill(); }
     ctx.fillStyle=CLIM.accent;
     if(CLIM.flora==="reed"){                                   // sazlık başakları
       ctx.fillRect(sx+13,sy+8,2,9); ctx.fillRect(sx+26,sy+20,2,9);
@@ -2040,18 +2098,33 @@ function drawTile(t,sx,sy,gx,gy){
 }
 function drawAvatar(px,py,dir,moving,t){
   const cx=px+TILE/2, base=py+TILE-3;
-  const bob = moving ? Math.abs(Math.sin(t*Math.PI*2))*3 : 0;
+  const ph  = moving ? Math.sin(t*Math.PI*2) : 0;    // walk cycle: -1..1 alternating
+  const bob = Math.abs(ph)*3;
+  const lean= moving ? (dir==="left"?-1.5 : dir==="right"?1.5 : 0) : 0;
   ctx.fillStyle="rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(cx,base,12,5,0,0,7); ctx.fill();
-  ctx.fillStyle="#3563b0"; roundRect(cx-9,base-26-bob,18,20,5); ctx.fill();   // body
-  ctx.fillStyle="#f0c39a"; ctx.beginPath(); ctx.arc(cx,base-32-bob,9,0,7); ctx.fill(); // head
+  // feet — swing along x when side-on, alternate lift when walking up/down
+  ctx.fillStyle="#27406e";
+  const horiz = dir==="left"||dir==="right";
+  if(horiz){
+    roundRect(cx-7+ph*4,base-5,7,5,2); ctx.fill();
+    roundRect(cx-ph*4,  base-5,7,5,2); ctx.fill();
+  } else {
+    roundRect(cx-8,base-5-Math.max(0, ph)*3,7,5,2); ctx.fill();
+    roundRect(cx+1,base-5-Math.max(0,-ph)*3,7,5,2); ctx.fill();
+  }
+  ctx.fillStyle="#3563b0"; roundRect(cx-9+lean,base-26-bob,18,20,5); ctx.fill();   // body
+  ctx.fillStyle="#2c528f";                                                    // arms counter-swing
+  roundRect(cx-12+lean,base-22-bob+(horiz?-ph*2: ph*2),4,10,2); ctx.fill();
+  roundRect(cx+8+lean, base-22-bob+(horiz? ph*2:-ph*2),4,10,2); ctx.fill();
+  ctx.fillStyle="#f0c39a"; ctx.beginPath(); ctx.arc(cx+lean,base-32-bob,9,0,7); ctx.fill(); // head
   ctx.fillStyle="#e0532f";                                                    // cap
-  ctx.beginPath(); ctx.arc(cx,base-34-bob,9,Math.PI,0); ctx.fill();
-  ctx.fillRect(cx-9,base-35-bob,18,3);
+  ctx.beginPath(); ctx.arc(cx+lean,base-34-bob,9,Math.PI,0); ctx.fill();
+  ctx.fillRect(cx-9+lean,base-35-bob,18,3);
   if(dir!=="up"){
     const fx = dir==="left"?-3 : dir==="right"?3 : 0;
     ctx.fillStyle="#11161f";
-    ctx.beginPath(); ctx.arc(cx-4+fx,base-31-bob,1.6,0,7);
-    ctx.arc(cx+4+fx,base-31-bob,1.6,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx-4+fx+lean,base-31-bob,1.6,0,7);
+    ctx.arc(cx+4+fx+lean,base-31-bob,1.6,0,7); ctx.fill();
   }
 }
 function drawWorld(){
@@ -2191,10 +2264,9 @@ function buildSelect(){
     const lvl=saved?saved.level:LEVEL;
     const s=calcStats(sp.base, saved?saved.dv:AVG_DV, lvl);
     const card=document.createElement("div"); card.className="choice";
-    const c=document.createElement("canvas"); c.width=120;c.height=110;
+    const c=previewCanvas(120,110);
     card.appendChild(c);
-    const cc=c.getContext("2d");
-    withCtx(cc, ()=>drawCreature(id,60,62,1.05,1));   // mascot preview
+    withCtx(c.getContext("2d"), ()=>drawCreature(id,60,62,1.05,1));   // mascot preview
     const nm=document.createElement("div"); nm.className="nm"; nm.textContent=sp.name;
     const ty=document.createElement("div"); ty.className="ty";
     ty.textContent=sp.types.join("/")+" türü";
@@ -2222,7 +2294,7 @@ function partyCard(id, inParty){
   const card=document.createElement("div"); card.className="choice";
   if(id===G.activeId) card.style.borderColor="var(--accent)";
   if(fainted) card.style.opacity="0.55";
-  const c=document.createElement("canvas"); c.width=120;c.height=110;
+  const c=previewCanvas(120,110);
   card.appendChild(c);
   withCtx(c.getContext("2d"), ()=>drawCreature(id,60,62,1.05,1));
   const nm=document.createElement("div"); nm.className="nm"; nm.textContent=sp.name;

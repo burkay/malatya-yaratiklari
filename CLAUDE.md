@@ -133,6 +133,19 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       now have distinct silhouettes (`komeş` keeps an upgraded blob). Plus
       idle sway + eye-blink from v1.x. Optional next: per-part motion
       (mouth/ear/tail), devicePixelRatio-crisp canvas.
+- [x] v1.6 — **görsel cila (world + battle scene)**: ① HiDPI-crisp canvas —
+      backing store scaled by `DPR=min(3,devicePixelRatio)` (`cv.width=W*DPR`
+      + `setTransform`); all drawing logic stays in CSS-px `W/H`; card
+      previews go through DPR-aware `previewCanvas(w,h)`. ② Living world:
+      water ripples drift on a per-tile `CLOCK` phase; tall-grass blade tips
+      sway per tile (`drawTile`). ③ Avatar walk cycle: foot swing (side-on =
+      x-swing, vertical = step lift), counter-swinging arms, directional
+      lean (`drawAvatar`). ④ Climate battle backdrops: `CLIMATES[].sky/mtn/
+      gnd` → `bg()` tints sky/mountains/ground/platforms (global `shadeHex`
+      helper); sun hidden in rain/snow; `battleWeather(wk)` draws stateless
+      (CLOCK-seeded, no particle arrays) snow/rain/leaves/sun ambience in
+      the arena too, behind the creatures. Title screen tints by the active
+      `CLIM` as well.
 - [ ] Save/load: localStorage done; optionally import legacy `.srm` data (user has one)
 - [ ] Next ideas (Tier 3): dual-typing, evolutions, trainer NPCs (1.5× EXP),
       an area-boss/champion goal, more creatures/areas
@@ -160,7 +173,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   (`Meyve/Su/Ateş/Taş/Ruh`) or `CHART`/STAB break.
 - Areas/villages: each `AREAS[id]` has `climate` → `CLIMATES[...]`. To add a
   climate, add a palette entry (`grassA/B`, `tall`, `tree*`, `rock`, `water`,
-  `accent`, `flora`); `drawTile` reads the active `CLIM`. Per-village fauna =
+  `accent`, `flora`, plus battle-backdrop `sky:[top,mid,horizon]`/`mtn`/`gnd`
+  read by `bg()`); `drawTile` reads the active `CLIM`. Per-village fauna =
   that area's `enc` table (weighted, level bands); `rollEncounter` is generic.
   Keep `exits`/`safe`/`T_GATE` coords stable so transitions/respawn don't break.
   Walkable terrain tiles must stay out of `BLOCKED` (e.g. `T_SNOW`). A climate
