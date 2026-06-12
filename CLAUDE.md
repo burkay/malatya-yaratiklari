@@ -170,6 +170,19 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       Chrome pass: glass vars (`--glass/--glass2/--glassBrd`), log/command
       buttons/choice cards/shop rows restyled, hover lift+shadow, header
       version badge as pill. `VERSION` bumped per release.
+- [x] v1.9 — **atmosphere (modern-feel pass 3/3)**: ① day/night —
+      `DAYLEN=300s` cycle; `ambient()` keyframe-lerped rgba overlay
+      (`drawAmbient` at the end of `drawWorld` + battle render), `NIGHT`
+      (0..1, set once/frame) drives warm flickering `T_BLD` window glows
+      and damps `drawSun`. ② particles — `PARTS` +
+      `spawnPart/stepParts/drawParts` (world-space camera-offset vs
+      battle screen-space); footstep dust (snow→white) + tall-grass leaf
+      bursts in `onStep`; battle VFX in `applyMove`: type-coloured impact
+      `burstAt` (bigger on crit/×2), heal/buff `riseAt` sparkles, falling
+      debuff, status-coloured burst; cleared on battle start. ③ universal
+      creature breathing (subtle y-scale in the `drawCreature` transform —
+      no per-species edits). Optional later: per-part motion (wings/tails),
+      night-only encounter tables.
 - [ ] Save/load: localStorage done; optionally import legacy `.srm` data (user has one)
 - [ ] Next ideas (Tier 3): dual-typing, evolutions, trainer NPCs (1.5× EXP),
       an area-boss/champion goal, more creatures/areas

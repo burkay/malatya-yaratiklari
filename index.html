@@ -234,7 +234,7 @@
    MALATYA YARATIKLARI — turn-based battle prototype
    Single-file HTML5 Canvas + vanilla JS. No assets, no deps.
    ============================================================ */
-const VERSION="v1.8";                       // single source of truth — stamped into the header
+const VERSION="v1.9";                       // single source of truth — stamped into the header
 document.querySelector(".tag").textContent="Malatya · "+VERSION;
 
 /* ---------- Types & effectiveness chart ---------- */
@@ -628,7 +628,8 @@ function drawCreature(id, cx, cy, scale, facing){
   ctx.beginPath(); ctx.ellipse(cx, cy+46*scale, 30*scale, 8*scale, 0,0,7); ctx.fill();
   const idleX=Math.sin(CLOCK*1.05+cx*0.045)*1.5;     // gentle, alive idle sway
   const idleY=Math.sin(CLOCK*1.8 +cx*0.02 )*2;
-  ctx.translate(cx+idleX, cy+idleY); ctx.scale(facing*scale, scale);
+  const breath=1+Math.sin(CLOCK*2.1+cx*0.07)*0.013;  // subtle vertical breathing
+  ctx.translate(cx+idleX, cy+idleY); ctx.scale(facing*scale, scale*breath);
   const col = SPECIES[id].color;
   // volume helpers: derive light/dark tones from the species' single colour
   const shade=(h,f)=>{ const n=parseInt(h.slice(1),16), c=v=>Math.max(0,Math.min(255,v+f));
@@ -887,6 +888,7 @@ function render(){
 
     // info panels are DOM now (#battle-hud, synced in loop) — canvas only
     // draws the creatures + effects here.
+    drawParts(false,0,0);                          // move-type VFX bursts/sparkles
     // floating damage/heal numbers (fade out over the last 0.4 s)
     for(const f of FLOATERS){
       ctx.save(); ctx.globalAlpha=Math.min(1, f.t/0.4);
@@ -896,9 +898,66 @@ function render(){
     }
   }
   if(shaken) ctx.restore();
+  if(G.screen==="battle") drawAmbient();           // same day/night tint in the arena
 }
 
 /* ---------- animation primitives ---------- */
+/* day/night cycle — a CLOCK-driven ambient overlay (world + battle).
+   NIGHT (0..1) is updated once per frame and read by tiles/weather. */
+const DAYLEN=300;                                  // seconds per full day
+let NIGHT=0;
+function ambient(){                                // [r,g,b,alpha] overlay tint
+  const t=(CLOCK%DAYLEN)/DAYLEN;
+  const K=[[0.00,0,0,0,0],[0.42,0,0,0,0],[0.50,255,140,60,0.13],   // dusk
+           [0.58,10,20,52,0.36],[0.88,10,20,52,0.36],              // night
+           [0.94,255,170,110,0.10],[1.00,0,0,0,0]];                // dawn
+  for(let i=1;i<K.length;i++){ if(t<=K[i][0]){
+    const a=K[i-1], b=K[i], f=(t-a[0])/((b[0]-a[0])||1);
+    return [a[1]+(b[1]-a[1])*f, a[2]+(b[2]-a[2])*f,
+            a[3]+(b[3]-a[3])*f, a[4]+(b[4]-a[4])*f]; }}
+  return [0,0,0,0];
+}
+function nightF(){
+  const t=(CLOCK%DAYLEN)/DAYLEN;
+  if(t<0.5||t>=0.97) return 0;
+  if(t<0.58) return (t-0.5)/0.08;
+  if(t<0.9)  return 1;
+  return Math.max(0,1-(t-0.9)/0.07);
+}
+function drawAmbient(){
+  const am=ambient();
+  if(am[3]<0.005) return;
+  ctx.fillStyle=`rgba(${am[0]|0},${am[1]|0},${am[2]|0},${am[3]})`;
+  ctx.fillRect(0,0,W,H);
+}
+
+/* lightweight particles — world-space (camera-offset) and battle/screen-space */
+const PARTS=[];
+function spawnPart(o){ PARTS.push(Object.assign(
+  {vx:0,vy:0,grav:0,r:2.5,t:0,life:0.5,col:"#fff",world:false,a0:0.9}, o)); }
+function stepParts(dt){
+  for(let i=PARTS.length-1;i>=0;i--){ const p=PARTS[i];
+    p.t+=dt; if(p.t>=p.life){ PARTS.splice(i,1); continue; }
+    p.vy+=p.grav*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; }
+}
+function drawParts(world,camX,camY){
+  for(const p of PARTS){ if(p.world!==world) continue;
+    const a=1-p.t/p.life;
+    ctx.save(); ctx.globalAlpha=a*p.a0; ctx.fillStyle=p.col;
+    ctx.beginPath(); ctx.arc(p.x-(world?camX:0), p.y-(world?camY:0), p.r*(0.6+0.4*a), 0, 7);
+    ctx.fill(); ctx.restore(); }
+}
+function burstAt(x,y,col,n){                       // radial impact burst
+  for(let i=0;i<n;i++){ const an=Math.random()*7, sp=60+Math.random()*120;
+    spawnPart({x,y:y-6,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp-20,grav:140,
+      r:2+Math.random()*2.4,life:0.45+Math.random()*0.25,col,a0:0.95}); }
+}
+function riseAt(x,y,col,n,down){                   // rising sparkles (down=falling)
+  for(let i=0;i<n;i++) spawnPart({x:x+Math.random()*70-35,y:y+20-Math.random()*20,
+    vx:Math.random()*10-5, vy:(down?1:-1)*(34+Math.random()*30),
+    r:1.6+Math.random()*1.6, life:0.7+Math.random()*0.3, col});
+}
+
 /* battle juice: brief impact freeze (HITSTOP), damage-scaled screen shake,
    and floating damage/heal numbers (FLOATERS) */
 let HITSTOP=0, SHAKE={t:0,mag:0};
@@ -914,7 +973,7 @@ let lastT=performance.now();
 function loop(now){
   const dt=(now-lastT)/1000; lastT=now;
   if(HITSTOP>0){ HITSTOP=Math.max(0,HITSTOP-dt); render(); requestAnimationFrame(loop); return; }
-  CLOCK+=dt;
+  CLOCK+=dt; NIGHT=nightF(); stepParts(dt);
   for(const c of [G.player,G.enemy]){
     if(!c) continue;
     if(c.shakeT>0) c.shakeT=Math.max(0,c.shakeT-dt);
@@ -1149,6 +1208,9 @@ async function endRound(){
 /* ---------- resolve one move ---------- */
 async function applyMove(att, def, move, attackerIsPlayer){
   const who = attackerIsPlayer ? att.sp.name : "Vahşi "+att.sp.name;
+  // VFX anchors (canvas positions of the two combatants)
+  const aX=attackerIsPlayer?W*0.24:W*0.75, aY=attackerIsPlayer?242:148;
+  const dX=attackerIsPlayer?W*0.75:W*0.24, dY=attackerIsPlayer?148:242;
   if(await preMoveBlocked(att, who)) return;
   log(`${who}, ${move.name} kullandı!`);
   await sleep(620);
@@ -1169,6 +1231,7 @@ async function applyMove(att, def, move, attackerIsPlayer){
     SHAKE={t:0.32, mag:Math.min(7, 2+(dmg/def.maxHp)*16)};   // damage-scaled shake
     addFloater(def, "-"+dmg,
       {col: eff>1?"#ff6b6b":eff<1?"#9fb3d6":"#fff", big: crit||eff>1});
+    burstAt(dX, dY, TYPE_COLOR[move.type], crit||eff>1?16:10);   // type-coloured impact
     await animHit(def);
     if(crit){ log("<b>Kritik vuruş!</b>"); await sleep(560); }
     const lbl=effLabel(eff);
@@ -1191,6 +1254,7 @@ async function applyMove(att, def, move, attackerIsPlayer){
   } else if(move.kind==="status"){            // pure status move (e.g. Uyku Poleni)
     if(applyStatusEffect(def, move.status)){
       log(`${dName(def)} ${STATUS_VERB[move.status]}!`);
+      burstAt(dX, dY, (ST[move.status]&&ST[move.status].col)||TYPE_COLOR[move.type], 8);
       def.flashT=0.7; sfx("select"); await sleep(860);
     } else {
       log("Ama işe yaramadı!"); await sleep(820);
@@ -1199,7 +1263,8 @@ async function applyMove(att, def, move, attackerIsPlayer){
     const heal=Math.floor(att.maxHp*move.ratio);
     const before=att.hp; att.hp=Math.min(att.maxHp,att.hp+heal);
     sfx("heal");
-    if(att.hp>before) addFloater(att, "+"+(att.hp-before), {col:"#6be07a"});
+    if(att.hp>before){ addFloater(att, "+"+(att.hp-before), {col:"#6be07a"});
+      riseAt(aX, aY, "#6be07a", 12); }                           // healing sparkles
     await waitHp(att);
     log(`${who} ${att.hp-before} CP yeniledi.`);
     await sleep(820);
@@ -1215,6 +1280,8 @@ async function applyMove(att, def, move, attackerIsPlayer){
     const tn = target===att ? who : (def===G.enemy ? "Vahşi "+def.sp.name : def.sp.name);
     const stN = move.stat==="atk"?"saldırısı":"savunması";
     log(`${tn} ${stN} ${move.stages>0?"yükseldi":"düştü"}!`);
+    if(target===att) riseAt(aX, aY, "#ffd27a", 10);              // buff: rising gold
+    else             riseAt(dX, dY, "#b07bff", 10, true);        // debuff: falling violet
     sfx("select"); target.flashT=0.7; await sleep(820);
   }
 }
@@ -1990,8 +2057,18 @@ function goArea(ex){
   toast(`${AREAS[ex.to].name} bölgesine girdin.`);
 }
 function onStep(){
-  const w=G.world;
-  footstep(MAP[w.ty][w.tx]);                  // terrain-specific step sound
+  const w=G.world, tile=MAP[w.ty][w.tx];
+  footstep(tile);                             // terrain-specific step sound
+  // footstep dust (snow → white) + a leaf burst when wading into tall grass
+  const dustCol = tile===T_SNOW ? "#ffffff" : "#d6c4a0";
+  for(let i=0;i<3;i++) spawnPart({world:true,
+    x:w.px+TILE/2+(Math.random()*10-5), y:w.py+TILE-6,
+    vx:Math.random()*20-10, vy:-(8+Math.random()*14),
+    r:1.6+Math.random()*1.6, life:0.35+Math.random()*0.2, col:dustCol, a0:0.5});
+  if(tile===T_TALL) for(let i=0;i<5;i++) spawnPart({world:true,
+    x:w.px+TILE/2+(Math.random()*16-8), y:w.py+TILE-10-Math.random()*8,
+    vx:Math.random()*40-20, vy:-(30+Math.random()*30), grav:90,
+    r:2+Math.random()*1.5, life:0.45, col:CLIM.tall, a0:0.85});
   const ex=EXITS[w.tx+","+w.ty];
   if(ex){ w.lock=true; sfx("select"); flashTo(()=>goArea(ex)); return; }  // area transition
   saveGame();
@@ -2119,6 +2196,14 @@ function drawTile(t,sx,sy,gx,gy){
     ctx.fillStyle="#9a5b4a"; ctx.fillRect(sx,sy,TILE,TILE);
     ctx.strokeStyle="rgba(0,0,0,.22)"; ctx.lineWidth=2; ctx.strokeRect(sx+2,sy+2,TILE-4,TILE-4);
     ctx.fillStyle="#3a2520"; ctx.fillRect(sx+9,sy+9,11,11);
+    if(NIGHT>0){                                   // warm window light after dark
+      ctx.save();
+      ctx.globalAlpha=NIGHT*(0.85+Math.sin(CLOCK*1.3+gx*2.7+gy)*0.1);
+      ctx.fillStyle="#ffd27a"; ctx.fillRect(sx+9,sy+9,11,11);
+      ctx.globalAlpha=NIGHT*0.22; ctx.fillStyle="#ffcb6b";
+      ctx.beginPath(); ctx.arc(sx+14,sy+14,17,0,7); ctx.fill();
+      ctx.restore();
+    }
   } else if(t===T_SIGN){
     ctx.fillStyle="#6b4a2a"; ctx.fillRect(sx+TILE/2-2,sy+20,4,16);
     ctx.fillStyle="#caa86a"; roundRect(sx+8,sy+8,TILE-16,15,3); ctx.fill();
@@ -2227,6 +2312,8 @@ function drawWorld(){
     drawTile(MAP[y][x], x*TILE-camX, y*TILE-camY, x, y);
   if(CLIM.weather) drawWeather(camX,camY);        // behind the avatar (not on top)
   drawAvatar(w.px-camX, w.py-camY, w.dir, w.moving, w.t);
+  drawParts(true,camX,camY);                      // footstep dust / grass bursts
+  drawAmbient();                                  // day/night tint over the scene
 }
 /* Weather overlays — world-anchored (offset by camera so they don't drift
    with the player), animated off the global CLOCK. Drawn before the avatar.
@@ -2277,14 +2364,15 @@ function drawWeather(camX,camY){
   ctx.restore();
 }
 function drawSun(){                               // warm ambient glow + soft sun
-  const pulse=0.5+Math.sin(CLOCK*0.6)*0.06;
+  const damp=1-NIGHT*0.85;                        // the sun sets at night
+  const pulse=(0.5+Math.sin(CLOCK*0.6)*0.06)*damp;
   const g=ctx.createRadialGradient(W*0.82,H*0.16,10, W*0.82,H*0.16,Math.max(W,H)*0.9);
-  g.addColorStop(0,`rgba(255,236,170,${0.30*pulse+0.16})`);
-  g.addColorStop(0.5,"rgba(255,210,120,0.06)");
+  g.addColorStop(0,`rgba(255,236,170,${0.30*pulse+0.16*damp})`);
+  g.addColorStop(0.5,`rgba(255,210,120,${0.06*damp})`);
   g.addColorStop(1,"rgba(255,180,90,0)");
   ctx.save();
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle=`rgba(255,247,210,${0.5*pulse+0.3})`;
+  ctx.fillStyle=`rgba(255,247,210,${0.5*pulse+0.3*damp})`;
   ctx.beginPath(); ctx.arc(W*0.82,H*0.16,26,0,7); ctx.fill();
   ctx.restore();
 }
@@ -2337,7 +2425,7 @@ function startWildBattle(){
   const {id,lvl}=rollEncounter();
   G.enemy=makeCombatant(id,{level:lvl});
   G.busy=false; G.over=false; G.returnTo="world"; G.runs=0;
-  FLOATERS.length=0; HITSTOP=0; SHAKE.t=0;          // no leftover juice from last battle
+  FLOATERS.length=0; HITSTOP=0; SHAKE.t=0; PARTS.length=0;  // no leftover juice/VFX
   show("battle");
   log(`Uzun otlardan vahşi <b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) çıktı! Hadi, ${G.player.sp.name}!`, false);
   setTimeout(rootMenu, 300);
