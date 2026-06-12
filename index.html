@@ -116,7 +116,7 @@
 <div id="app">
   <header>
     <h1>Malatya <span>Yaratıkları</span></h1>
-    <div class="tag">Malatya · v1.6</div>
+    <div class="tag">Malatya</div>
   </header>
 
   <canvas id="scene" width="820" height="380"></canvas>
@@ -186,6 +186,8 @@
    MALATYA YARATIKLARI — turn-based battle prototype
    Single-file HTML5 Canvas + vanilla JS. No assets, no deps.
    ============================================================ */
+const VERSION="v1.7";                       // single source of truth — stamped into the header
+document.querySelector(".tag").textContent="Malatya · "+VERSION;
 
 /* ---------- Types & effectiveness chart ---------- */
 const TYPES = ["Meyve","Su","Ateş","Taş","Ruh"];
@@ -806,21 +808,28 @@ function hpBox(c, x, y, alignRight){
 function render(){
   ctx.clearRect(0,0,W,H);
   if(G.screen==="world"){ drawWorld(); return; }
+  // damage-scaled screen shake (battle only, decays over SHAKE.t)
+  const shaken = G.screen==="battle" && SHAKE.t>0;
+  if(shaken){ const a=SHAKE.t/0.32;
+    ctx.save(); ctx.translate(Math.sin(CLOCK*91)*SHAKE.mag*a, Math.cos(CLOCK*83)*SHAKE.mag*a); }
   bg();
   if(G.screen==="title"){
     PLAYER_PICKS.forEach((id,i)=>
       drawCreature(id, W*(0.30+0.20*i), 248+Math.sin(CLOCK*2+i*1.3)*9, 1.0, 1));
   }
-  if(G.screen!=="battle") return;          // title/select/result: just the scenery
+  if(G.screen!=="battle"){ if(shaken) ctx.restore(); return; } // title/select/result: scenery
   const p=G.player, e=G.enemy;
   if(p&&e){
     const eShake = e.shakeT>0 ? Math.sin(e.shakeT*40)*7 : 0;
     const pShake = p.shakeT>0 ? Math.sin(p.shakeT*40)*7 : 0;
     const eY = e.faintT>0 ? e.faintT*120 : 0;
     const pY = p.faintT>0 ? p.faintT*120 : 0;
+    // attack lunge: out-and-back arc toward the opponent
+    const pLu = p.lungeT>0 ? Math.sin((1-p.lungeT/0.3)*Math.PI) : 0;
+    const eLu = e.lungeT>0 ? Math.sin((1-e.lungeT/0.3)*Math.PI) : 0;
 
     // rakip: yukarı-sağ (uzakta) ; oyuncu: aşağı-sol (yakında)
-    const eCX=W*0.75, eCY=148, pCX=W*0.24, pCY=242;
+    const eCX=W*0.75-eLu*30, eCY=148+eLu*14, pCX=W*0.24+pLu*30, pCY=242-pLu*14;
     drawCreature(e.id, eCX+eShake, eCY+eY, e.faintT>0?1-e.faintT*.5:1, -1);
     if(e.flashT>0){ ctx.save(); ctx.globalAlpha=e.flashT; ctx.fillStyle="#fff";
       ctx.beginPath(); ctx.arc(eCX,eCY,50,0,7); ctx.fill(); ctx.restore(); }
@@ -829,10 +838,10 @@ function render(){
     if(p.flashT>0){ ctx.save(); ctx.globalAlpha=p.flashT; ctx.fillStyle="#fff";
       ctx.beginPath(); ctx.arc(pCX,pCY,64,0,7); ctx.fill(); ctx.restore(); }
 
-    // info panels sit centered UNDER each creature (clear of the sprites)
+    // info panels sit centered UNDER each creature (anchored — don't follow lunge)
     const boxW=250;
-    const eBoxX=Math.round(Math.min(W-boxW-8, Math.max(8, eCX-boxW/2)));
-    const pBoxX=Math.round(Math.min(W-boxW-8, Math.max(8, pCX-boxW/2)));
+    const eBoxX=Math.round(Math.min(W-boxW-8, Math.max(8, W*0.75-boxW/2)));
+    const pBoxX=Math.round(Math.min(W-boxW-8, Math.max(8, W*0.24-boxW/2)));
     const eBoxY=206, pBoxY=H-64;
     hpBox(e, eBoxX, eBoxY);
     hpBox(p, pBoxX, pBoxY);
@@ -845,21 +854,48 @@ function render(){
         else { ctx.strokeStyle="#ff6b6b"; ctx.lineWidth=2; ctx.stroke(); }
       }
     }
+    // floating damage/heal numbers (fade out over the last 0.4 s)
+    for(const f of FLOATERS){
+      ctx.save(); ctx.globalAlpha=Math.min(1, f.t/0.4);
+      ctx.font=(f.big?"bold 26px":"bold 18px")+" 'Segoe UI',sans-serif"; ctx.textAlign="center";
+      ctx.lineWidth=4; ctx.strokeStyle="rgba(10,14,22,.85)"; ctx.strokeText(f.txt,f.x,f.y);
+      ctx.fillStyle=f.col; ctx.fillText(f.txt,f.x,f.y); ctx.restore();
+    }
   }
+  if(shaken) ctx.restore();
 }
 
 /* ---------- animation primitives ---------- */
+/* battle juice: brief impact freeze (HITSTOP), damage-scaled screen shake,
+   and floating damage/heal numbers (FLOATERS) */
+let HITSTOP=0, SHAKE={t:0,mag:0};
+const FLOATERS=[];
+function addFloater(c, txt, opt){
+  opt=opt||{};
+  const isPlayer = c===G.player;
+  FLOATERS.push({ x:(isPlayer?W*0.24:W*0.75)+(Math.random()*24-12),
+                  y:isPlayer?170:86, vy:-36, t:1.1,
+                  txt, col:opt.col||"#fff", big:!!opt.big });
+}
 let lastT=performance.now();
 function loop(now){
-  const dt=(now-lastT)/1000; lastT=now; CLOCK+=dt;
+  const dt=(now-lastT)/1000; lastT=now;
+  if(HITSTOP>0){ HITSTOP=Math.max(0,HITSTOP-dt); render(); requestAnimationFrame(loop); return; }
+  CLOCK+=dt;
   for(const c of [G.player,G.enemy]){
     if(!c) continue;
     if(c.shakeT>0) c.shakeT=Math.max(0,c.shakeT-dt);
     if(c.flashT>0) c.flashT=Math.max(0,c.flashT-dt*3);
+    if(c.lungeT>0) c.lungeT=Math.max(0,c.lungeT-dt);
     if(c.dispHp!==c.hp){
       const d=c.hp-c.dispHp, step=Math.sign(d)*Math.max(0.4, Math.abs(d))*dt*4;
       c.dispHp = Math.abs(step)>=Math.abs(d) ? c.hp : c.dispHp+step;
     }
+  }
+  if(SHAKE.t>0) SHAKE.t=Math.max(0,SHAKE.t-dt);
+  for(let i=FLOATERS.length-1;i>=0;i--){
+    const f=FLOATERS[i]; f.t-=dt; f.y+=f.vy*dt; f.vy+=26*dt;
+    if(f.t<=0) FLOATERS.splice(i,1);
   }
   if(G.screen==="world") updateWorld(Math.min(dt,0.05));
   render();
@@ -1065,6 +1101,7 @@ async function endRound(){
     if(c.status==="brn" || c.status==="psn"){
       const tick=Math.max(1, Math.floor(c.maxHp/16));
       c.hp=Math.max(0, c.hp-tick);
+      addFloater(c, "-"+tick, {col: c.status==="brn"?"#ff9a5a":"#c98ae0"});
       log(`${dName(c)} ${c.status==="brn"?"yanığından":"zehirden"} ${tick} CP kaybetti!`);
       await animHit(c); await sleep(820);
       if(c.hp<=0){ await knockout(c); return true; }
@@ -1090,9 +1127,14 @@ async function applyMove(att, def, move, attackerIsPlayer){
   }
 
   if(move.kind==="damage"){
+    att.lungeT=0.3; await sleep(130);            // close in before the impact lands
     const {dmg,eff,crit}=calcDamage(att,def,move);
     def.hp=Math.max(0,def.hp-dmg);
     sfx(eff>1?"super":eff<1?"weak":"hit");
+    HITSTOP=0.04+Math.min(0.06, dmg/def.maxHp*0.1);          // impact freeze
+    SHAKE={t:0.32, mag:Math.min(7, 2+(dmg/def.maxHp)*16)};   // damage-scaled shake
+    addFloater(def, "-"+dmg,
+      {col: eff>1?"#ff6b6b":eff<1?"#9fb3d6":"#fff", big: crit||eff>1});
     await animHit(def);
     if(crit){ log("<b>Kritik vuruş!</b>"); await sleep(560); }
     const lbl=effLabel(eff);
@@ -1123,6 +1165,7 @@ async function applyMove(att, def, move, attackerIsPlayer){
     const heal=Math.floor(att.maxHp*move.ratio);
     const before=att.hp; att.hp=Math.min(att.maxHp,att.hp+heal);
     sfx("heal");
+    if(att.hp>before) addFloater(att, "+"+(att.hp-before), {col:"#6be07a"});
     await waitHp(att);
     log(`${who} ${att.hp-before} CP yeniledi.`);
     await sleep(820);
@@ -1908,6 +1951,7 @@ function goArea(ex){
   w.dir=ex.dir||w.dir; w.moving=false; w.t=0;
   w.fromX=w.tx; w.fromY=w.ty; w.toX=w.tx; w.toY=w.ty;
   w.encCD=4; w.stepsSince=0; w.lock=false;
+  snapCam(w);                                 // no cross-map camera swoosh
   updateWorldHud(); saveGame(); show("world");
   toast(`${AREAS[ex.to].name} bölgesine girdin.`);
 }
@@ -1930,8 +1974,20 @@ function onStep(){
     flashTo(startWildBattle);
   }
 }
+/* smooth camera: lerp toward the player + a small look-ahead in the facing
+   direction; snapped on spawn/area change so transitions don't swoosh. */
+function camTarget(w){
+  const [dx,dy]=DIRV[w.dir]||[0,0];
+  const tx=w.px+TILE/2-W/2+dx*28, ty=w.py+TILE/2-H/2+dy*22;
+  return [Math.max(0,Math.min(MAPW*TILE-W,tx)), Math.max(0,Math.min(MAPH*TILE-H,ty))];
+}
+function snapCam(w){ const [x,y]=camTarget(w); w.camX=x; w.camY=y; }
 function updateWorld(dt){
-  const w=G.world; if(!w||w.lock) return;
+  const w=G.world; if(!w) return;
+  if(w.camX==null) snapCam(w);
+  else { const [cx,cy]=camTarget(w), k=1-Math.exp(-dt*5);
+         w.camX+=(cx-w.camX)*k; w.camY+=(cy-w.camY)*k; }
+  if(w.lock) return;
   if(w.moving){
     w.t += dt/0.16;                                  // ~160 ms per tile
     if(w.t>=1){
@@ -2129,9 +2185,8 @@ function drawAvatar(px,py,dir,moving,t){
 }
 function drawWorld(){
   const w=G.world; if(!w){ ctx.fillStyle="#0b1322"; ctx.fillRect(0,0,W,H); return; }
-  let camX=Math.round(w.px+TILE/2-W/2), camY=Math.round(w.py+TILE/2-H/2);
-  camX=Math.max(0,Math.min(MAPW*TILE-W,camX));
-  camY=Math.max(0,Math.min(MAPH*TILE-H,camY));
+  if(w.camX==null) snapCam(w);
+  const camX=Math.round(w.camX), camY=Math.round(w.camY);
   const x0=Math.max(0,Math.floor(camX/TILE)), y0=Math.max(0,Math.floor(camY/TILE));
   const x1=Math.min(MAPW-1,Math.floor((camX+W)/TILE)), y1=Math.min(MAPH-1,Math.floor((camY+H)/TILE));
   for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++)
@@ -2248,6 +2303,7 @@ function startWildBattle(){
   const {id,lvl}=rollEncounter();
   G.enemy=makeCombatant(id,{level:lvl});
   G.busy=false; G.over=false; G.returnTo="world"; G.runs=0;
+  FLOATERS.length=0; HITSTOP=0; SHAKE.t=0;          // no leftover juice from last battle
   show("battle");
   log(`Uzun otlardan vahşi <b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) çıktı! Hadi, ${G.player.sp.name}!`, false);
   setTimeout(rootMenu, 300);

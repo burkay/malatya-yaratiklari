@@ -146,6 +146,19 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       (CLOCK-seeded, no particle arrays) snow/rain/leaves/sun ambience in
       the arena too, behind the creatures. Title screen tints by the active
       `CLIM` as well.
+- [x] v1.7 — **juice & motion (modern-feel pass 1/3)**: ① dynamic version
+      badge — `const VERSION` stamped into the `.tag` header at startup
+      (single source of truth; bump it per release). ② smooth camera —
+      `G.world.camX/camY` lerped (`1-exp(-dt*5)`) toward player + facing
+      look-ahead (`camTarget`/`snapCam`); snapped on spawn/`goArea` so area
+      changes don't swoosh; `drawWorld` reads the cam state. ③ battle juice —
+      attacker lunge (`lungeT`, out-and-back sine arc), `HITSTOP` impact
+      freeze (~40–100 ms, freezes CLOCK/anims in `loop`), damage-scaled
+      whole-scene `SHAKE` (translate wrap in `render`; HP boxes stay
+      anchored). ④ `FLOATERS` — rising/fading damage numbers (red ×2 / gray
+      ×0.5 / big on crit), green heal "+", burn/poison tick tints; cleared
+      on battle start. Next passes: v1.8 DOM/glassmorphism HUD, v1.9
+      lighting + particles + per-part creature animation.
 - [ ] Save/load: localStorage done; optionally import legacy `.srm` data (user has one)
 - [ ] Next ideas (Tier 3): dual-typing, evolutions, trainer NPCs (1.5× EXP),
       an area-boss/champion goal, more creatures/areas
