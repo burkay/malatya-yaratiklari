@@ -159,6 +159,17 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       ×0.5 / big on crit), green heal "+", burn/poison tick tints; cleared
       on battle start. Next passes: v1.8 DOM/glassmorphism HUD, v1.9
       lighting + particles + per-part creature animation.
+- [x] v1.8 — **modern HUD (modern-feel pass 2/3)**: canvas-drawn `hpBox`
+      replaced by a DOM **glassmorphism battle HUD** — `#stage` wraps the
+      canvas, `#battle-hud` overlay holds two `.bhud` glass panels
+      (`backdrop-filter` blur, %-positioned so they track canvas scaling):
+      name/level, type chips + status (`ST`) + confusion "?" chips, HP bar
+      (width animates via CSS transition toward target hp; the number counts
+      along `dispHp`), party pips. Synced once per frame by `syncBattleHud()`
+      (signature-gated — DOM untouched unless values change; `BHUD` refs).
+      Chrome pass: glass vars (`--glass/--glass2/--glassBrd`), log/command
+      buttons/choice cards/shop rows restyled, hover lift+shadow, header
+      version badge as pill. `VERSION` bumped per release.
 - [ ] Save/load: localStorage done; optionally import legacy `.srm` data (user has one)
 - [ ] Next ideas (Tier 3): dual-typing, evolutions, trainer NPCs (1.5× EXP),
       an area-boss/champion goal, more creatures/areas

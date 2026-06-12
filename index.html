@@ -9,6 +9,8 @@
     --bg:#0e1726; --panel:#16223a; --panel2:#1f3052;
     --ink:#eaf0ff; --muted:#9fb3d6; --line:#33476f;
     --accent:#f3a23a; --accent2:#5fd0c5; --danger:#ff6b6b; --ok:#6be07a;
+    --glass:rgba(15,23,42,.55); --glass2:rgba(28,44,77,.45);
+    --glassBrd:rgba(159,179,214,.22);
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
@@ -34,14 +36,43 @@
   }
   header h1{font-size:18px;letter-spacing:.3px}
   header h1 span{color:var(--accent)}
-  header .tag{font-size:12px;color:var(--muted)}
+  header .tag{font-size:11px;color:var(--muted);border:1px solid var(--glassBrd);
+    padding:3px 10px;border-radius:999px;background:var(--glass2)}
   canvas{display:block;width:100%;height:auto;background:#0b1322}
+  #stage{position:relative}
+
+  /* ---- glass battle HUD (over the canvas) ---- */
+  #battle-hud{position:absolute;inset:0;pointer-events:none;font-size:14px}
+  .bhud{
+    position:absolute;width:31%;min-width:170px;padding:8px 11px 9px;
+    background:var(--glass);border:1px solid var(--glassBrd);border-radius:13px;
+    -webkit-backdrop-filter:blur(9px) saturate(1.25);
+    backdrop-filter:blur(9px) saturate(1.25);
+    box-shadow:0 10px 26px rgba(0,0,0,.38);
+  }
+  #bhud-e{left:75%;top:53%;transform:translateX(-50%)}
+  #bhud-p{left:24%;top:81%;transform:translateX(-50%)}
+  .bhud .brow{display:flex;align-items:baseline;gap:8px}
+  .bhud .nm{font-weight:700;font-size:15px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bhud .lv{font-size:11px;color:var(--muted);white-space:nowrap}
+  .bhud .bar{height:9px;margin:6px 0 5px;border-radius:6px;background:rgba(8,12,22,.75);overflow:hidden}
+  .bhud .bar i{display:block;height:100%;border-radius:6px;width:100%;
+    background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 45%),var(--ok);
+    transition:width .55s cubic-bezier(.2,.8,.25,1),background-color .35s}
+  .bhud .brow2{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:17px}
+  .bhud .chips{display:flex;gap:4px;flex-wrap:wrap}
+  .bhud .chip{font-size:10px;font-weight:700;color:#11161f;padding:1px 7px;border-radius:999px;line-height:15px}
+  .bhud .hpnum{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .bhud .pips{display:flex;gap:4px;align-items:center}
+  .bhud .pip{width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.75}
+  .bhud .pip.on{background:var(--ok);opacity:1}
+  .bhud .pip.out{background:transparent;border:2px solid var(--danger);width:7px;height:7px}
 
   /* ---- HUD ---- */
   #hud{padding:14px;border-top:1px solid var(--line);background:var(--panel)}
   #log{
-    min-height:58px;background:var(--bg);border:1px solid var(--line);
-    border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.45;
+    min-height:58px;background:var(--glass2);border:1px solid var(--glassBrd);
+    border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.45;
     color:var(--ink);margin-bottom:12px;
   }
   #log .sys{color:var(--muted)}
@@ -49,13 +80,14 @@
   .menu.one{grid-template-columns:1fr}
   button.cmd{
     appearance:none;cursor:pointer;font:inherit;color:var(--ink);
-    background:var(--panel2);border:1px solid var(--line);
-    padding:13px 14px;border-radius:10px;text-align:left;
-    transition:transform .06s ease,border-color .15s,background .15s;
+    background:var(--glass2);border:1px solid var(--glassBrd);
+    padding:13px 14px;border-radius:12px;text-align:left;
+    transition:transform .12s ease,border-color .15s,background .15s,box-shadow .15s;
     display:flex;justify-content:space-between;align-items:center;gap:10px;
   }
-  button.cmd:hover:not(:disabled){border-color:var(--accent);background:#243a63}
-  button.cmd:active:not(:disabled){transform:translateY(1px)}
+  button.cmd:hover:not(:disabled){border-color:var(--accent);background:#243a63;
+    transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,0,0,.3)}
+  button.cmd:active:not(:disabled){transform:translateY(1px);box-shadow:none}
   button.cmd:disabled{opacity:.45;cursor:default}
   button.cmd .mv{font-weight:600}
   button.cmd .meta{font-size:12px;color:var(--muted);text-align:right}
@@ -69,10 +101,11 @@
   .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
   @media(max-width:560px){.choices{grid-template-columns:1fr}}
   .choice{
-    cursor:pointer;background:var(--panel2);border:1px solid var(--line);
+    cursor:pointer;background:var(--glass2);border:1px solid var(--glassBrd);
     border-radius:14px;padding:16px;text-align:center;transition:.15s;
   }
-  .choice:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .choice:hover{border-color:var(--accent);transform:translateY(-2px);
+    box-shadow:0 10px 26px rgba(0,0,0,.35)}
   .choice canvas{background:transparent;margin:0 auto 8px;border-radius:10px}
   .choice .nm{font-weight:700;font-size:16px}
   .choice .ty{font-size:12px;color:var(--muted);margin-top:3px}
@@ -102,7 +135,7 @@
   @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
   #shop-list{display:flex;flex-direction:column;gap:10px;width:min(440px,100%)}
   .shop-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
-    background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+    background:var(--glass2);border:1px solid var(--glassBrd);border-radius:12px;padding:11px 14px}
   .shop-row .si{display:flex;flex-direction:column;text-align:left}
   .shop-row .si b{font-size:15px}
   .shop-row .si span{font-size:12px;color:var(--muted)}
@@ -119,7 +152,22 @@
     <div class="tag">Malatya</div>
   </header>
 
-  <canvas id="scene" width="820" height="380"></canvas>
+  <div id="stage">
+    <canvas id="scene" width="820" height="380"></canvas>
+    <!-- DOM battle HUD — glass panels positioned over the canvas (synced each frame) -->
+    <div id="battle-hud" class="hidden">
+      <div class="bhud" id="bhud-e">
+        <div class="brow"><span class="nm"></span><span class="lv"></span></div>
+        <div class="bar"><i></i></div>
+        <div class="brow2"><span class="chips"></span><span class="hpnum"></span></div>
+      </div>
+      <div class="bhud" id="bhud-p">
+        <div class="brow"><span class="nm"></span><span class="pips"></span><span class="lv"></span></div>
+        <div class="bar"><i></i></div>
+        <div class="brow2"><span class="chips"></span><span class="hpnum"></span></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Title -->
   <div id="screen-title" class="center">
@@ -186,7 +234,7 @@
    MALATYA YARATIKLARI — turn-based battle prototype
    Single-file HTML5 Canvas + vanilla JS. No assets, no deps.
    ============================================================ */
-const VERSION="v1.7";                       // single source of truth — stamped into the header
+const VERSION="v1.8";                       // single source of truth — stamped into the header
 document.querySelector(".tag").textContent="Malatya · "+VERSION;
 
 /* ---------- Types & effectiveness chart ---------- */
@@ -762,47 +810,46 @@ function roundRect(x,y,w,h,r){
   ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
 }
 
-/* --- HP boxes --- */
-function hpBox(c, x, y, alignRight){
-  const w=250,h=64;
-  ctx.save();
-  ctx.fillStyle="rgba(12,18,32,.86)"; ctx.strokeStyle="#33476f"; ctx.lineWidth=2;
-  roundRect(x,y,w,h,12); ctx.fill(); ctx.stroke();
-  ctx.fillStyle="#eaf0ff"; ctx.font="bold 17px Segoe UI";
-  ctx.textAlign="left"; ctx.fillText(c.sp.name, x+14, y+24);
-  ctx.fillStyle="#9fb3d6"; ctx.font="12px Segoe UI";
-  ctx.fillText("Sv "+c.level, x+w-44, y+24);
-  // type chips
-  let tx=x+14;
-  for(const t of c.types){
-    const tw=ctx.measureText(t).width+16;
-    ctx.fillStyle=TYPE_COLOR[t]; roundRect(tx,y+h-22,tw,16,8); ctx.fill();
-    ctx.fillStyle="#11161f"; ctx.font="bold 11px Segoe UI";
-    ctx.fillText(t,tx+8,y+h-10); tx+=tw+6;
+/* --- DOM battle HUD: glass panels over the canvas, synced once per frame.
+   The bar width animates via the CSS transition (target hp), while the
+   number counts along the canvas-side dispHp animation. --- */
+function bhudRefs(id){
+  const el=document.getElementById(id);
+  return { el, nm:el.querySelector(".nm"), lv:el.querySelector(".lv"),
+           bar:el.querySelector(".bar i"), chips:el.querySelector(".chips"),
+           hpnum:el.querySelector(".hpnum"), pips:el.querySelector(".pips"), sig:"" };
+}
+const BHUD={ root:document.getElementById("battle-hud"),
+             e:bhudRefs("bhud-e"), p:bhudRefs("bhud-p") };
+function chipHtml(c){
+  let h=c.types.map(t=>`<span class="chip" style="background:${TYPE_COLOR[t]}">${t}</span>`).join("");
+  if(c.status&&ST[c.status]) h+=`<span class="chip" style="background:${ST[c.status].col}">${ST[c.status].tag}</span>`;
+  if(c.volat&&c.volat.conf>0) h+=`<span class="chip" style="background:#ffd27a">?</span>`;
+  return h;
+}
+function syncPanel(r,c,pipSig){
+  const hp=Math.ceil(Math.max(0,c.dispHp)), ratio=Math.max(0,c.hp/c.maxHp);
+  const sig=[c.id,c.level,hp,c.hp,c.maxHp,c.status,(c.volat&&c.volat.conf)||0,pipSig].join("|");
+  if(sig===r.sig) return;
+  r.sig=sig;
+  r.nm.textContent=c.sp.name;
+  r.lv.textContent="Sv "+c.level;
+  r.chips.innerHTML=chipHtml(c);
+  r.bar.style.width=(ratio*100).toFixed(1)+"%";
+  r.bar.style.backgroundColor = ratio>.5?"#6be07a":ratio>.2?"#f3c23a":"#ff6b6b";
+  r.hpnum.textContent=hp+" / "+c.maxHp;
+  if(r.pips&&pipSig!==undefined){
+    r.pips.innerHTML=(G.partyMon||[]).map((m,i)=>
+      `<span class="pip ${m.hp>0?(i===G.pIndex?"on":""):"out"}"></span>`).join("");
   }
-  // non-volatile status badge (+ confusion marker)
-  if(c.status && ST[c.status]){
-    const s=ST[c.status];
-    ctx.font="bold 11px Segoe UI";
-    const tw=ctx.measureText(s.tag).width+14;
-    ctx.fillStyle=s.col; roundRect(tx,y+h-22,tw,16,8); ctx.fill();
-    ctx.fillStyle="#11161f"; ctx.fillText(s.tag,tx+7,y+h-10); tx+=tw+6;
-  }
-  if(c.volat && c.volat.conf>0){
-    ctx.font="bold 11px Segoe UI";
-    const lab="?", tw=ctx.measureText(lab).width+14;
-    ctx.fillStyle="#ffd27a"; roundRect(tx,y+h-22,tw,16,8); ctx.fill();
-    ctx.fillStyle="#11161f"; ctx.fillText(lab,tx+7,y+h-10);
-  }
-  // hp bar
-  const bx=x+14, by=y+34, bw=w-28, bh=10;
-  ctx.fillStyle="#0b1322"; roundRect(bx,by,bw,bh,5); ctx.fill();
-  const ratio=Math.max(0,c.dispHp/c.maxHp);
-  const col = ratio>.5?"#6be07a":ratio>.2?"#f3c23a":"#ff6b6b";
-  ctx.fillStyle=col; roundRect(bx,by,Math.max(2,bw*ratio),bh,5); ctx.fill();
-  ctx.fillStyle="#9fb3d6"; ctx.font="11px Segoe UI"; ctx.textAlign="right";
-  ctx.fillText(Math.ceil(c.dispHp)+" / "+c.maxHp, x+w-14, y+h-9);
-  ctx.restore();
+}
+function syncBattleHud(){
+  const on = G.screen==="battle" && !!(G.player&&G.enemy);
+  BHUD.root.classList.toggle("hidden", !on);
+  if(!on){ BHUD.e.sig=BHUD.p.sig=""; return; }
+  syncPanel(BHUD.e, G.enemy, "");
+  const pipSig=(G.partyMon||[]).map(m=>m.hp>0?1:0).join("")+":"+G.pIndex;
+  syncPanel(BHUD.p, G.player, pipSig);
 }
 
 function render(){
@@ -838,22 +885,8 @@ function render(){
     if(p.flashT>0){ ctx.save(); ctx.globalAlpha=p.flashT; ctx.fillStyle="#fff";
       ctx.beginPath(); ctx.arc(pCX,pCY,64,0,7); ctx.fill(); ctx.restore(); }
 
-    // info panels sit centered UNDER each creature (anchored — don't follow lunge)
-    const boxW=250;
-    const eBoxX=Math.round(Math.min(W-boxW-8, Math.max(8, W*0.75-boxW/2)));
-    const pBoxX=Math.round(Math.min(W-boxW-8, Math.max(8, W*0.24-boxW/2)));
-    const eBoxY=206, pBoxY=H-64;
-    hpBox(e, eBoxX, eBoxY);
-    hpBox(p, pBoxX, pBoxY);
-    if(G.partyMon){                                  // party-remaining pips (above player box)
-      const px=pBoxX+boxW-12, py=pBoxY-9;
-      for(let i=0;i<G.partyMon.length;i++){
-        const m=G.partyMon[i], cx=px-i*16;
-        ctx.beginPath(); ctx.arc(cx,py,5,0,7);
-        if(m.hp>0){ ctx.fillStyle = i===G.pIndex ? "#6be07a" : "#9fb3d6"; ctx.fill(); }
-        else { ctx.strokeStyle="#ff6b6b"; ctx.lineWidth=2; ctx.stroke(); }
-      }
-    }
+    // info panels are DOM now (#battle-hud, synced in loop) — canvas only
+    // draws the creatures + effects here.
     // floating damage/heal numbers (fade out over the last 0.4 s)
     for(const f of FLOATERS){
       ctx.save(); ctx.globalAlpha=Math.min(1, f.t/0.4);
@@ -899,6 +932,7 @@ function loop(now){
   }
   if(G.screen==="world") updateWorld(Math.min(dt,0.05));
   render();
+  syncBattleHud();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
