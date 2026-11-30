@@ -1,0 +1,792 @@
+"use strict";
+/* ============================================================
+   battle — Gen-1 stat/damage/status math, the arena backdrop,
+   the DOM info panels, command menus, AI and the turn flow.
+   ============================================================ */
+/* ---------- Stat math — authentic Gen-1 (DV/IV based, EV=0) ----------
+   Non-HP : floor( (Base + DV) * 2 * Lvl / 100 ) + 5
+   HP     : floor( (Base + DV) * 2 * Lvl / 100 ) + Lvl + 10
+   DV ("Determinant Value", Gen-1 IV) range 0..15.
+   These are documented mathematical systems, not ROM content.        */
+const AVG_DV = {hp:8,atk:8,def:8,spd:8};           // representative DVs for previews
+const randDV = ()=>({hp:rnd16(),atk:rnd16(),def:rnd16(),spd:rnd16()});
+const rnd16  = ()=>Math.floor(Math.random()*16);
+function gStat(base,dv,lvl){ return Math.floor((base+dv)*2*lvl/100)+5; }
+function gHp  (base,dv,lvl){ return Math.floor((base+dv)*2*lvl/100)+lvl+10; }
+function calcStats(b,dv,lvl){
+  return {
+    maxHp: gHp (b.hp ,dv.hp ,lvl),
+    atk:   gStat(b.atk,dv.atk,lvl),
+    def:   gStat(b.def,dv.def,lvl),
+    spd:   gStat(b.spd,dv.spd,lvl),
+  };
+}
+// medium-fast experience group: total EXP to reach level n = n^3
+const xpForLevel = n => n*n*n;
+// Gen-1 base EXP yield, derived from this species' own base stats (original)
+function baseExpYield(b){ return Math.round((b.hp+b.atk+b.def+b.spd)/2); }
+
+/* Interim move unlocks (v2.0 balance; real per-species movepools arrive in v2.2).
+   Every species lists [basic attack, strong attack, support, support]; a slot
+   opens at MOVE_LV[slot]. Without this a Sv 2 wild creature opens with its
+   70-power STAB move and two-shots a Sv 5 starter. */
+const MOVE_LV=[1,10,4,7];
+function movesAt(sp,lvl){ return sp.moves.filter((m,i)=>lvl>=(MOVE_LV[i]||1)); }
+// moves that open when levelling from `from` to `to`
+function movesLearned(sp,from,to){
+  return sp.moves.filter((m,i)=>{ const L=MOVE_LV[i]||1; return L>from && L<=to; });
+}
+
+function makeCombatant(id, opts){
+  opts = opts||{};
+  const sp  = SPECIES[id];
+  const lvl = opts.level || LEVEL;
+  const dv  = opts.dv || randDV();
+  const s   = calcStats(sp.base, dv, lvl);
+  const exp = opts.exp!=null ? opts.exp : xpForLevel(lvl);
+  // Persisted HP/status (player only — enemies pass neither → full & clean).
+  const hp = opts.hp!=null ? Math.max(0, Math.min(s.maxHp, opts.hp)) : s.maxHp;
+  const st = (opts.hp===0) ? null : (opts.st || null);  // fainted carries no status
+  return {
+    id, sp, level:lvl, dv,
+    maxHp:s.maxHp, hp, dispHp:hp,
+    atk:s.atk, def:s.def, spd:s.spd,
+    baseSpd: sp.base.spd,                           // Gen-1 crit uses BASE Speed
+    stages:{atk:0,def:0},
+    status:st, slpTurns: st==="slp" ? 1+Math.floor(Math.random()*7) : 0,
+    volat:{conf:0,flinch:false},                    // volatile: never persisted
+    exp, expCur:xpForLevel(lvl), expNext:xpForLevel(lvl+1),
+    moves: movesAt(sp,lvl).map(m=>Object.assign({},m)),
+    types: sp.types,
+    shakeT:0, flashT:0, faintT:0,
+  };
+}
+function stageMul(st){ return st>=0 ? (2+st)/2 : 2/(2-st); }
+function burnMul(c){ return c.status==="brn" ? 0.5 : 1; }            // Gen-1: burn halves Atk
+function statusSpeedMul(c){ return c.status==="par" ? 0.25 : 1; }    // Gen-1: paralysis ¼ Speed
+function effAtk(c){ return c.atk * stageMul(c.stages.atk) * burnMul(c); }
+function effDef(c){ return c.def * stageMul(c.stages.def); }
+
+/* ---------- Status conditions — authentic Gen-1 systems ----------
+   Non-volatile (one at a time, set on the combatant): slp/frz/par/brn/psn.
+   Volatile (cleared at battle end): confusion, flinch.
+   NOTE: status is battle-scoped here — it is NOT persisted to G.roster, so it
+   clears between battles. Gen-1 persists it until cured; we defer that until a
+   healer/cure exists (roadmap), to avoid an unwinnable softlock with no cure.  */
+const ST = {                                         // HUD tag + colour
+  slp:{tag:"UYKU", col:"#9a8cff"}, frz:{tag:"DON", col:"#7fd0ff"},
+  par:{tag:"FELÇ", col:"#f3c23a"}, brn:{tag:"YANIK",col:"#ff7a4a"},
+  psn:{tag:"ZEHİR",col:"#c07bff"},
+};
+const STATUS_VERB = {slp:"uykuya daldı",frz:"buz tuttu",par:"felç oldu",
+                     brn:"yandı",psn:"zehirlendi",confuse:"kafası karıştı"};
+const dName = c => (c===G.enemy ? "Vahşi " : "") + c.sp.name;
+// Faithful immunity *mechanism* (original chart): Ateş can't be burned.
+function immuneTo(c, st){ return st==="brn" && c.types.includes("Ateş"); }
+function inflictStatus(c, st){                       // non-volatile
+  if(c.hp<=0 || c.status || immuneTo(c,st)) return false;   // Gen-1: 1 NV status max
+  c.status = st;
+  if(st==="slp") c.slpTurns = 1 + Math.floor(Math.random()*7);  // Gen-1 sleep: 1..7
+  return true;
+}
+function inflictConfuse(c){                          // volatile
+  if(c.hp<=0 || c.volat.conf>0) return false;
+  c.volat.conf = 1 + Math.floor(Math.random()*4);    // Gen-1 confusion: 1..4 turns
+  return true;
+}
+function applyStatusEffect(c, st){
+  return st==="confuse" ? inflictConfuse(c) : inflictStatus(c, st);
+}
+
+/* ---------- Damage ---------- */
+function typeMult(moveType, defTypes){
+  let m=1; for(const t of defTypes) m *= (CHART[moveType]?.[t] ?? 1); return m;
+}
+// Gen-1 critical hit: probability = floor(baseSpeed/2) / 256 (normal moves).
+// On a crit the formula uses 2×Level and IGNORES stat-stage modifiers.
+function critChance(c){ return Math.min(255, Math.floor(c.baseSpd/2)) / 256; }
+
+function calcDamage(att, def, move){
+  const crit = Math.random() < critChance(att);
+  const L = crit ? att.level*2 : att.level;
+  const A = crit ? att.atk*burnMul(att) : effAtk(att);  // crit ignores stages, not burn
+  const D = crit ? def.def : effDef(def);
+  const eff  = typeMult(move.type, def.types);
+  const stab = att.types.includes(move.type) ? 1.5 : 1;
+  if(eff===0) return {dmg:0, eff:0, crit:false};
+
+  // authentic Gen-1 nested-floor core. Gen-1 integer-divides the level
+  // sub-term: floor(2*Level*Crit/5) + 2  (L already carries the ×2 on a crit).
+  let dmg = Math.floor(Math.floor(Math.floor(
+              (Math.floor(2*L/5) + 2) * move.power * A / Math.max(1,D)) / 50) + 2);
+  dmg = Math.floor(dmg * stab);
+  // type effectiveness applied factor-by-factor (dual-type chaining)
+  for(const t of def.types) dmg = Math.floor(dmg * (CHART[move.type]?.[t] ?? 1));
+  // Gen-1 damage spread: ×(217..255)/255
+  dmg = Math.floor(dmg * (217 + Math.floor(Math.random()*39)) / 255);
+  return {dmg: Math.max(1,dmg), eff, crit};
+}
+function effLabel(eff){
+  if(eff===0) return "Etkisiz…";
+  if(eff>=2)  return "Süper etkili!";
+  if(eff>1)   return "Çok etkili!";
+  if(eff<1)   return "Pek etkili değil…";
+  return "";
+}
+
+/* ---------- Battle log ---------- */
+const logEl = $("#log");
+function log(text, sys=false){
+  logEl.innerHTML = sys ? `<span class="sys">${text}</span>` : text;
+}
+
+/* Battle scene layout (stage px). The bottom 136 px is covered by the command
+   panel, so the action lives in the top ~310 px: enemy far (up-right, on the
+   horizon), player near (down-left). */
+const BT={ hor:190, eX:W*0.73, eY:156, pX:W*0.25, pY:228, eS:1, pS:1.3 };
+function bg(platforms){
+  // battle/title backdrop — tinted by the active village climate (CLIM)
+  const sky = CLIM.sky || ["#24406e","#3a5a86","#c9a36b"];
+  const hz=BT.hor, k=W/820;
+  const g = ctx.createLinearGradient(0,0,0,hz+40);
+  g.addColorStop(0,sky[0]); g.addColorStop(.6,sky[1]); g.addColorStop(1,sky[2]);
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // sun — hidden when overcast (rain/snow climates)
+  const wk=CLIM.weather;
+  if(wk!=="rain"&&wk!=="snow"){
+    ctx.fillStyle="rgba(255,225,170,.65)";
+    ctx.beginPath(); ctx.arc(W*0.86,52,32,0,7); ctx.fill();
+  }
+  // mountains (Beydagi-ish silhouettes)
+  ctx.fillStyle=CLIM.mtn||"#2c3f5e";
+  ctx.beginPath(); ctx.moveTo(0,hz);
+  ctx.lineTo(120*k,hz-100); ctx.lineTo(230*k,hz);
+  ctx.lineTo(360*k,hz-130); ctx.lineTo(520*k,hz);
+  ctx.lineTo(650*k,hz-80);  ctx.lineTo(W,hz); ctx.lineTo(W,H); ctx.lineTo(0,H);
+  ctx.closePath(); ctx.fill();
+  // ground (slightly darker toward the viewer) + a band of local grass at the horizon
+  const gg=ctx.createLinearGradient(0,hz,0,H);
+  gg.addColorStop(0,CLIM.gnd||"#7d6a3f"); gg.addColorStop(1,shadeHex(CLIM.gnd||"#7d6a3f",-34));
+  ctx.fillStyle=gg; ctx.fillRect(0,hz,W,H-hz);
+  ctx.save(); ctx.globalAlpha=.35; ctx.fillStyle=CLIM.grassA||"#6e9650";
+  ctx.fillRect(0,hz,W,34); ctx.restore();
+  if(platforms){
+    platform(BT.eX, BT.eY+50, 118, 19);   // enemy
+    platform(BT.pX, BT.pY+62, 176, 27);   // player
+  }
+  if(wk) battleWeather(wk);         // light weather ambience behind the creatures
+}
+function platform(cx,cy,rw,rh){
+  ctx.save(); ctx.globalAlpha=.55; ctx.fillStyle=shadeHex(CLIM.gnd||"#7d6a3f",-28);
+  ctx.beginPath(); ctx.ellipse(cx,cy,rw,rh,0,0,7); ctx.fill(); ctx.restore();
+}
+/* Stateless weather ambience for the battle arena (screen-space, no camera —
+   particles derive from CLOCK + a per-index seed, so no arrays to maintain). */
+function battleWeather(wk){
+  const wr=(v,m)=>((v%m)+m)%m;
+  ctx.save();
+  if(wk==="sun"){ drawSun(); }
+  else if(wk==="snow"){
+    ctx.fillStyle="#fff";
+    for(let i=0;i<40;i++){ const sd=i*137.5;
+      const x=wr(sd*7.3+Math.sin(CLOCK*0.8+i)*9+CLOCK*12, W);
+      const y=wr(sd*4.7+CLOCK*(16+(i%5)*6), H);
+      ctx.globalAlpha=0.35+(i%3)*0.15;
+      ctx.beginPath(); ctx.arc(x,y,1.2+(i%3)*0.7,0,7); ctx.fill(); }
+  } else if(wk==="rain"){
+    ctx.strokeStyle="rgba(170,200,235,.4)"; ctx.lineWidth=1.2; ctx.beginPath();
+    for(let i=0;i<70;i++){ const sd=i*97.3;
+      const x=wr(sd-CLOCK*40, W), y=wr(sd*3.1+CLOCK*(300+(i%4)*40), H);
+      ctx.moveTo(x,y); ctx.lineTo(x-2.5,y+10); }
+    ctx.stroke();
+  } else if(wk==="wind"){
+    for(let i=0;i<6;i++){ const sd=i*61.7;
+      const x=wr(sd*5.9+CLOCK*(40+(i%3)*14), W);
+      const y=wr(sd*2.3, H*0.7)+Math.sin(CLOCK*1.6+i)*16;
+      ctx.save(); ctx.translate(x,y); ctx.rotate(CLOCK*2+i);
+      ctx.fillStyle=i%2?"#c9863a":"#7a9a3a";
+      ctx.beginPath(); ctx.ellipse(0,0,5,2.5,0,0,7); ctx.fill(); ctx.restore(); }
+  }
+  ctx.restore();
+}
+
+/* --- DOM battle HUD: glass panels over the canvas, synced once per frame.
+   The bar width animates via the CSS transition (target hp), while the
+   number counts along the canvas-side dispHp animation. --- */
+function bhudRefs(id){
+  const el=document.getElementById(id);
+  return { el, nm:el.querySelector(".nm"), lv:el.querySelector(".lv"),
+           bar:el.querySelector(".bar i"), chips:el.querySelector(".chips"),
+           hpnum:el.querySelector(".hpnum"), pips:el.querySelector(".pips"), sig:"" };
+}
+const BHUD={ root:document.getElementById("battle-hud"),
+             e:bhudRefs("bhud-e"), p:bhudRefs("bhud-p") };
+function chipHtml(c){
+  let h=c.types.map(t=>`<span class="chip" style="background:${TYPE_COLOR[t]}">${t}</span>`).join("");
+  if(c.status&&ST[c.status]) h+=`<span class="chip" style="background:${ST[c.status].col}">${ST[c.status].tag}</span>`;
+  if(c.volat&&c.volat.conf>0) h+=`<span class="chip" style="background:#ffd27a">?</span>`;
+  return h;
+}
+function syncPanel(r,c,pipSig){
+  const hp=Math.ceil(Math.max(0,c.dispHp)), ratio=Math.max(0,c.hp/c.maxHp);
+  const sig=[c.id,c.level,hp,c.hp,c.maxHp,c.status,(c.volat&&c.volat.conf)||0,pipSig].join("|");
+  if(sig===r.sig) return;
+  r.sig=sig;
+  r.nm.textContent=c.sp.name;
+  r.lv.textContent="Sv "+c.level;
+  r.chips.innerHTML=chipHtml(c);
+  r.bar.style.width=(ratio*100).toFixed(1)+"%";
+  r.bar.style.backgroundColor = ratio>.5?"#6be07a":ratio>.2?"#f3c23a":"#ff6b6b";
+  r.hpnum.textContent=hp+" / "+c.maxHp;
+  if(r.pips&&pipSig!==undefined){
+    r.pips.innerHTML=(G.partyMon||[]).map((m,i)=>
+      `<span class="pip ${m.hp>0?(i===G.pIndex?"on":""):"out"}"></span>`).join("");
+  }
+}
+function syncBattleHud(){
+  const on = G.screen==="battle" && !!(G.player&&G.enemy);
+  BHUD.root.classList.toggle("hidden", !on);
+  if(!on){ BHUD.e.sig=BHUD.p.sig=""; return; }
+  syncPanel(BHUD.e, G.enemy, "");
+  const pipSig=(G.partyMon||[]).map(m=>m.hp>0?1:0).join("")+":"+G.pIndex;
+  syncPanel(BHUD.p, G.player, pipSig);
+}
+
+/* battle juice: brief impact freeze (HITSTOP), damage-scaled screen shake,
+   and floating damage/heal numbers (FLOATERS) */
+let HITSTOP=0, SHAKE={t:0,mag:0};
+const FLOATERS=[];
+function addFloater(c, txt, opt){
+  opt=opt||{};
+  const isPlayer = c===G.player;
+  FLOATERS.push({ x:(isPlayer?BT.pX:BT.eX)+(Math.random()*24-12),
+                  y:isPlayer?BT.pY-74:BT.eY-60, vy:-36, t:1.1,
+                  txt, col:opt.col||"#fff", big:!!opt.big });
+}
+
+// Draws the whole battle scene: backdrop, both creatures, VFX, floaters.
+function drawBattle(){
+  // damage-scaled screen shake (decays over SHAKE.t)
+  const shaken = SHAKE.t>0;
+  if(shaken){ const a=SHAKE.t/0.32;
+    ctx.save(); ctx.translate(Math.sin(CLOCK*91)*SHAKE.mag*a, Math.cos(CLOCK*83)*SHAKE.mag*a); }
+  bg(true);
+  const p=G.player, e=G.enemy;
+  if(p&&e){
+    const eShake = e.shakeT>0 ? Math.sin(e.shakeT*40)*7 : 0;
+    const pShake = p.shakeT>0 ? Math.sin(p.shakeT*40)*7 : 0;
+    const eY = e.faintT>0 ? e.faintT*70 : 0;
+    const pY = p.faintT>0 ? p.faintT*70 : 0;
+    // attack lunge: out-and-back arc toward the opponent
+    const pLu = p.lungeT>0 ? Math.sin((1-p.lungeT/0.3)*Math.PI) : 0;
+    const eLu = e.lungeT>0 ? Math.sin((1-e.lungeT/0.3)*Math.PI) : 0;
+
+    // enemy: up-right (far) ; player: down-left (near)
+    const eCX=BT.eX-eLu*30, eCY=BT.eY+eLu*12, pCX=BT.pX+pLu*30, pCY=BT.pY-pLu*12;
+    ctx.save(); if(e.faintT>0) ctx.globalAlpha=1-e.faintT;
+    drawCreature(e.id, eCX+eShake, eCY+eY, e.faintT>0?BT.eS-e.faintT*.5:BT.eS, -1);
+    ctx.restore();
+    if(e.flashT>0){ ctx.save(); ctx.globalAlpha=e.flashT; ctx.fillStyle="#fff";
+      ctx.beginPath(); ctx.arc(eCX,eCY,50,0,7); ctx.fill(); ctx.restore(); }
+
+    ctx.save(); if(p.faintT>0) ctx.globalAlpha=1-p.faintT;
+    drawCreature(p.id, pCX+pShake, pCY+pY, p.faintT>0?BT.pS-p.faintT*.6:BT.pS, 1);
+    ctx.restore();
+    if(p.flashT>0){ ctx.save(); ctx.globalAlpha=p.flashT; ctx.fillStyle="#fff";
+      ctx.beginPath(); ctx.arc(pCX,pCY,64,0,7); ctx.fill(); ctx.restore(); }
+
+    drawParts(false,0,0);                          // move-type VFX bursts/sparkles
+    // floating damage/heal numbers (fade out over the last 0.4 s)
+    for(const f of FLOATERS){
+      ctx.save(); ctx.globalAlpha=Math.min(1, f.t/0.4);
+      ctx.font=(f.big?"bold 26px":"bold 18px")+" 'Segoe UI',system-ui,sans-serif"; ctx.textAlign="center";
+      ctx.lineWidth=4; ctx.strokeStyle="rgba(10,14,22,.85)"; ctx.strokeText(f.txt,f.x,f.y);
+      ctx.fillStyle=f.col; ctx.fillText(f.txt,f.x,f.y); ctx.restore();
+    }
+  }
+  if(shaken) ctx.restore();
+  drawAmbient();                                   // same day/night tint in the arena
+}
+
+async function animHit(c){ c.shakeT=0.35; c.flashT=1; await waitHp(c); }
+function waitHp(c){ return new Promise(res=>{
+  const iv=setInterval(()=>{ if(Math.abs(c.dispHp-c.hp)<0.6){c.dispHp=c.hp;clearInterval(iv);res();} }, 16);
+});}
+async function animFaint(c){
+  for(let i=0;i<=1;i+=0.04){ c.faintT=i; await sleep(16); } c.faintT=1;
+}
+
+/* ============================================================
+   BATTLE FLOW
+   ============================================================ */
+const menuEl=$("#menu");
+function clearMenu(){ menuEl.innerHTML=""; menuEl.classList.remove("one"); }
+function btn(label, meta, cls, onClick, disabled){
+  const b=document.createElement("button");
+  b.className="cmd"+(cls?(" "+cls):"");
+  b.innerHTML=`<span class="mv">${label}</span>`+(meta?`<span class="meta">${meta}</span>`:"");
+  if(disabled) b.disabled=true; else b.addEventListener("click",onClick);
+  menuEl.appendChild(b); return b;
+}
+
+function backBtn(){ return btn("↩︎ Geri","","",()=>{ sfx("cancel"); rootMenu(); }); }
+
+function rootMenu(){
+  if(G.over) return;
+  clearMenu();
+  btn("⚔️ Savaş","Bir hamle seç","",()=>moveMenu());
+  btn("🫙 Yakala","Bir küp fırlat","",()=>itemMenu());
+  const canSwap = benchAlive().length>0;
+  btn("🔄 Değiştir", canSwap?"Yoldaş değiştir":"Yedek yok", "",
+      ()=>switchMenu(false), !canSwap);
+  btn("🏃 Kaç","Vahşi yaratıktan kaç","",()=>tryRun());
+}
+// Malatya-themed catch items (original art/names; the capture *math* is the
+// documented Gen-1 system). Per jar, Gen-1 ball constants:
+//   gate = ceiling of the R0 break-free roll (lower = easier to pass)
+//   bf   = HP-factor divisor in f = floor(maxHp*255/bf)/max(1,floor(hp/4))
+// Tiers mirror Poké / Great / Ultra Ball (no Master-tier: keeps it a challenge).
+const ITEMS={
+  kup:  {name:"Kayısı Küpü", gate:255, bf:12, tier:"Standart", icon:"🫙", price:150},
+  bakir:{name:"Bakır Küp",   gate:200, bf:8,  tier:"Gelişmiş", icon:"🥣", price:450},
+  altin:{name:"Altın Küp",   gate:150, bf:12, tier:"Usta",     icon:"🏺", price:1200},
+};
+const ITEM_ORDER=["kup","bakir","altin"];
+function itemMenu(){
+  clearMenu();
+  ITEM_ORDER.forEach(id=>{
+    const it=ITEMS[id], n=G.bag[id]||0;
+    btn(`${it.icon} ${it.name}`, `Adet ${n} · ${it.tier}`, "", ()=>throwJar(id), n<=0);
+  });
+  backBtn();
+}
+// Authentic Gen-1 capture math (a documented system, not ROM content):
+// a ball gate roll, then an HP/jar f-comparison. catchRate is per-species
+// (0..255). This game has no status conditions, so the Gen-1 status bonus S=0.
+async function throwJar(itemId){
+  if(G.busy||G.over) return;
+  if((G.bag[itemId]||0)<=0) return;
+  sfx("select");
+  G.busy=true; lockMenu();
+  G.bag[itemId]--;
+  const e=G.enemy, it=ITEMS[itemId];
+  sfx("throw");
+  log(`${it.name} fırlattın!`);
+  e.flashT=1; e.shakeT=0.3;
+  await sleep(720);
+  const rate=SPECIES[e.id].catch||60;
+  // Gen-1 status bonus S: sleep/freeze = +25, par/brn/psn = +12, none = 0.
+  const S = e.status ? ((e.status==="slp"||e.status==="frz") ? 25 : 12) : 0;
+  // Step 1 — break-free gate: R0 in 0..gate; pass if R0 <= catchRate + S.
+  const R0 = Math.floor(Math.random()*(it.gate+1));
+  const passedGate = R0 <= rate + S;
+  // Step 2 — f-comparison: f = floor(maxHp*255/bf) / max(1,floor(hp/4)), cap 255.
+  let f = 0, caught = false;
+  if(passedGate){
+    f = Math.min(255, Math.floor(
+          Math.floor(e.maxHp*255 / it.bf) / Math.max(1, Math.floor(e.hp/4))));
+    caught = Math.floor(Math.random()*256) <= f;
+  }
+  // Wobble count mirrors Gen-1 feel: 3 on a catch; 3 if it cleared the gate
+  // but slipped the f-roll (it nearly stuck); else scaled by how close the
+  // gate roll was to the catch rate.
+  const shakes = caught ? 3
+               : passedGate ? 3
+               : (rate >= it.gate*0.7 ? 2 : rate >= it.gate*0.3 ? 1 : 0);
+  for(let i=0;i<shakes;i++){
+    await sleep(560); sfx("wobble"); e.shakeT=0.26;
+    log(`Küp sallanıyor… (${i+1}/3)`);
+  }
+  await sleep(540);
+  if(caught){
+    sfx("caught");
+    log(`<b>${e.sp.name} yakalandı!</b>`);
+    const prev=G.roster[e.id];
+    if(!prev || e.level>prev.level)
+      G.roster[e.id]={level:e.level, exp:xpForLevel(e.level), dv:e.dv};
+    const joined = addToParty(e.id);                 // → party if room, else box
+    await sleep(950);
+    G.over=true;
+    endBattle(false,false,e.id,joined);
+  } else {
+    sfx("weak");
+    log(`${e.sp.name} küpten kurtuldu!`);
+    await sleep(900);
+    const pl=G.player, m=aiChoose(e,pl);          // wasted turn → enemy attacks
+    await applyMove(e,pl,m,false);
+    if(e.hp<=0){ await knockout(e); return; }     // enemy self-KO via confusion
+    if(pl.hp<=0){ await knockout(pl); return; }
+    if(await endRound()) return;
+    G.busy=false; rootMenu();
+  }
+}
+function moveMenu(){
+  clearMenu();
+  const p=G.player;
+  p.moves.forEach((m,i)=>{
+    let meta = m.kind==="damage"
+      ? `${m.type} · Güç ${m.power} · İsb %${m.acc}`
+      : `${m.type} · ${({buff:"Güçlendir",debuff:"Zayıflat",heal:"İyileş",status:"Durum"})[m.kind]}`;
+    if(m.status) meta += ` · %${Math.round(m.chance*100||100)} ${m.status==="confuse"?"KAFA":ST[m.status].tag}`;
+    if(m.flinch) meta += ` · %${Math.round(m.flinch*100)} İRKİL`;
+    btn(`${i+1}. ${m.name}`, meta, "", ()=>doTurn(i));
+  });
+  backBtn();
+}
+function lockMenu(){ [...menuEl.children].forEach(b=>b.disabled=true); }
+
+/* ---------- AI ---------- */
+function aiChoose(self, foe){
+  const dmgMoves = self.moves.filter(m=>m.kind==="damage");
+  let best=null,bestScore=-1;
+  for(const m of dmgMoves){
+    const eff=typeMult(m.type,foe.types);
+    const stab=self.types.includes(m.type)?1.5:1;
+    const score=m.power*eff*stab*(m.acc/100);
+    if(score>bestScore){bestScore=score;best=m;}
+  }
+  // heal if hurt and has heal
+  const heal=self.moves.find(m=>m.kind==="heal");
+  if(heal && self.hp/self.maxHp < 0.35 && Math.random()<0.7) return heal;
+  // sometimes use a buff move early
+  const buff=self.moves.find(m=>m.kind==="buff");
+  if(buff && self.hp/self.maxHp>0.7 && (self.stages[buff.stat]||0)<2 && Math.random()<0.3) return buff;
+  // land a status move while the foe is still clean
+  const stMove=self.moves.find(m=>m.kind==="status");
+  if(stMove && !foe.status && Math.random()<0.45) return stMove;
+  // 25% random damage move for unpredictability
+  if(dmgMoves.length && Math.random()<0.25) return dmgMoves[Math.floor(Math.random()*dmgMoves.length)];
+  return best || self.moves[0];
+}
+
+// Gen-1 pre-move gate. Returns true if the turn is consumed without the move.
+// Order (≈Gen-1): freeze → sleep → flinch → confusion → full-paralysis.
+async function preMoveBlocked(a, who){
+  if(a.status==="frz"){                                  // no natural thaw (Gen-1)
+    log(`${who} buz tuttu, kıpırdayamıyor!`); await sleep(900); return true;
+  }
+  if(a.status==="slp"){
+    a.slpTurns--;
+    if(a.slpTurns<=0){ a.status=null; log(`${who} uyandı!`); }
+    else log(`${who} mışıl mışıl uyuyor…`);
+    await sleep(900); return true;                        // wake-up turn still wasted
+  }
+  if(a.volat.flinch){
+    a.volat.flinch=false;
+    log(`${who} irkildi, hareket edemedi!`); await sleep(880); return true;
+  }
+  if(a.volat.conf>0){
+    a.volat.conf--;
+    if(a.volat.conf===0){ log(`${who} kafasını topladı!`); await sleep(820); }
+    else {
+      log(`${who} kafası karışık…`); await sleep(720);
+      if(Math.random()<0.5){                              // 50% typeless self-hit
+        const d = Math.max(1, Math.floor(Math.floor(Math.floor(
+            (Math.floor(2*a.level/5)+2)*40*a.atk/Math.max(1,a.def))/50)+2));
+        a.hp=Math.max(0,a.hp-d);
+        log(`${who} şaşkınlıkla kendine vurdu! (${d})`);
+        await animHit(a); await sleep(840); return true;
+      }
+    }
+  }
+  if(a.status==="par" && Math.random()<0.25){             // Gen-1 full-para: 25%
+    log(`${who} felçli, hareket edemedi!`); await sleep(900); return true;
+  }
+  return false;
+}
+// End-of-round residual (burn/poison 1/16 max HP) + volatile cleanup.
+// Returns true if the battle ended (someone fainted).
+async function endRound(){
+  for(const c of [G.player, G.enemy]){
+    if(!c || c.hp<=0) continue;
+    if(c.status==="brn" || c.status==="psn"){
+      const tick=Math.max(1, Math.floor(c.maxHp/16));
+      c.hp=Math.max(0, c.hp-tick);
+      addFloater(c, "-"+tick, {col: c.status==="brn"?"#ff9a5a":"#c98ae0"});
+      log(`${dName(c)} ${c.status==="brn"?"yanığından":"zehirden"} ${tick} CP kaybetti!`);
+      await animHit(c); await sleep(820);
+      if(c.hp<=0){ await knockout(c); return true; }
+    }
+  }
+  if(G.player) G.player.volat.flinch=false;               // flinch never carries over
+  if(G.enemy)  G.enemy.volat.flinch=false;
+  return false;
+}
+
+/* ---------- resolve one move ---------- */
+async function applyMove(att, def, move, attackerIsPlayer){
+  const who = attackerIsPlayer ? att.sp.name : "Vahşi "+att.sp.name;
+  // VFX anchors (canvas positions of the two combatants)
+  const aX=attackerIsPlayer?BT.pX:BT.eX, aY=attackerIsPlayer?BT.pY:BT.eY;
+  const dX=attackerIsPlayer?BT.eX:BT.pX, dY=attackerIsPlayer?BT.eY:BT.pY;
+  if(await preMoveBlocked(att, who)) return;
+  log(`${who}, ${move.name} kullandı!`);
+  await sleep(620);
+
+  // Gen-1 accuracy check: thresh = floor(acc/100*255); miss if rand(0..255) >= thresh.
+  // At 100% acc this still misses ~1/256 of the time — the authentic Gen-1 quirk.
+  const accThresh = Math.floor(move.acc/100*255);
+  if(Math.floor(Math.random()*256) >= accThresh){
+    log(`${who} ıskaladı!`); await sleep(800); return;
+  }
+
+  if(move.kind==="damage"){
+    att.lungeT=0.3; await sleep(130);            // close in before the impact lands
+    const {dmg,eff,crit}=calcDamage(att,def,move);
+    def.hp=Math.max(0,def.hp-dmg);
+    sfx(eff>1?"super":eff<1?"weak":"hit");
+    HITSTOP=0.04+Math.min(0.06, dmg/def.maxHp*0.1);          // impact freeze
+    SHAKE={t:0.32, mag:Math.min(7, 2+(dmg/def.maxHp)*16)};   // damage-scaled shake
+    addFloater(def, "-"+dmg,
+      {col: eff>1?"#ff6b6b":eff<1?"#9fb3d6":"#fff", big: crit||eff>1});
+    burstAt(dX, dY, TYPE_COLOR[move.type], crit||eff>1?16:10);   // type-coloured impact
+    await animHit(def);
+    if(crit){ log("<b>Kritik vuruş!</b>"); await sleep(560); }
+    const lbl=effLabel(eff);
+    log(`${dmg} hasar!` + (lbl?` <b>${lbl}</b>`:""));
+    await sleep(820);
+    // Gen-1: a Fire-type (Ateş) hit thaws a frozen target.
+    if(def.hp>0 && def.status==="frz" && move.type==="Ateş"){
+      def.status=null; log(`${dName(def)} çözüldü!`); await sleep(760);
+    }
+    // secondary effect: status / flinch chance on a connecting damage move
+    if(def.hp>0 && move.status && Math.random()<move.chance){
+      if(applyStatusEffect(def, move.status)){
+        log(`${dName(def)} ${STATUS_VERB[move.status]}!`);
+        def.flashT=0.7; sfx("weak"); await sleep(840);
+      }
+    }
+    if(def.hp>0 && move.flinch && Math.random()<move.flinch){
+      def.volat.flinch=true;                  // consumed if def acts later this round
+    }
+  } else if(move.kind==="status"){            // pure status move (e.g. Uyku Poleni)
+    if(applyStatusEffect(def, move.status)){
+      log(`${dName(def)} ${STATUS_VERB[move.status]}!`);
+      burstAt(dX, dY, (ST[move.status]&&ST[move.status].col)||TYPE_COLOR[move.type], 8);
+      def.flashT=0.7; sfx("select"); await sleep(860);
+    } else {
+      log("Ama işe yaramadı!"); await sleep(820);
+    }
+  } else if(move.kind==="heal"){
+    const heal=Math.floor(att.maxHp*move.ratio);
+    const before=att.hp; att.hp=Math.min(att.maxHp,att.hp+heal);
+    sfx("heal");
+    if(att.hp>before){ addFloater(att, "+"+(att.hp-before), {col:"#6be07a"});
+      riseAt(aX, aY, "#6be07a", 12); }                           // healing sparkles
+    await waitHp(att);
+    log(`${who} ${att.hp-before} CP yeniledi.`);
+    await sleep(820);
+  } else { // buff / debuff
+    const target = move.kind==="buff" ? att : def;
+    const cur = target.stages[move.stat]||0;
+    const next = Math.max(-6,Math.min(6,cur+move.stages));   // Gen-1 stage range
+    target.stages[move.stat]=next;
+    if(next===cur){
+      log(`Ama daha fazla ${move.stat==="atk"?"yükselemez":"değişemez"}!`);
+      await sleep(820); return;
+    }
+    const tn = target===att ? who : (def===G.enemy ? "Vahşi "+def.sp.name : def.sp.name);
+    const stN = move.stat==="atk"?"saldırısı":"savunması";
+    log(`${tn} ${stN} ${move.stages>0?"yükseldi":"düştü"}!`);
+    if(target===att) riseAt(aX, aY, "#ffd27a", 10);              // buff: rising gold
+    else             riseAt(dX, dY, "#b07bff", 10, true);        // debuff: falling violet
+    sfx("select"); target.flashT=0.7; await sleep(820);
+  }
+}
+
+async function doTurn(playerMoveIdx){
+  if(G.busy||G.over) return;
+  const p=G.player, e=G.enemy;
+  const pMove=p.moves[playerMoveIdx];
+  if(!pMove) return;                             // key 1–4 for a slot that isn't unlocked yet
+  sfx("select");
+  G.busy=true; lockMenu();
+  const eMove=aiChoose(e,p);
+
+  // turn order: speed, ties random
+  const pFirst = effSpd(p)===effSpd(e) ? Math.random()<.5 : effSpd(p)>effSpd(e);
+  const order = pFirst ? [[p,e,pMove,true],[e,p,eMove,false]]
+                       : [[e,p,eMove,false],[p,e,pMove,true]];
+
+  for(const [a,d,m,isP] of order){
+    if(a.hp<=0||d.hp<=0) continue;
+    await applyMove(a,d,m,isP);
+    if(a.hp<=0){ await knockout(a); return; }   // self-KO via confusion
+    if(d.hp<=0){ await knockout(d); return; }
+  }
+  if(await endRound()) return;                   // burn/poison tick
+  G.busy=false; rootMenu();
+}
+function effSpd(c){ return c.spd * statusSpeedMul(c); }   // Gen-1: paralysis ¼ Speed
+
+// Gen-1: switching out clears stat stages + all volatile status.
+function resetVolatile(c){ c.stages={atk:0,def:0}; c.volat={conf:0,flinch:false}; }
+// Indices of bench party members that can still fight.
+function benchAlive(){
+  return G.partyMon.map((c,i)=>i).filter(i=>i!==G.pIndex && G.partyMon[i].hp>0);
+}
+function doSwitch(idx){
+  resetVolatile(G.player);                          // leaving mon loses stages/volatile
+  const out=G.player.sp.name;
+  G.pIndex=idx; G.player=G.partyMon[idx];
+  G.participated.add(idx);                          // shares EXP on a win
+  log(`${out} geri döndü! Haydi, <b>${G.player.sp.name}</b>!`);
+}
+// Enemy's free retaliation (shared by item/run/voluntary-switch turns).
+// Returns true if the battle flow was handed off (ended or a switch is pending).
+async function enemyResponds(){
+  const e=G.enemy, p=G.player, m=aiChoose(e,p);
+  await applyMove(e,p,m,false);
+  if(e.hp<=0){ await knockout(e); return true; }
+  if(p.hp<=0){ await knockout(p); return true; }
+  if(await endRound()) return true;
+  return false;
+}
+function switchMenu(forced){
+  clearMenu();
+  const opts=benchAlive();
+  for(const i of opts){
+    const c=G.partyMon[i];
+    const tag=c.status?` · ${ST[c.status]?ST[c.status].tag:""}`:"";
+    btn(`${c.sp.name}`, `Sv ${c.level} · CP ${Math.ceil(c.hp)}/${c.maxHp}${tag}`, "",
+        ()=>chooseSwitch(i, forced));
+  }
+  if(!forced){
+    backBtn();
+  }
+}
+async function chooseSwitch(idx, forced){
+  if(G.over) return;
+  sfx("select"); G.busy=true; lockMenu();
+  doSwitch(idx);
+  await sleep(820);
+  if(forced){                                       // free: a fresh turn begins
+    G.busy=false; rootMenu();
+  } else {                                           // voluntary: costs the turn
+    if(await enemyResponds()) return;
+    G.busy=false; rootMenu();
+  }
+}
+
+async function knockout(loser){
+  await sleep(200);
+  sfx("faint");
+  log(`${loser===G.enemy?"Vahşi ":""}${loser.sp.name} bayıldı!`);
+  await animFaint(loser);
+  await sleep(900);
+  if(loser===G.enemy){ endBattle(true); return; }   // wild defeated → win
+  loser.hp=0; resetVolatile(loser);                  // our mon fainted
+  if(benchAlive().length){                            // send out the next one
+    log(`Sıradaki yaratığını seç!`);
+    G.busy=true; switchMenu(true);
+  } else {
+    endBattle(false);                                 // whole party down → whiteout
+  }
+}
+
+// Authentic Gen-1 escape formula (wild only): with current Speeds (paralysis
+// applies) and the per-battle attempt count C,
+//   A = playerSpeed mod 256,  B = (enemySpeed/4) mod 256,
+//   F = floor(A*32 / B) + 30*C   → always flee if B==0 or F>255,
+//   else flee if rand(0..255) < F.
+async function tryRun(){
+  if(G.busy||G.over) return;
+  sfx("select");
+  G.busy=true; lockMenu();
+  const e=G.enemy, p=G.player;
+  G.runs=(G.runs||0)+1;
+  const A = Math.floor(p.spd*statusSpeedMul(p)) & 255;
+  const B = Math.floor(e.spd*statusSpeedMul(e)/4) & 255;
+  const F = B===0 ? 256 : Math.floor(A*32 / B) + 30*G.runs;
+  const ok = F>255 ? true : Math.floor(Math.random()*256) < F;
+  log(ok ? "Güvenle kaçtın." : "Kaçamadın!");
+  await sleep(900);
+  if(ok){ G.over=true; endBattle(false,true); }
+  else {
+    const m=aiChoose(e,p);
+    await applyMove(e,p,m,false);
+    if(e.hp<=0){ await knockout(e); return; }   // enemy self-KO via confusion
+    if(p.hp<=0){ await knockout(p); return; }
+    if(await endRound()) return;
+    G.busy=false; rootMenu();
+  }
+}
+
+// Gen-1 wild EXP gain: floor( baseExpYield * defeatedLevel / 7 ), then
+// level up through the medium-fast curve (total EXP for level n = n^3).
+function awardExp(p, e, parts){
+  // Gen-1: floor( baseExpYield * enemyLevel / 7 / numParticipants ). Wild → no
+  // trainer bonus. Split across non-fainted creatures that were sent out.
+  const gained = Math.floor(baseExpYield(e.sp.base) * e.level / 7 / Math.max(1, parts||1));
+  p.exp += gained;
+  let from = p.level;
+  while(p.level < 100 && p.exp >= xpForLevel(p.level+1)){
+    p.level++;
+    const s = calcStats(p.sp.base, p.dv, p.level);   // recompute with same DVs
+    const hpGain = s.maxHp - p.maxHp;                 // Gen-1: current HP rises too
+    p.maxHp=s.maxHp; p.hp+=hpGain; p.dispHp=p.hp;
+    p.atk=s.atk; p.def=s.def; p.spd=s.spd;
+  }
+  p.expCur=xpForLevel(p.level); p.expNext=xpForLevel(p.level+1);
+  return { gained, leveled: p.level>from, from, to:p.level };
+}
+
+function endBattle(playerWon, ran, caught, joined){
+  G.over=true;
+  const whiteout = !ran && !playerWon && !caught;   // whole party fainted
+  let txt;
+  if(ran){
+    txt = "Savaştan çekildin. Bahçeler seni bekliyor.";
+  } else if(caught){
+    const sp=SPECIES[caught];
+    txt = joined
+      ? `${sp.name} bir küpe girdi ve takımına katıldı! 👥`
+      : `${sp.name} yakalandı! Takım dolu — kutuna gönderildi. "Yaratıklarım" (C) ekranından takıma alabilirsin.`;
+  } else if(playerWon){
+    // Gen-1 EXP split: every non-fainted creature that was sent out shares it.
+    const parts = [...G.participated].filter(i=>G.partyMon[i] && G.partyMon[i].hp>0);
+    const n = Math.max(1, parts.length);
+    let leadLine="", others=[], leveledAny=false, learned=[];
+    for(const i of parts){
+      const mon=G.partyMon[i], r=awardExp(mon, G.enemy, n);
+      if(r.leveled){ leveledAny=true;
+        for(const m of movesLearned(mon.sp, r.from, r.to)) learned.push(`${mon.sp.name}: ${m.name}`); }
+      if(i===G.pIndex) leadLine=`${mon.sp.name} +${r.gained} TP`+(r.leveled?` ⭐ Sv ${r.from}→${r.to}`:"");
+      else others.push(`${mon.sp.name} +${r.gained}`+(r.leveled?` ⭐Sv${r.to}`:""));
+    }
+    if(leveledAny) setTimeout(()=>sfx("level"),900);
+    txt = `Vahşi ${G.enemy.sp.name} yenildi! ${leadLine}`;
+    if(others.length) txt += ` · (${others.join(", ")})`;
+    if(learned.length) txt += ` · 📖 Yeni hamle — ${learned.join(", ")}`;
+    const gold=10 + 8*G.enemy.level + Math.floor(Math.random()*9);
+    G.money+=gold; txt += ` · 🪙 +${gold}`;
+    if(Math.random()<0.30){ G.bag.kup++; txt += " · 🫙 Kayısı Küpü buldun!"; }
+  } else {
+    txt = `Tüm takımın bayıldı! Şifacı seni Battalgazi Köyü'nde iyileştirdi.`;
+  }
+  G.resultMus = ran ? "world" : (playerWon||caught) ? "victory" : "defeat";
+
+  // Persist EVERY party member's progress + HP/status. Whiteout = Gen-1: wake
+  // up at the village fully healed (hp:undefined → restored at full, st:null).
+  G.partyMon.forEach((c,i)=>{
+    const id=G.party[i]; if(!id) return;
+    G.roster[id] = {
+      level:c.level, exp:c.exp, dv:c.dv,
+      hp: whiteout ? undefined : c.hp,
+      st: whiteout ? null : (c.hp<=0 ? null : c.status)
+    };
+  });
+  saveGame();
+
+  $("#result-title").textContent =
+    ran ? "Kaçtın" : caught ? "Yakalandı! 🫙" : (playerWon?"Zafer! 🏆":"Yenildin…");
+  $("#result-text").textContent  = txt;
+
+  const again=$("#btn-again");
+  again.textContent = whiteout ? "Köye dön →" : "Devam et →";
+  again.onclick = ()=>{
+    if(whiteout){ enterWorld(true); toast(`Takımın iyileşti. Battalgazi Köyü'ne döndün.`); }
+    else { resumeWorld(); }
+  };
+  setTimeout(()=>show("result"), 700);
+}

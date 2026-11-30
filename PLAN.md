@@ -1,7 +1,16 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **kararlar alındı (2026-11-30), uygulama başlamadı.**
-> Temel alınan sürüm: v1.9 (`b4f86ed`).
+> Durum: **v2.0 Temel tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Sıradaki: v2.1 Perde 1. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9 (`b4f86ed`).
+
+## v2.0'da plana ek olarak yapılanlar
+
+- **Geçici hamle açılımı:** Sv 2'lik vahşi bir yaratık 70 güçlü hamlesiyle Sv 5'lik
+  başlangıç yaratığını iki vuruşta indiriyordu. Şimdilik hamleler seviyeyle açılıyor:
+  temel saldırı Sv 1, üçüncü hamle Sv 4, dördüncü Sv 7, güçlü saldırı Sv 10.
+  v2.2'de gerçek hamle havuzlarıyla değişecek.
+- **Kazanılan altın** biraz arttı (savaş başına +10), çünkü düşük seviyede küp almak çok uzun sürüyordu.
+- Dikey tutulan telefonda "yan çevir" ipucu.
 
 ## Çalışma şekli
 

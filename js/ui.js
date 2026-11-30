@@ -1,0 +1,458 @@
+"use strict";
+/* ============================================================
+   ui — screen switching, render dispatch + main loop, menus
+   (title, starter, party, shop, save slots, settings),
+   keyboard / touch input, fullscreen, boot.  Loaded last.
+   ============================================================ */
+
+/* ---------- screens ---------- */
+const screens = {
+  title:    $("#screen-title"),
+  select:   $("#screen-select"),
+  battle:   $("#hud"),
+  result:   $("#screen-result"),
+  world:    $("#screen-world"),
+  party:    $("#screen-party"),
+  shop:     $("#screen-shop"),
+  slots:    $("#screen-slots"),
+  settings: $("#screen-settings"),
+};
+const WORLDISH = new Set(["world","party","shop"]);
+const INGAME   = new Set(["world","party","shop","battle","result"]);
+function show(name){
+  for(const k in screens) screens[k].classList.toggle("hidden", k!==name);
+  G.screen = name;
+  // overworld screens use the current area's theme (Battalgazi → default "world")
+  const areaTrack = (AREA && TRACKS[AREA]) ? AREA : "world";
+  if(name==="battle") setMusic("battle");
+  else if(name==="result") setMusic(G.resultMus||areaTrack);       // victory / defeat
+  else if(WORLDISH.has(name)) setMusic(areaTrack);
+  else if(name==="title"||name==="select") setMusic("world");
+  // settings / slots keep whatever is already playing
+  syncTouch();
+}
+
+/* ---------- overworld HUD chip, toast, flash ---------- */
+function updateWorldHud(){
+  const el=$("#world-party"); if(!el) return;
+  const id=G.activeId;
+  if(!id){ el.innerHTML=""; return; }
+  const r=G.roster[id]||{level:LEVEL,exp:xpForLevel(LEVEL)};
+  const cur=xpForLevel(r.level), next=xpForLevel(r.level+1);
+  const pct=Math.max(0,Math.min(1,(r.exp-cur)/(next-cur)))*100;
+  el.innerHTML =
+    `<span class="nm">${SPECIES[id].name}</span>`+
+    `<span class="lv">Sv ${r.level}</span>`+
+    `<span class="xpbar"><i style="width:${pct.toFixed(0)}%"></i></span>`+
+    `<span class="lv">👥 ${partyAlive().length}/${G.party.length}</span>`+
+    `<span class="lv">🪙 ${G.money}</span>`;
+}
+let toastTimer=null;
+function toast(msg){                                  // short, non-blocking note (area names etc.)
+  const el=$("#world-toast"); el.textContent=msg||""; el.style.opacity=msg?1:0;
+  clearTimeout(toastTimer);
+  if(msg) toastTimer=setTimeout(()=>{ el.style.opacity=0; }, 3200);
+}
+async function flashTo(fn){
+  const f=$("#flash");
+  f.style.opacity="1";
+  await sleep(170);
+  fn();
+  await sleep(50);
+  f.style.opacity="0";
+}
+
+/* ============================================================
+   RENDER + MAIN LOOP
+   ============================================================ */
+// which scene the canvas shows behind the current screen
+function sceneKind(){
+  const s=G.screen;
+  if(s==="battle") return "battle";
+  if(WORLDISH.has(s)) return "world";
+  if(s==="settings" && G.back==="world") return "world";
+  return "title";                                    // title / select / result / slots
+}
+function render(){
+  ctx.clearRect(0,0,W,H);
+  const k=sceneKind();
+  if(k==="world"){ drawWorld(); return; }
+  if(k==="battle"){ drawBattle(); return; }
+  bg(false);                                         // scenery only
+  if(G.screen!=="select" && G.screen!=="result")
+    PLAYER_PICKS.forEach((id,i)=>
+      drawCreature(id, W*(0.30+0.20*i), 236+Math.sin(CLOCK*2+i*1.3)*8, 1.0, 1));
+}
+
+let lastT=performance.now();
+function loop(now){
+  let dt=(now-lastT)/1000; lastT=now;
+  if(dt>0.1) dt=0.1;                                 // hitch / tab was hidden: never fast-forward
+  if(HITSTOP>0){ HITSTOP=Math.max(0,HITSTOP-dt); render(); requestAnimationFrame(loop); return; }
+  CLOCK+=dt; NIGHT=nightF(); stepParts(dt); stepDialog(dt);
+  if(INGAME.has(G.screen)) G.play+=dt;
+  const bs=bspeed();
+  for(const c of [G.player,G.enemy]){
+    if(!c) continue;
+    if(c.shakeT>0) c.shakeT=Math.max(0,c.shakeT-dt);
+    if(c.flashT>0) c.flashT=Math.max(0,c.flashT-dt*3);
+    if(c.lungeT>0) c.lungeT=Math.max(0,c.lungeT-dt);
+    if(c.dispHp!==c.hp){
+      const d=c.hp-c.dispHp, step=Math.sign(d)*Math.max(0.4, Math.abs(d))*dt*4*bs;
+      c.dispHp = Math.abs(step)>=Math.abs(d) ? c.hp : c.dispHp+step;
+    }
+  }
+  if(SHAKE.t>0) SHAKE.t=Math.max(0,SHAKE.t-dt);
+  for(let i=FLOATERS.length-1;i>=0;i--){
+    const f=FLOATERS[i]; f.t-=dt; f.y+=f.vy*dt; f.vy+=26*dt;
+    if(f.t<=0) FLOATERS.splice(i,1);
+  }
+  if(G.screen==="world") updateWorld(Math.min(dt,0.05));
+  render();
+  syncBattleHud();
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   TITLE · NEW GAME · CONTINUE
+   ============================================================ */
+function refreshTitle(){ $("#btn-continue").classList.toggle("hidden", !resumeSlot()); }
+function goTitle(){ G.back=null; refreshTitle(); show("title"); }
+function newGame(slot){
+  resetGame(slot); SET.slot=slot; saveSettings();
+  loadArea("bahce");
+  buildSelect(); show("select");
+}
+function startNewGame(){
+  const n=firstEmptySlot();
+  if(n){ newGame(n); return; }
+  openSlots();
+  say("Üç kayıt yuvası da dolu. Yeni oyun için önce birini sil. İstersen silmeden önce dışa aktarıp saklayabilirsin.");
+}
+function continueGame(n){
+  n = n || resumeSlot();
+  if(n && loadSlot(n)){ updateWorldHud(); pressed.clear(); show("world"); toast(`${AREAS[AREA].name}`); }
+  else refreshTitle();
+}
+
+/* ---------- starter select ---------- */
+function buildSelect(){
+  const wrap=$("#choices"); wrap.innerHTML="";
+  for(const id of PLAYER_PICKS){
+    const sp=SPECIES[id];
+    const s=calcStats(sp.base, AVG_DV, LEVEL);
+    const card=document.createElement("div"); card.className="choice";
+    const c=previewCanvas(120,104);
+    card.appendChild(c);
+    withCtx(c.getContext("2d"), ()=>drawCreature(id,60,56,1.0,1));   // mascot preview
+    const nm=document.createElement("div"); nm.className="nm"; nm.textContent=sp.name;
+    const ty=document.createElement("div"); ty.className="ty";
+    ty.textContent=sp.types.join("/")+" türü";
+    const st=document.createElement("div"); st.className="st";
+    st.innerHTML=`${sp.blurb}<br>Sv ${LEVEL} · CP ${s.maxHp} · Sal ${s.atk} · Sav ${s.def} · Hız ${s.spd}`;
+    card.append(nm,ty,st);
+    card.addEventListener("click",()=>chooseStarter(id));
+    wrap.appendChild(card);
+  }
+}
+
+/* ============================================================
+   PARTY / BOX
+   ============================================================ */
+function miniBtn(label, fn, opt){
+  const b=document.createElement("button");
+  b.className="mini"+(opt&&opt.danger?" danger":""); b.textContent=label;
+  if(opt&&opt.disabled) b.disabled=true;
+  else b.addEventListener("click",e=>{ e.stopPropagation(); fn(e); });
+  return b;
+}
+function setLead(id){
+  const i=G.party.indexOf(id);
+  if(i>0){ G.party.splice(i,1); G.party.unshift(id); syncLead(); }
+}
+function sendToBox(id){
+  if(G.party.length<=1) return false;               // never empty the party
+  const i=G.party.indexOf(id);
+  if(i>=0){ G.party.splice(i,1); syncLead(); return true; }
+  return false;
+}
+function partyCard(id, inParty){
+  const sp=SPECIES[id], r=G.roster[id];
+  const mx=calcStats(sp.base, r.dv||AVG_DV, r.level).maxHp;
+  const hp=r.hp!=null?r.hp:mx, fainted=hp<=0;
+  const card=document.createElement("div"); card.className="choice";
+  if(id===G.activeId) card.style.borderColor="var(--accent)";
+  if(fainted) card.style.opacity="0.55";
+  const c=previewCanvas(96,84);
+  card.appendChild(c);
+  withCtx(c.getContext("2d"), ()=>drawCreature(id,48,45,0.8,1));
+  const nm=document.createElement("div"); nm.className="nm"; nm.textContent=sp.name;
+  const ty=document.createElement("div"); ty.className="ty"; ty.textContent=sp.types.join("/")+" türü";
+  const st=document.createElement("div"); st.className="st";
+  const stTag = r.st && ST[r.st] ? ` · <b style="color:${ST[r.st].col}">${ST[r.st].tag}</b>` : "";
+  st.innerHTML=`Sv ${r.level} · CP ${Math.ceil(hp)}/${mx}`+
+    (id===G.activeId?` · <b>lider</b>`:"")+(fainted?` · <b>bayılmış</b>`:stTag);
+  const row=document.createElement("div"); row.className="mini-row";
+  const act=fn=>()=>{ sfx("select"); fn(); updateWorldHud(); saveGame(); buildParty(); };
+  if(inParty){
+    if(id!==G.activeId) row.appendChild(miniBtn("⭐ Lider", act(()=>setLead(id))));
+    row.appendChild(miniBtn("📦 Kutuya", act(()=>sendToBox(id)), {disabled:G.party.length<=1}));
+  } else {
+    row.appendChild(miniBtn("👥 Takıma al", act(()=>addToParty(id)), {disabled:G.party.length>=PARTY_MAX}));
+  }
+  card.append(nm,ty,st,row);
+  return card;
+}
+function buildParty(){
+  const wrap=$("#party-list"); wrap.innerHTML="";
+  const mkHead=t=>{ const h=document.createElement("div"); h.className="grp"; h.textContent=t; return h; };
+  wrap.appendChild(mkHead(`👥 Takım (${G.party.length}/${PARTY_MAX})`));
+  for(const id of G.party) wrap.appendChild(partyCard(id,true));
+  const box=boxIds();
+  if(box.length){
+    wrap.appendChild(mkHead(`📦 Kutu (${box.length})`));
+    for(const id of box) wrap.appendChild(partyCard(id,false));
+  }
+}
+function openParty(){
+  if(G.screen!=="world" || DLG.active) return;
+  sfx("select"); pressed.clear(); buildParty(); show("party");
+}
+function closeParty(){ sfx("cancel"); pressed.clear(); show("world"); }
+
+/* ============================================================
+   SHOP (gezgin tüccar)
+   ============================================================ */
+function buildShop(){
+  $("#shop-money").textContent=G.money;
+  const wrap=$("#shop-list"); wrap.innerHTML="";
+  for(const id of ITEM_ORDER){
+    const it=ITEMS[id], have=G.bag[id]||0, afford=G.money>=it.price;
+    const row=document.createElement("div"); row.className="shop-row";
+    const info=document.createElement("div"); info.className="si";
+    info.innerHTML=`<b>${it.icon} ${it.name}</b><span>${it.tier} küp · elinde ${have}</span>`;
+    const buy=document.createElement("button");
+    buy.textContent=`${it.price} 🪙`;
+    buy.disabled=!afford;
+    buy.addEventListener("click",()=>{
+      if(G.money<it.price) return;
+      G.money-=it.price; G.bag[id]=(G.bag[id]||0)+1;
+      sfx("buy"); saveGame(); buildShop(); updateWorldHud();
+    });
+    row.append(info,buy); wrap.appendChild(row);
+  }
+}
+function openShop(){
+  if(G.screen!=="world") return;
+  pressed.clear(); buildShop(); show("shop");
+}
+function closeShop(){ sfx("cancel"); pressed.clear(); show("world"); }
+
+/* ============================================================
+   SAVE SLOTS
+   ============================================================ */
+function fmtPlay(s){ const m=Math.floor(s/60); return Math.floor(m/60)+":"+String(m%60).padStart(2,"0"); }
+function buildSlots(){
+  const wrap=$("#slot-list"); wrap.innerHTML="";
+  for(let n=1;n<=SLOTS;n++){
+    const d=readSlot(n);
+    const row=document.createElement("div"); row.className="slot-row"+(d&&n===SET.slot?" cur":"");
+    const info=document.createElement("div"); info.className="si";
+    const acts=document.createElement("div"); acts.className="sa";
+    if(d){
+      const lead=d.party[0], r=d.roster[lead];
+      const when=d.ts ? " · "+new Date(d.ts).toLocaleDateString("tr-TR") : "";
+      info.innerHTML=`<b>Yuva ${n} · ${SPECIES[lead].name} Sv ${r.level}</b>`+
+        `<span>${AREAS[d.area].name} · 👥 ${d.party.length} · 🪙 ${d.money} · ⏱ ${fmtPlay(d.play)}${when}</span>`;
+      acts.append(
+        miniBtn("Yükle", ()=>{ sfx("select"); continueGame(n); }),
+        miniBtn("Dışa aktar", ()=>{ sfx("select"); exportSlot(n); }),
+        miniBtn("Sil", ()=>confirmDelete(n), {danger:true}));
+    } else {
+      info.innerHTML=`<b>Yuva ${n}</b><span>Boş</span>`;
+      acts.append(
+        miniBtn("Yeni oyun", ()=>{ sfx("select"); newGame(n); }),
+        miniBtn("İçe aktar", ()=>pickImport(n)));
+    }
+    row.append(info,acts); wrap.appendChild(row);
+  }
+}
+function openSlots(){ sfx("select"); buildSlots(); show("slots"); }
+async function confirmDelete(n){
+  const i=await ask(`Yuva ${n} silinsin mi? Bu geri alınamaz.`, ["Vazgeç","Sil"], {cancel:0});
+  if(i===1){ deleteSlot(n); buildSlots(); refreshTitle(); }
+}
+let importTarget=0;
+function pickImport(n){ importTarget=n; const f=$("#import-file"); f.value=""; f.click(); }
+$("#import-file").addEventListener("change",async e=>{
+  const file=e.target.files && e.target.files[0];
+  if(!file || !importTarget) return;
+  const ok=await importSlot(importTarget, file);
+  buildSlots(); refreshTitle();
+  say(ok ? `Kayıt Yuva ${importTarget}'e yüklendi.`
+         : "Bu dosya geçerli bir Malatya Yaratıkları kaydı değil.");
+});
+
+/* ============================================================
+   SETTINGS
+   ============================================================ */
+function segSync(id,val){ for(const b of $(id).children) b.classList.toggle("on", +b.dataset.v===val); }
+function syncSettingsUi(){
+  $("#set-music").value=Math.round(SET.music*100); $("#set-music-v").textContent=Math.round(SET.music*100);
+  $("#set-sfx").value=Math.round(SET.sfx*100);     $("#set-sfx-v").textContent=Math.round(SET.sfx*100);
+  segSync("#set-mute", SET.muted?1:0);
+  segSync("#set-text", SET.text);
+  segSync("#set-battle", SET.battle);
+  $("#set-full").classList.toggle("on", !!(document.fullscreenElement||document.webkitFullscreenElement));
+}
+function segBind(id, fn){
+  $(id).addEventListener("click",e=>{
+    const b=e.target.closest("button"); if(!b) return;
+    ensureAudio(); fn(+b.dataset.v); saveSettings(); syncSettingsUi(); sfx("select");
+  });
+}
+$("#set-music").addEventListener("input",e=>{ ensureAudio(); SET.music=e.target.value/100; applyVolume(); saveSettings(); syncSettingsUi(); });
+$("#set-sfx").addEventListener("input",e=>{ ensureAudio(); SET.sfx=e.target.value/100; applyVolume(); saveSettings(); syncSettingsUi(); });
+$("#set-sfx").addEventListener("change",()=>sfx("select"));            // audible preview on release
+segBind("#set-mute",   v=>setMuted(!!v));
+segBind("#set-text",   v=>{ SET.text=v; });
+segBind("#set-battle", v=>{ SET.battle=v; });
+function openSettings(){
+  if(DLG.active) return;
+  G.back = G.screen==="world" ? "world" : "title";
+  sfx("select"); pressed.clear(); syncSettingsUi();
+  $("#set-title").classList.toggle("hidden", G.back!=="world");
+  show("settings");
+}
+function closeSettings(){ sfx("cancel"); const b=G.back||"title"; G.back=null; if(b==="title") goTitle(); else show(b); }
+
+/* ---------- fullscreen ---------- */
+const FS_OK = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+function toggleFullscreen(){
+  const d=document, el=d.documentElement;
+  if(d.fullscreenElement||d.webkitFullscreenElement){ (d.exitFullscreen||d.webkitExitFullscreen).call(d); return; }
+  const rq=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(!rq) return;
+  const p=rq.call(el);
+  if(p && p.then) p.then(()=>{                     // phones: prefer landscape once fullscreen
+    if(screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(()=>{});
+  }).catch(()=>{});
+}
+for(const ev of ["fullscreenchange","webkitfullscreenchange"])
+  document.addEventListener(ev,()=>{ fitStage(); syncSettingsUi(); });
+if(!FS_OK) $("#set-full-row").classList.add("hidden");
+
+/* ============================================================
+   INPUT — keyboard
+   ============================================================ */
+const isConfirm = k => k===" "||k==="Enter"||k==="z"||k==="Z";
+const isCancel  = k => k==="Escape"||k==="x"||k==="X";
+document.addEventListener("keydown",e=>{
+  const k=e.key;
+  if(k==="m"||k==="M"){ ensureAudio(); setMuted(!SET.muted); return; }
+  if((k==="f"||k==="F") && !e.repeat){ toggleFullscreen(); return; }
+  if(DLG.active){                                   // the dialogue box owns the keyboard
+    if(isConfirm(k)){ if(!e.repeat) dialogAdvance(); }
+    else if(isCancel(k)){ if(!e.repeat) dialogCancel(); }
+    else if(KEYMAP[k]==="up") moveChoice(-1);
+    else if(KEYMAP[k]==="down") moveChoice(1);
+    else return;
+    e.preventDefault(); return;
+  }
+  switch(G.screen){
+    case "world":
+      if(k==="c"||k==="C"){ openParty(); e.preventDefault(); }
+      else if(k==="Escape"){ openSettings(); e.preventDefault(); }
+      else if(KEYMAP[k]){ pressed.add(KEYMAP[k]); e.preventDefault(); }
+      else if(isConfirm(k)){ if(!e.repeat){ ensureAudio(); interact(); } e.preventDefault(); }
+      break;
+    case "party":
+      if(isCancel(k)||k==="c"||k==="C"){ closeParty(); e.preventDefault(); }
+      break;
+    case "shop":     if(isCancel(k)){ closeShop(); e.preventDefault(); } break;
+    case "settings": if(isCancel(k)){ closeSettings(); e.preventDefault(); } break;
+    case "slots":
+    case "select":   if(isCancel(k)){ sfx("cancel"); goTitle(); e.preventDefault(); } break;
+    case "result":   if(isConfirm(k) && !e.repeat){ $("#btn-again").click(); e.preventDefault(); } break;
+    case "battle":
+      if(!G.busy && !G.over && ["1","2","3","4"].includes(k)){
+        if(menuEl.children.length && menuEl.children[0].querySelector(".mv")?.textContent.startsWith("1."))
+          doTurn(parseInt(k,10)-1);
+      }
+      break;
+  }
+});
+document.addEventListener("keyup",e=>{ if(KEYMAP[e.key]) pressed.delete(KEYMAP[e.key]); });
+window.addEventListener("blur",()=>pressed.clear());
+// a clicked button must not keep focus, or Space/Enter would "click" it again
+document.addEventListener("click",e=>{ const b=e.target.closest && e.target.closest("button"); if(b) b.blur(); });
+
+/* ============================================================
+   INPUT — touch (on-screen pad, shown on touch devices in the overworld)
+   ============================================================ */
+const touchEl=$("#touch"), dpad=$("#dpad");
+function syncTouch(){
+  document.body.classList.toggle("touch", TOUCH);
+  touchEl.classList.toggle("hidden", !(TOUCH && G.screen==="world"));
+}
+function actionA(){
+  ensureAudio();
+  if(DLG.active) dialogAdvance();
+  else if(G.screen==="world") interact();
+}
+function actionB(){
+  ensureAudio();
+  if(DLG.active) dialogCancel();
+  else if(G.screen==="world") openParty();
+}
+// one thumb area: direction = which quadrant of the pad the finger is in
+function dpadDir(e){
+  const r=dpad.getBoundingClientRect();
+  const x=e.clientX-(r.left+r.width/2), y=e.clientY-(r.top+r.height/2);
+  if(Math.hypot(x,y) < r.width*0.11) return null;   // dead zone in the middle
+  return Math.abs(x)>Math.abs(y) ? (x<0?"left":"right") : (y<0?"up":"down");
+}
+let dpadPid=null;
+function dpadSet(d){
+  for(const k of ["up","down","left","right"]) pressed.delete(k);
+  if(d && !DLG.active) pressed.add(d);
+  dpad.dataset.dir=d||"";
+}
+dpad.addEventListener("pointerdown",e=>{
+  e.preventDefault(); ensureAudio();
+  dpadPid=e.pointerId; try{ dpad.setPointerCapture(e.pointerId); }catch(_){}
+  dpadSet(dpadDir(e));
+});
+dpad.addEventListener("pointermove",e=>{ if(e.pointerId===dpadPid) dpadSet(dpadDir(e)); });
+const dpadUp=e=>{ if(e.pointerId===dpadPid){ dpadPid=null; dpadSet(null); } };
+dpad.addEventListener("pointerup",dpadUp);
+dpad.addEventListener("pointercancel",dpadUp);
+$("#abtn").addEventListener("pointerdown",e=>{ e.preventDefault(); actionA(); });
+$("#bbtn").addEventListener("pointerdown",e=>{ e.preventDefault(); actionB(); });
+touchEl.addEventListener("contextmenu",e=>e.preventDefault());
+// a mouse-first device that turns out to have a touchscreen: switch on first touch
+window.addEventListener("touchstart",()=>{ if(!TOUCH){ TOUCH=true; fitStage(); syncTouch(); } },{passive:true});
+
+/* ============================================================
+   BUTTONS + BOOT
+   ============================================================ */
+$("#btn-start").addEventListener("click",()=>{ ensureAudio(); sfx("select"); startNewGame(); });
+$("#btn-continue").addEventListener("click",()=>{ ensureAudio(); sfx("select"); continueGame(); });
+$("#btn-slots").addEventListener("click",()=>{ ensureAudio(); openSlots(); });
+$("#btn-settings").addEventListener("click",()=>{ ensureAudio(); openSettings(); });
+$("#btn-select-back").addEventListener("click",()=>{ sfx("cancel"); goTitle(); });
+$("#btn-slots-close").addEventListener("click",()=>{ sfx("cancel"); goTitle(); });
+$("#bagBtn").addEventListener("click",()=>{ ensureAudio(); openParty(); });
+$("#setBtn").addEventListener("click",()=>{ ensureAudio(); openSettings(); });
+$("#btn-party-close").addEventListener("click",()=>closeParty());
+$("#btn-shop-close").addEventListener("click",()=>closeShop());
+$("#set-close").addEventListener("click",()=>closeSettings());
+$("#set-full").addEventListener("click",()=>toggleFullscreen());
+$("#set-title").addEventListener("click",()=>{ sfx("select"); saveGame(); goTitle(); });
+
+document.querySelector(".tag").textContent="Malatya · "+VERSION;
+$("#title-hint").textContent = TOUCH ? "" : "F: tam ekran · M: ses";
+migrateOldSave();
+syncSettingsUi();
+goTitle();
+requestAnimationFrame(loop);

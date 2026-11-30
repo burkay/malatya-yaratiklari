@@ -1,9 +1,9 @@
 # Malatya Yaratıkları
 
-An original, Pokémon-style turn-based creature RPG themed around **Malatya,
-Turkey** (apricots, Aslantepe, Tohma canyon, Nemrut, Battal Gazi). Built from
-scratch — **single `index.html`**, HTML5 Canvas + vanilla JS, no dependencies,
-no build step. UI is in Turkish.
+An original turn-based creature RPG themed around **Malatya, Turkey**
+(apricots, Aslantepe, Tohma canyon, Nemrut, Battal Gazi). Built from scratch
+with HTML5 Canvas + vanilla JS: no dependencies, no build step. UI is in
+Turkish.
 
 > Original IP inspired by classic monster-RPGs — **not** a fan game and not
 > affiliated with Nintendo. No copyrighted assets are used; all creatures,
@@ -12,19 +12,29 @@ no build step. UI is in Turkish.
 ## Play
 
 - **Locally:** open `index.html` in any modern browser (double-click). No
-  server needed. Progress autosaves to `localStorage`.
+  server needed. Keep the `css/` and `js/` folders next to it.
 - **Hosted:** deployable as a free **Render Static Site** via the included
   `render.yaml` (Render → New + → Blueprint → pick this repo → Apply).
+- **Phone / tablet:** open the hosted page and hold the device sideways. An
+  on-screen pad appears on touch devices.
+
+Progress autosaves to one of **3 save slots** in the browser. Saves are tied
+to the address the game is opened from, so use *Kayıtlar → Dışa aktar / İçe
+aktar* to carry a save between the local file, the hosted page or another
+device.
 
 ## Controls
 
-| Action | Keys |
-| --- | --- |
-| Move | Arrow keys / **WASD** |
-| Interact (signs, merchant, healer) | **Space** / **Enter** / **Z** |
-| Party & collection (Yaratıklarım) | **C** (Esc/C to close) |
-| Mute / unmute | **M** (or the 🔊 button) |
-| Battle actions | on-screen command buttons |
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Move | Arrow keys / **WASD** | D-pad |
+| Talk, read signs, advance dialogue | **Space** / **Enter** / **Z** | **A** |
+| Party & collection (Yaratıklarım) | **C** | **B** or 🎒 |
+| Settings (volume, text and battle speed) | **Esc** | ⚙️ |
+| Close a menu / cancel | **Esc** / **X** | **B** or the button |
+| Fullscreen | **F** | Settings → Tam ekran |
+| Mute | **M** | Settings |
+| Battle | on-screen buttons, **1–4** for moves | on-screen buttons |
 
 ## Features
 
@@ -33,19 +43,24 @@ no build step. UI is in Turkish.
   conditions, speed-based run, capture math.
 - **Party of up to 6** with mid-battle switching and Gen-1 EXP split; free
   village healer; jars/economy & shop.
-- **Overworld of 9 climate/weather villages** (temperate, river-canyon,
+- **Overworld of 8 climate/weather villages** (temperate, river-canyon,
   volcanic, steppe, snowy, rainy, sunny, windy) with per-climate palettes,
-  vegetation, fauna and **animated weather** (snow/rain/leaves/sun).
+  vegetation, fauna, **animated weather** and a day/night cycle.
+- **16:9 stage that fills any window**, fullscreen, touch controls.
+- Dialogue box, settings (music/effects volume, text speed, battle speed),
+  3 save slots with JSON export/import.
 - Original **chiptune soundtrack** (per-area themes) + synthesized SFX and
   per-terrain footsteps, all generated in code.
-- Programmatic **vector + gradient creature art** (no image assets), with
-  idle sway and eye-blink.
+- Programmatic **vector + gradient creature art** (no image assets).
 
 ## Tech
 
-Single file: `index.html` (HTML5 Canvas 2D, Web Audio, `localStorage`).
-Zero dependencies, zero build. See **`CLAUDE.md`** for architecture,
-conventions, the Gen-1 parity audit, and the roadmap.
+`index.html` (markup) + `css/style.css` + plain scripts in `js/` (HTML5
+Canvas 2D, Web Audio, `localStorage`). Zero dependencies, zero build, no ES
+modules, so it still runs straight from the file system.
+
+See **`CLAUDE.md`** for architecture, conventions, the Gen-1 parity audit and
+the roadmap, and **`PLAN.md`** (Turkish) for the v2 improvement plan.
 
 ## License / IP
 

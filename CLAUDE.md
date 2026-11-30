@@ -6,7 +6,9 @@ A Pokémon-style game built from scratch, with **original creatures themed aroun
 Old Pokémon games are the design inspiration — this is original IP, not a fan game.
 
 ## Tech stack
-- **Single-file web game**: `index.html` — HTML5 Canvas + vanilla JS (no deps, no build).
+- **Static web game** (since v2.0): `index.html` + `css/style.css` + plain
+  `<script>` files in `js/` — HTML5 Canvas + vanilla JS. No deps, no build,
+  no ES modules (must keep running from `file://` by double-click).
 - Creature art is drawn programmatically with canvas paths (no image assets).
 
 ## Run
@@ -188,9 +190,31 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       creature breathing (subtle y-scale in the `drawCreature` transform —
       no per-species edits). Optional later: per-part motion (wings/tails),
       night-only encounter tables.
-- [ ] **v2 improvement plan — agreed 2026-11-30, not started** — see `PLAN.md`
-      (Turkish) for every decision and the version order v2.0 → v3.0. Key
-      rules that override older notes in this file:
+- [x] v2.0 — **temel** (v2 plan, step 1; on branch `v2`, awaiting the user's
+      review before merging to `main`): ① split into files (see Layout).
+      ② **16:9 stage** — fixed 800×450 `#stage` scaled to the window by
+      `fitStage()` (CSS transform; canvas backing store = DPR × scale); every
+      screen is a DOM overlay inside the stage; battle layout lives in `BT`
+      (the bottom 136 px is the command panel) and `drawBattle()`; fullscreen
+      via F / settings. ③ **touch** — `#touch` D-pad + A/B outside the stage,
+      shown when `TOUCH` and on the world screen (`actionA`/`actionB`).
+      ④ **audio buses** — `BUS` (`xf`→`music`, `sfx`, `amb` → `master` →
+      limiter), `applyVolume()`, crossfade in `setMusic`, suspended while the
+      tab is hidden. ⑤ **settings** — `SET` in its own localStorage key
+      (music/sfx/muted/text speed/battle speed/last slot); `sleep()` is
+      battle-speed aware. ⑥ **dialogue engine** — `say()`/`ask()` in
+      `story.js` + `G.flags`; signs, healer and merchant talk through it.
+      ⑦ **saves** — format v3, 3 slots (`malatya-yaratiklari-slot-N`),
+      `normalizeSave` cleans every load and import, the old single save is
+      migrated to slot 1 (backup kept under `…-save-yedek`), JSON export /
+      import, play time + time of day persisted. ⑧ **balance** — `LEVEL=5`,
+      area level bands rebuilt (see `AREAS`), start bag 5/1/0, and interim
+      slot unlocks `MOVE_LV=[1,10,4,7]` (`movesAt`) so low-level creatures
+      don't open with their 70-power move — replace with real per-species
+      movepools in v2.2.
+- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0 done, next is v2.1** —
+      see `PLAN.md` (Turkish) for every decision and the version order
+      v2.0 → v3.0. Key rules that override older notes in this file:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
         version only after the user approves it. Stop after each version.
       - Single-file rule is lifted for v2: no build, no deps, but plain
@@ -212,9 +236,27 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
 - All creatures, names, art, type chart stay original (Malatya-themed).
 
 ## Layout
-- `index.html` — entire game. Sections inside the `<script>`:
-  `TYPES/CHART` → `SPECIES` → stat math → damage → `STATE` → rendering →
-  animation → `BATTLE FLOW` → screens/setup.
+- `index.html` — markup only: the `#stage` (canvas + every screen as a DOM
+  overlay), the touch pad, and the `<script>` tags in load order.
+- `css/style.css` — all styles, in **stage pixels** (800×450).
+- `js/` — classic scripts sharing one global scope, loaded in this order:
+  - `data.js` — `VERSION`, `LEVEL`, start kit, `TYPES`/`CHART`, `SPECIES`.
+  - `core.js` — `SET` (settings), `G` (state), party helpers, `sleep`,
+    stage scaling/canvas (`W`,`H`,`ctx`,`DPR`,`TOUCH`,`fitStage`), draw
+    helpers, day/night, particles.
+  - `audio.js` — buses, SFX, `TRACKS` + scheduler, footsteps.
+  - `art.js` — `drawCreature` (one branch per species).
+  - `story.js` — dialogue box (`say`/`ask`), story flags.
+  - `battle.js` — Gen-1 math, arena (`BT`,`bg`,`drawBattle`), HUD sync,
+    menus, AI, turn flow, capture, EXP, `endBattle`.
+  - `world.js` — tiles, `CLIMATES`, area builders, `AREAS`, movement,
+    encounters, interactions, world rendering.
+  - `save.js` — slots, `normalizeSave`, migration, export/import.
+  - `ui.js` — `show()`, `render()` + main loop, all menu screens, keyboard
+    and touch input, boot (must stay last).
+- Top-level `const`/`let` are shared across files — never redeclare a name.
+  Code that runs at load time may only use things from earlier files;
+  function bodies can reference anything.
 
 ## Conventions
 - Code comments in English; all player-facing UI text in Turkish.
@@ -242,8 +284,17 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   `{status,chance}` (`status` ∈ slp/frz/par/brn/psn/`confuse`) or `{flinch:p}`;
   `kind:"status"` is a pure-status move (`{status}`, no power). Status logic
   lives in `inflictStatus`/`inflictConfuse`/`preMoveBlocked`/`endRound`.
-- Keep it dependency-free and single-file unless we deliberately decide otherwise.
-- Stats scale via `calcStats()` at fixed `LEVEL` (prototype).
+- Keep it dependency-free and build-free (plain scripts, see Layout).
+- Layout is in stage px: draw with `W`/`H`, never `window` sizes; put new UI
+  inside `#stage` so it scales. Battle positions come from `BT`.
+- Player-facing text that should block goes through `say()`/`ask()`;
+  `toast()` is only for short non-blocking notes (area names).
+- New persistent state: add it to `snapshot()` **and** `normalizeSave()` in
+  `save.js` (and `resetGame()` in `core.js`); global prefs go in `SET`.
+- All sound must connect to a `BUS` node, never `AC.destination`.
+- Starters begin at `LEVEL` (5); stats come from `calcStats()`.
+- After a battle/world change, check it in a real browser at desktop size
+  and at a phone landscape size (touch pad overlaps the lower corners).
 
 ## Gen-1 parity status (reviewed 2026-05-16)
 - Audited against `../mechanics/Pokemon-Yellow-Mechanics.md`. Faithful: stat
