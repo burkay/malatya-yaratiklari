@@ -4,7 +4,7 @@
    Pure content tables: types, moves, species, items.
    Plain <script> files, no build, no deps (see CLAUDE.md).
    ============================================================ */
-const VERSION="v2.4.1";                       // single source of truth — keep the ?v= in index.html in step
+const VERSION="v2.5";                       // single source of truth — keep the ?v= in index.html in step
 const LEVEL=5;                              // starter level
 const START_BAG={kup:0, bakir:0, altin:0, kuru:0, pestil:0, pekmez:0};  // the mentor hands out the first jars
 const START_MONEY=100;
@@ -206,8 +206,9 @@ const SPECIES = {
     learn:[[1,"toslama"],[4,"savrulus"],[6,"yaprakkeseri"],[9,"fotosentez"],[13,"dalkirbaci"],
            [17,"ruzgarburgusu"],[24,"tirmalama"],[30,"hasatfirtinasi"]] },
   // ---- legendary ----
-  battalruh:{ name:"Battalruh", types:["Ruh"], base:{hp:52,atk:56,def:50,spd:56}, color:"#b07bff", catch:30,
-    blurb:"Battal Gazi'nin savaşçı ruhu. Efsanevi.",
+  // met once, in the palace under the mound (act2.js); never in the wild
+  battalruh:{ name:"Battalruh", types:["Ruh"], base:{hp:84,atk:86,def:78,spd:84}, color:"#b07bff", catch:30, size:1.2,
+    blurb:"Höyüğün altında uyuyan savaşçı ruh. Beş mühür onun uykusunu bekler.",
     learn:[[1,"ruhkilici"],[8,"savasnarasi"],[14,"golgepencesi"],[20,"gazivurusu"],[26,"atasifasi"],[34,"ataofkesi"]] },
 };
 const PLAYER_PICKS = ["kayisah","tohmakan","aslatas"];

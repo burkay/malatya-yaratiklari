@@ -2,6 +2,7 @@
 /* ============================================================
    act1 — Perde 1 of "Kırık Mühür": Battalgazi → Tohma → Su Mührü.
    Cast, trainers, where everyone stands, and their scripts.
+   Perde 2–3 (the other four seals, the palace, the finale) are in act2.js.
 
    Story flags used here (G.flags):
      starter      a first creature has been chosen     starterId / rival = species ids
@@ -26,7 +27,7 @@ function objective(){
     if(here!=="kanyon") return "Doğu kapısından Tohma Köyü'ne git.";
     return flag("t_defineci1") ? "Konağa gir, Su Bekçisi Irmak'la konuş." : "Su Bekçisi'nin konağını bul.";
   }
-  return "Perde 1 tamam. Köyleri gez; hikâyenin devamı yakında.";
+  return objective2();                             // act2.js: the other four seals and the finale
 }
 
 /* ---------- trainers ---------- */
@@ -126,8 +127,8 @@ async function nineScene(){
 async function nineTalk(){
   const N="Zeliha Nine";
   if(!flag("rival1")) return nineScene();
-  if(flag("seal_su")) await say({who:N, text:"Su Mührü mü o? Aferin {ad}! Geriye dört parça kaldı. Öbür bekçilerden haber gelince sana söylerim."});
-  else await say({who:N, text:"Tohma doğuda, kapıdan çıkınca. Bekçi Irmak serttir ama haksızlık etmez."});
+  if(flag("seal_su")) return nineAct2();           // act2.js: what is left, and the way to the palace
+  await say({who:N, text:"Tohma doğuda, kapıdan çıkınca. Bekçi Irmak serttir ama haksızlık etmez."});
 }
 AREA_ENTER.usta_ev = ()=>{ if(!flag("rival1")) runScript(nineScene); };
 
@@ -150,8 +151,8 @@ async function irmakTalk(){
   await say([
     {who:I, text:"Akıntıya karşı yüzmeyi bilmişsin. Su Mührü artık sende. İki Bakır Küp'le iki Pestil de yol azığın olsun."},
     {who:I, text:"Öbür parçalar da kendi köylerinde: Taş Mührü Höyük'te, Ateş Mührü Köz'de. Defineciler de peşlerinde; oyalanma."},
-    "Su Mührü'nü aldın! 💧 Perde 1 burada bitiyor.",
-    "Höyük ve Köz yolları açıldı; öbür köyleri şimdiden gezebilirsin. Hikâyenin devamı bir sonraki sürümde.",
+    "Su Mührü'nü aldın! (1/5)",
+    "Höyük ve Köz yolları açıldı. Dolmuşlar da çalışmaya başladı: bir kere yürüyerek gittiğin köye sonra duraktan dönebilirsin.",
   ]);
 }
 
@@ -204,11 +205,7 @@ NPCS.bekci_t =[ { id:"irmak", x:5,y:2, dir:"down", look:"irmak", talk:irmakTalk 
 NPCS.sifa_t  =[ { id:"sifaci_t", x:4,y:1, dir:"down", look:"sifaci", talk:()=>useHealer("Şifacı Zehra") } ];
 NPCS.dukkan_t=[ { id:"bakkal_t", x:4,y:1, dir:"down", look:"bakkal", talk:shopTalk("Bakkal Cemal", ["kup","bakir","kuru","pestil","pekmez"]) } ];
 
-/* ---------- travelling healers ----------
-   The villages beyond Tohma get their own buildings with their story (v2.5).
-   Until then a healer waits by each village sign, so roaming there is safe. */
-for(const [area,x,y] of [["nemrut",12,3],["aslantepe",13,2],["kar",9,7],["yagmur",9,7],["gunes",11,7],["ruzgar",9,7]])
-  NPCS[area]=[ { id:"sifaci_"+area, x, y, dir:"down", look:"sifaci", talk:()=>useHealer("Gezgin Şifacı") } ];
+// The six villages beyond Tohma — their buildings, people and story — are in act2.js.
 
 // who gets which face in the dialogue box
 Object.assign(WHO_LOOK,{

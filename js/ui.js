@@ -29,8 +29,9 @@ function show(name){
   G.screen = name;
   // overworld screens use the current area's theme (Battalgazi → default "world")
   const home = (AREA && AREAS[AREA] && AREAS[AREA].parent) || AREA;   // a room plays its village's theme
-  const areaTrack = (home && TRACKS[home]) ? home : "world";
-  if(name==="battle") setMusic(G.trainer ? (G.trainer.music||"trainer") : "battle");   // wild / trainer / rival / guardian
+  const own = AREA && AREAS[AREA] && AREAS[AREA].music;             // a place with a theme of its own (the palace)
+  const areaTrack = (own && TRACKS[own]) ? own : (home && TRACKS[home]) ? home : "world";
+  if(name==="battle") setMusic(G.legend ? "legend" : G.trainer ? (G.trainer.music||"trainer") : "battle");   // wild / trainer / rival / guardian / legend
   else if(name==="result") setMusic(G.resultMus||areaTrack);       // victory / defeat
   else if(WORLDISH.has(name)) setMusic(areaTrack);
   else if(name==="title"||name==="name") setMusic("title");

@@ -361,6 +361,9 @@ TRACKS.title  = variant("world",  0, {bpm:126, soft:true, drums:{kick:[0,4],snar
 TRACKS.trainer= variant("battle", 2, {bpm:162, drive:true});
 TRACKS.rival  = variant("battle", 5, {bpm:170, drive:true});
 TRACKS.boss   = variant("battle",-3, {bpm:146, drive:true, heavy:true});
+TRACKS.final  = variant("battle", 3, {bpm:176, drive:true, heavy:true});     // the Defineci leader
+TRACKS.legend = variant("battle",-5, {bpm:134, drive:true, heavy:true});     // Battalruh
+TRACKS.saray  = variant("aslantepe",-5, {bpm:116, soft:true, drums:{kick:[0],snare:[],hat:"none"}});   // the palace under the mound
 
 /* ============================================================
    ANATOLIAN-TINT ARRANGEMENTS (SET.anadolu) — one per village.

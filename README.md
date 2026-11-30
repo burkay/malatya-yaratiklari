@@ -42,10 +42,15 @@ device.
 
 ## Features
 
-- **Story, Act 1 of "Kırık Mühür"**: pick a name and a look, get your first
-  companion from Zeliha Nine, face your rival, travel to Tohma and earn the
-  Su Mührü from its guardian. NPCs, trainers who challenge on sight, houses
-  you can enter, side quests.
+- **A complete story, "Kırık Mühür"**: pick a name and a look, get your
+  first companion from Zeliha Nine, face your rival, earn the five seals
+  from the village guardians (two routes, in either order), chase the
+  Defineciler into the palace under the Aslantepe mound and calm — or
+  catch — the legendary Battalruh. NPCs, trainers who challenge on sight,
+  houses you can enter, side quests.
+- **Weather and night matter**: rain strengthens Su moves, sun strengthens
+  Ateş, snow dampens it; some creatures only come out after dark. A village
+  dolmuş takes you back to places you have already walked to.
 - **28 creatures** in 14 lines: creatures learn moves as they level up (you
   choose what to forget) and **evolve**; some evolved forms have two types.
   A journal tracks what you have seen and owned.

@@ -73,7 +73,7 @@ const ST = {                                         // HUD tag + colour
 };
 const STATUS_VERB = {slp:"uykuya daldı",frz:"buz tuttu",par:"felç oldu",
                      brn:"yandı",psn:"zehirlendi",confuse:"kafası karıştı"};
-const foePre = ()=> G.trainer ? "Rakip " : "Vahşi ";
+const foePre = ()=> G.trainer ? "Rakip " : G.legend ? "" : "Vahşi ";
 const dName = c => (c===G.enemy ? foePre() : "") + c.sp.name;
 // Faithful immunity *mechanism* (original chart): Ateş can't be burned.
 function immuneTo(c, st){ return st==="brn" && c.types.includes("Ateş"); }
@@ -100,6 +100,20 @@ function typeMult(moveType, defTypes){
 // On a crit the formula uses 2×Level and IGNORES stat-stage modifiers.
 function critChance(c){ return Math.min(255, Math.floor(c.baseSpd/2)) / 256; }
 
+/* Weather in battle (v2.5 — added on top of the Gen-1 formula). The arena shows
+   the village's weather (bg → battleWeather) and it leans on two types:
+   rain: Su ×1.3, Ateş ×0.7 · sun: Ateş ×1.3, Su ×0.7 · snow: Ateş ×0.8.
+   A village's rooms share its weather, as they share its backdrop. */
+function weatherMul(type){
+  const wk=battleClim().weather;
+  if(wk==="rain") return type==="Su" ? 1.3 : type==="Ateş" ? 0.7 : 1;
+  if(wk==="sun")  return type==="Ateş" ? 1.3 : type==="Su" ? 0.7 : 1;
+  if(wk==="snow") return type==="Ateş" ? 0.8 : 1;
+  return 1;
+}
+const WEATHER_NOTE={ rain:"Yağmur yağıyor: Su güçlü, Ateş zayıf.", sun:"Güneş kavuruyor: Ateş güçlü, Su zayıf.",
+                     snow:"Kar yağıyor: Ateş zayıf." };
+
 function calcDamage(att, def, move){
   const crit = Math.random() < critChance(att);
   const L = crit ? att.level*2 : att.level;
@@ -116,6 +130,7 @@ function calcDamage(att, def, move){
   dmg = Math.floor(dmg * stab);
   // type effectiveness applied factor-by-factor (dual-type chaining)
   for(const t of def.types) dmg = Math.floor(dmg * (CHART[move.type]?.[t] ?? 1));
+  dmg = Math.floor(dmg * weatherMul(move.type));      // the village's weather (not Gen-1)
   // Gen-1 damage spread: ×(217..255)/255
   dmg = Math.floor(dmg * (217 + Math.floor(Math.random()*39)) / 255);
   return {dmg: Math.max(1,dmg), eff, crit};
@@ -298,7 +313,7 @@ function rootMenu(){
   const canSwap = benchAlive().length>0;
   btn(icon("swap")+" Değiştir", canSwap?"Yoldaş değiştir":"Yedek yok", "",
       ()=>switchMenu(false), !canSwap);
-  btn(icon("run")+" Kaç", G.trainer?"Eğitmen savaşından kaçılmaz":"Vahşi yaratıktan kaç","",()=>tryRun());
+  btn(icon("run")+" Kaç", G.trainer?"Eğitmen savaşından kaçılmaz":G.legend?"Bu savaştan kaçılmaz":"Vahşi yaratıktan kaç","",()=>tryRun());
 }
 // Bag in battle: jars (wild only) + healing items for the creature on the field.
 function itemMenu(){
@@ -407,6 +422,8 @@ function moveMenu(){
       : `${m.type} · ${({buff:"Güçlendir",debuff:"Zayıflat",heal:"İyileş",status:"Durum"})[m.kind]}`;
     if(m.status) meta += ` · %${Math.round(m.chance*100||100)} ${m.status==="confuse"?"KAFA":ST[m.status].tag}`;
     if(m.flinch) meta += ` · %${Math.round(m.flinch*100)} İRKİL`;
+    const wm = m.kind==="damage" ? weatherMul(m.type) : 1;       // the weather helps or hinders this move
+    if(wm!==1) meta += wm>1 ? " · Hava ▲" : " · Hava ▼";
     btn(`${i+1}. ${m.name}`, meta, "", ()=>doTurn(i));
   });
   backBtn();
@@ -683,6 +700,7 @@ async function knockout(loser){
 async function tryRun(){
   if(G.busy||G.over) return;
   if(G.trainer){ sfx("error"); log("Eğitmen savaşından kaçamazsın!", true); return; }
+  if(G.legend){ sfx("error"); log(`${G.enemy.sp.name} yolunu kesiyor; kaçamazsın!`, true); return; }
   sfx("select");
   G.busy=true; lockMenu();
   const e=G.enemy, p=G.player;
@@ -742,8 +760,10 @@ async function grantExp(foe){
 
 /* Start a battle. `foes` = combatants (one for a wild fight); `trainer` = a
    TRAINERS entry or null. Trainer fights: no running, no catching, ×1.5 EXP,
-   prize money; `trainer.soft` means a loss doesn't send you back to the healer. */
-function beginBattle(foes, trainer){
+   prize money; `trainer.soft` means a loss doesn't send you back to the healer.
+   `opts.legend`: the one legendary fight — wild rules (it can be caught), but
+   no running, its own music, and a loss costs nothing. */
+function beginBattle(foes, trainer, opts){
   // Build a combatant for every party member; the lead that can fight goes out.
   G.partyMon = G.party.map(id=>makeCombatant(id, G.roster[id]));
   if(G.partyMon.every(c=>c.hp<=0))                  // corrupt-save safety: revive
@@ -752,19 +772,24 @@ function beginBattle(foes, trainer){
   G.player = G.partyMon[G.pIndex];
   G.participated = new Set([G.pIndex]);              // for the Gen-1 EXP split
   G.trainer=trainer||null; G.foes=foes; G.fIndex=0; G.enemy=foes[0];
+  G.legend=!trainer && !!(opts && opts.legend);
   dexMark(G.enemy.id,1);                             // seen → the journal
   G.enemy.enterT=1; G.player.enterT=1; FX.length=0;
   G.sum={exp:{}, lv:{}, learned:[]};                 // shown on the result screen
   G.busy=false; G.over=false; G.runs=0;
   FLOATERS.length=0; HITSTOP=0; SHAKE.t=0; PARTS.length=0;  // no leftover juice/VFX
   show("battle");
-  log(trainer
+  const note=WEATHER_NOTE[battleClim().weather];
+  log((trainer
     ? `<b>${trainer.cls} ${trainer.name}</b> savaş istiyor! ${G.enemy.sp.name} (Sv ${G.enemy.level}) çıktı. Hadi, ${G.player.sp.name}!`
-    : `Uzun otlardan vahşi <b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) çıktı! Hadi, ${G.player.sp.name}!`);
+    : G.legend
+    ? `<b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) uyandı! Hadi, ${G.player.sp.name}!`
+    : `Uzun otlardan vahşi <b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) çıktı! Hadi, ${G.player.sp.name}!`)
+    + (note ? ` <span class="sys">${note}</span>` : ""));
   setTimeout(rootMenu, 300);
   setTimeout(()=>{ if(G.screen==="battle" && G.enemy) cry(G.enemy.id); }, 430);   // its voice as it appears
 }
-// → Promise<{won}>: resolves once the player is back in the world, so story
+// → Promise<{won,caught}>: resolves once the player is back in the world, so story
 // scripts can simply `await` a fight.
 function trainerBattle(tr){
   const team = typeof tr.party==="function" ? tr.party() : tr.party;   // [[speciesId, level], …]
@@ -779,7 +804,8 @@ function endBattle(playerWon, ran, caught, joined){
   G.over=true;
   const tr=G.trainer;
   const lost = !ran && !playerWon && !caught;       // whole party fainted
-  const whiteout = lost && !(tr && tr.soft);        // back to the healer
+  const lg=G.legend;
+  const whiteout = lost && !(tr && tr.soft) && !lg; // back to the healer
   let txt;
   if(ran){
     txt = "Savaştan çekildin.";
@@ -793,7 +819,7 @@ function endBattle(playerWon, ran, caught, joined){
   } else if(playerWon){
     const ex=Object.keys(G.sum.exp).map(nm=>
       `${nm} +${G.sum.exp[nm]} TP`+(G.sum.lv[nm]?` ⭐ Sv ${G.sum.lv[nm]}`:""));
-    txt = tr ? `${tr.cls} ${tr.name} yenildi!` : `Vahşi ${G.enemy.sp.name} yenildi!`;
+    txt = tr ? `${tr.cls} ${tr.name} yenildi!` : lg ? `${G.enemy.sp.name} yatıştı.` : `Vahşi ${G.enemy.sp.name} yenildi!`;
     if(ex.length) txt += ` ${ex.join(" · ")}`;
     if(G.sum.learned.length) txt += ` · 📖 ${G.sum.learned.join("; ")}`;
     const gold = tr ? (tr.money||0) : 10 + 8*G.enemy.level + Math.floor(Math.random()*9);
@@ -802,7 +828,8 @@ function endBattle(playerWon, ran, caught, joined){
   } else if(whiteout){
     txt = `Tüm takımın bayıldı! Gözünü şifacının yanında açtın; takımın iyileşmiş.`;
   } else {
-    txt = tr.loseText || `${tr.name} bu sefer daha iyiydi. Takımın dinlenip toparlandı.`;
+    txt = lg ? `${G.enemy.sp.name} çok güçlüydü. Zeliha Nine takımını toparladı; hazır olunca yeniden dene.`
+        : tr.loseText || `${tr.name} bu sefer daha iyiydi. Takımın dinlenip toparlandı.`;
   }
   G.resultMus = ran ? null : (playerWon||caught) ? "victory" : "defeat";
 
@@ -826,10 +853,10 @@ function endBattle(playerWon, ran, caught, joined){
   again.textContent = whiteout ? "Şifacıya dön →" : "Devam et →";
   again.onclick = ()=>{
     again.onclick=null;
-    const done=G.battleDone; G.battleDone=null; G.trainer=null;
+    const done=G.battleDone; G.battleDone=null; G.trainer=null; G.legend=false;
     if(whiteout) enterWorld(true); else resumeWorld();
     // anyone who reached their level evolves now; then the story script (if any) continues
-    runEvolutions().then(()=>{ if(done) done({won:!!playerWon}); });
+    runEvolutions().then(()=>{ if(done) done({won:!!playerWon, caught:!!caught}); });
   };
   setTimeout(()=>show("result"), 700);
 }

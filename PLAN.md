@@ -1,8 +1,48 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya ve v2.4 Ses tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
-> Sıradaki: v2.5 Perde 2–3. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses ve v2.5 Perde 2–3 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Sıradaki: v2.6 Yan sistemler (kayısı yetiştirme, balık tutma). Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v2.5'te yapılanlar
+
+Hikâye artık baştan sona oynanıyor: Su Mührü'nden sonra iki yol açılıyor ve hangisinden başlayacağını sen seçiyorsun.
+
+- **Güney yolu:** Höyük (Taş Bekçisi Kaya) → Günova (rakip Poyraz, yolu kesen Defineci Kazma) → Rüzgârtepe (Meyve Bekçisi Yaprak).
+- **Doğu yolu:** Köz (Ateş Bekçisi Alaz) → Beydağı (yolu kesen Defineci Balyoz) → Sürgü (Ruh Bekçisi Eren).
+- **Altı köyün yapıları:** Hepsinde şifahane ve bakkal; bekçisi olan dört köyde konak. Gezgin şifacılar kalktı.
+  Bayılınca artık o köyün şifahanesinin önünde uyanıyorsun.
+- **Final:** Beş mühür toplanınca Höyük'teki taş kapı açılıyor (kapının üstündeki beş oyuk, elindeki mühürlerle renkleniyor).
+  Sarayda Defineciler, Poyraz'la isteğe bağlı son prova, Defineci başı **Reis**, ardından sunak ve **Battalruh**.
+  - Battalruh'tan kaçılmıyor. Yenersen yatışıyor, küp atıp yakalarsan seninle geliyor; ikisi de hikâyeyi bitiriyor.
+  - Kaybedersen bir şey yitirmiyorsun: Zeliha Nine takımı toparlıyor, yeniden deniyorsun.
+  - Yalnızca yatıştırdıysan, bitişten sonra sunağa dönüp onu yakalamayı yeniden deneyebilirsin.
+- **Bitiş:** Battalgazi'de şenlik; kayısı ağaçları çiçek açıyor, yapraklar uçuşuyor, kervansaraya bayraklar asılıyor.
+- **Battalruh** artık gerçekten efsanevi (güçlendirildi) ve otlardan çıkmıyor; yalnızca sarayda karşına çıkıyor.
+- **Hava etkisi:** Yağmurda (Sürgü) Su hamleleri %30 güçlü, Ateş %30 zayıf. Güneşte (Günova) tersi. Karda (Beydağı) Ateş %20 zayıf.
+  Savaşın başında söyleniyor; hamle düğmesinde "Hava ▲ / ▼" yazıyor. Köy tabelaları da anlatıyor.
+- **Gece yaratıkları:** Korbaykuş (Köz, Höyük, Günova), Korpuhu (Sürgü, Rüzgârtepe) ve Beydağı'ndaki Bozkurt yalnızca gece çıkıyor.
+- **Dolmuş:** Her köyde bir durak ve bir dolmuşçu var. Su Mührü'nden sonra, bir kere yürüyerek gittiğin köye ücretsiz götürüyor.
+- **Müzik:** Reis, Battalruh ve saray için üç yeni tema (mevcut temaların çeşitlemeleri). Bunları da kulakla dinleyemedim.
+
+**Nasıl sınadım, neyi sınamadım:** Bütün zinciri (dört bekçi, iki Defineci, rakip, saray, Reis, Battalruh'un üç sonucu, bitiş)
+tarayıcıda çok güçlü bir takımla oynattım; kilitler, dolmuş, gece karşılaşmaları ve eski kayıtların açılması doğrulandı.
+**Gerçek zorluk eğrisini sınamadım:** Normal bir takımla (Sv 11–27) bekçiler, Reis ve Battalruh kolay mı zor mu, senin oynayışın gösterecek.
+Battalruh'u ilk denemede fazla sert bulup bir kademe düşürdüm (Sv 30 → 28, temel değerleri biraz indi).
+
+**Yeni taslak isimler (istediğini değiştirebiliriz):**
+
+| Rol | İsim |
+|---|---|
+| Bekçiler | Kaya (Taş, Höyük), Alaz (Ateş, Köz), Yaprak (Meyve, Rüzgârtepe), Eren (Ruh, Sürgü) |
+| Defineciler | Kazma (Günova), Balyoz (Beydağı), Kürek ve Çapa (saray); başları Reis |
+| Yol eğitmenleri | Çoban Hüseyin, Kömürcü Davut, Bahçeci Cemile, Kayakçı Zeynep, Uçurtmacı Ali, Yağmurcu İhsan |
+| Köylüler | Közlü Fatma, Halil Dede, Sabri Dede, Emine, Bekir Dede, Hatun |
+| Şifacılar | Gülizar, Medine, Hacer, Dudu, Fadime, Şerife |
+| Bakkallar | Sadık, Yusuf, Kemal, Nazım, Osman, Hilmi |
+
+**Sonraya bırakılanlar:** Battalruh'un çizimi hâlâ ilk hâlinde (efsaneviye yakışır bir çizim v3.0 cilasında). Saray tek oda.
+Bitişten sonrası için yeni içerik yok (v3.0). Görev günlüğü hâlâ tek satır.
 
 ## v2.4'te yapılanlar
 

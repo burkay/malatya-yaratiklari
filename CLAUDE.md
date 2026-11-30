@@ -317,7 +317,39 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       long-standing click: gain nodes now start at 0 (`quietGain`).
       Levels were balanced with offline renders (music ≈ 0.02 RMS, ambience
       ≈ 0.005); nothing was judged by ear.
-- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.4 done, next is v2.5** —
+- [x] v2.5 — **Perde 2–3** (v2 plan, step 6; branch `v2`): the story can be
+      finished. ① everything new is in `act2.js`. `FACILITIES[area]` lays
+      buildings (`bld`), props (`tiles`), extra exits, story `locks` and sign
+      text over the hand-built maps; `loadArea` calls `applyFacilities` once
+      per area and each building's room is registered in `AREAS` from the
+      same table. The six later villages now have a healer and a shop; Köz,
+      Höyük, Rüzgârtepe and Sürgü have a guardian's hall. ② four guardians
+      (`GUARD` + `guardianTalk`) → flags `seal_tas/ates/meyve/ruh`; the fifth
+      seal sets `seals5`. Two branches (south: Höyük → Günova → Rüzgârtepe;
+      east: Köz → Beydağı → Sürgü) in either order; a Defineci blocks the
+      middle of each (exit lock on `t_kazma` / `t_balyoz`); the rival turns
+      up in Günova and in the palace. ③ **palace**: the `T_SEAL` door in the
+      Höyük mound (landmark `hoyuk`, exit locked on `seals5`) → room `saray`
+      (climate `saray`: stone, torches, its own battle backdrop and theme) →
+      the Defineci leader Reis → the altar (`T_ALTAR`, `TILE_TALK`) →
+      **Battalruh** (`legendBattle`: `beginBattle(…, null, {legend:true})` =
+      wild rules, but no running, its own music, and a loss costs nothing) →
+      ending (flag `ending`): festival in Battalgazi, blossom on the apricot
+      trees, petals, bunting. Battalruh can be caught; if it was only calmed,
+      the altar offers a rematch until it is owned. It has legendary stats
+      (Sv 28 in the fight) and is in no wild table. ④ **weather in battle**
+      (`weatherMul`, on top of the Gen-1 formula): rain Su ×1.3 / Ateş ×0.7,
+      sun Ateş ×1.3 / Su ×0.7, snow Ateş ×0.8; said in the opening log line
+      and on the move buttons ("Hava ▲/▼"). ⑤ **night**: `enc` entries with
+      `night:true` only turn up when `NIGHT>0.5` (Korbaykuş, Korpuhu, Bozkurt
+      in Beydağı). ⑥ **dolmuş**: a `T_DOLMUS` prop + a driver NPC in every
+      village (`DRIVER`/`STOPS`, `dolmusTalk`): free travel to any village
+      already walked to, from `seal_su` on. ⑦ music: `final`, `legend`,
+      `saray` (variants); `AREAS[id].music` gives a place its own theme.
+      `endBattle` resolves `{won, caught}`. Checked by playing the whole
+      chain in the browser with an over-levelled team; the real difficulty
+      curve (teams at Sv 11–27) has not been play-tested.
+- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.5 done, next is v2.6** —
       see `PLAN.md` (Turkish) for every decision and the version order
       v2.0 → v3.0. Key rules that override older notes in this file:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
@@ -370,7 +402,10 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   - `npcs.js` — `LOOKS`, NPC/trainer engine (see v2.1), registries
     `NPCS` / `AREA_ENTER` / `TRAINERS`.
   - `act1.js` — Act 1 cast, trainer teams, scripts, `objective()`,
-    `startStory()`. Later acts get their own file loaded after it.
+    `startStory()`.
+  - `act2.js` — Acts 2–3: `FACILITIES` (buildings, dolmuş stops, locks of
+    the six later villages), their people and trainers, the guardians, the
+    palace, the Battalruh fight and the ending. Loaded after `act1.js`.
   - `save.js` — slots, `normalizeSave`, migration, export/import.
   - `ui.js` — `show()`, `render()` + main loop, all menu screens, keyboard
     and touch input, boot (must stay last).
@@ -436,6 +471,18 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   Don't draw anything tall in the ground pass or it will never overlap
   actors correctly. UI glyphs: add to `ICONS` and use `icon(name)` — no emoji
   in new UI.
+- **Adding to a village the easy way** (`act2.js`): a building is one `bld`
+  row in `FACILITIES[area]` — `[x0,y0,x1,y1, doorX,doorY, roomId]`; the room
+  id's prefix (`sifa_` / `dukkan_` / `bekci_`) picks the interior and the
+  facade — plus its `NPCS[roomId]`. Check the tiles against the area's
+  builder in `world.js` first, keep the tile below the door walkable, and
+  leave a free tile on both sides of a `T_DOLMUS` (it is drawn 54 px wide).
+- A road block is an exit `lock` on the trainer's `t_<id>` flag with the
+  trainer standing nearby: an NPC alone can be walked around.
+- A tile you can talk to: put a script in `TILE_TALK[tile]` (it runs through
+  `runScript` when the player faces the tile and presses A).
+- Weather that should matter in a fight goes in `weatherMul` / `WEATHER_NOTE`
+  (battle.js). Keep it to small type nudges so the Gen-1 core stays intact.
 - **Adding a building**: `rect(…,T_BLD)` + one `T_DOOR` on its bottom row,
   an exit on the door to an `AREAS` entry built with `buildRoom(w,h,out)`
   (`interior:true, parent, climate:"ic"`). NPCs behind a `T_COUNTER` can be
@@ -459,6 +506,14 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
 - Starters begin at `LEVEL` (5); stats come from `calcStats()`.
 - After a battle/world change, check it in a real browser at desktop size
   and at a phone landscape size (touch pad overlaps the lower corners).
+- Testing in the Claude browser pane: while the pane is hidden
+  `requestAnimationFrame` never fires, so the game loop stands still — in the
+  test tab replace it with a `setTimeout` shim and call
+  `requestAnimationFrame(loop)` once. Pane screenshots are cropped when the
+  device pixel ratio is above 1: scale `#stage` down by hand
+  (`transform: scale(0.667)`, origin `0 0`, stub `fitStage`) to see all of it.
+  A story chain can be driven from the console: `talkTo(npc)`,
+  `dialogAdvance()`, `doTurn(i)`, `goArea(EXITS["x,y"])`.
 
 ## Gen-1 parity status (reviewed 2026-05-16)
 - Audited against `../mechanics/Pokemon-Yellow-Mechanics.md`. Faithful: stat

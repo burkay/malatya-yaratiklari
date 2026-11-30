@@ -9,15 +9,20 @@ const T_GRASS=0,T_TALL=1,T_PATH=2,T_WATER=3,T_TREE=4,T_ROCK=5,T_BLD=6,T_SIGN=7,T
       T_DOOR=14,                             // building door (outdoors): walkable, leads inside
       T_FLOOR=15,T_WALL=16,T_MAT=17,T_TABLE=18,T_SHELF=19,T_RUG=20,T_BED=21,T_COUNTER=22,  // interiors
       T_LAND=23,                             // ground under a landmark (scenery.js draws it)
-      T_SERGI=24,T_CESME=25,T_CIT=26;        // village props: apricot trays, fountain, fence
+      T_SERGI=24,T_CESME=25,T_CIT=26,        // village props: apricot trays, fountain, fence
+      T_DOLMUS=27,                           // the dolmuş at a village stop (a prop; its driver is an NPC)
+      T_SEAL=28,                             // the sealed door in the Höyük mound: a walkable exit
+      T_ALTAR=29;                            // the altar in the palace (indoors)
 const BLOCKED=new Set([T_WATER,T_TREE,T_ROCK,T_BLD,T_SIGN,T_NPC,T_HEAL,
-                       T_WALL,T_TABLE,T_SHELF,T_BED,T_COUNTER,T_LAND,T_SERGI,T_CESME,T_CIT]);   // gates, doors and mats are walkable exits
+                       T_WALL,T_TABLE,T_SHELF,T_BED,T_COUNTER,T_LAND,T_SERGI,T_CESME,T_CIT,T_DOLMUS,T_ALTAR]);   // gates, doors and mats are walkable exits
 let MAP=null, AREA=null, EXITS={};
 const SIGN_TEXT={};
 const DIRV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const AREA_CACHE={};
+const TILE_TALK={};                          // tile → async script, run when the player faces that tile and presses A
 
-/* ---- climate palettes (visual + content only; no battle effect) ----
+/* ---- climate palettes (visual + content; `weather` also leans on battle
+   damage — see weatherMul in battle.js) ----
    Each köy maps to a climate. drawTile reads the active CLIM at draw time;
    loadArea sets it. flora = vegetation style for T_TALL / T_FLOW. */
 const CLIMATES={
@@ -66,6 +71,11 @@ const CLIMATES={
   ic:      { name:"İç mekân", indoor:true,
     floorA:"#b99262", floorB:"#b0895a", wall:"#8a6f58", wallTop:"#5c4a3c",
     grassA:"#b99262", grassB:"#b0895a", tall:"#8a6f58", accent:"#f3a23a" },
+  // the palace under the mound: stone instead of wood, and (having `sky`) its own battle backdrop
+  saray:   { name:"Saray", indoor:true,
+    floorA:"#8f8672", floorB:"#867d69", wall:"#6a6252", wallTop:"#3f3a30", torch:true,
+    grassA:"#8f8672", grassB:"#867d69", tall:"#6a6252", accent:"#b07bff",
+    sky:["#0d0a16","#1b1430","#3a2c52"], mtn:"#1c1628", gnd:"#5a5266" },
 };
 let CLIM=CLIMATES.iliman;
 
@@ -264,6 +274,8 @@ function buildRuzgar(){
     exits:{ "1,8":{to:"gunes",tx:21,ty:8,dir:"left"} },
     signs:{ "8,7":"Rüzgârtepe Köyü — rüzgârlı iklim. Yapraklar ara ara savrulur; Yelyaprak otlarda. Batı → Günova." } };
 }
+// `night:true` entries only turn up after dark (rollEncounter). Battalruh is
+// not in any table: it is met once, in the palace (act2.js).
 // Level bands (v2.0, starter = Sv 5): Battalgazi 2-5, Tohma 5-10, then the two
 // branches run in parallel: south Hoyuk/Gunova/Ruzgartepe and east
 // Koz/Beydagi/Surgu at 10-14 / 13-18 / 17-22.
@@ -273,17 +285,17 @@ const AREAS={
   kanyon:   { name:"Tohma Köyü", climate:"kanyon", build:buildKanyon,
     enc:[ {id:"tohmakan",w:5,lo:6,hi:9}, {id:"sazkeler",w:4,lo:6,hi:9}, {id:"komes",w:2,lo:5,hi:8}, {id:"aslatas",w:2,lo:7,hi:10} ] },
   nemrut:   { name:"Köz Köyü", climate:"volkanik", build:buildNemrut,
-    enc:[ {id:"nemralev",w:5,lo:10,hi:13}, {id:"korbaykus",w:4,lo:10,hi:13}, {id:"aslatas",w:2,lo:10,hi:13}, {id:"battalruh",w:1,lo:12,hi:14} ] },
+    enc:[ {id:"nemralev",w:5,lo:10,hi:13}, {id:"korbaykus",w:6,lo:10,hi:13,night:true}, {id:"aslatas",w:2,lo:10,hi:13}, {id:"bozkurt",w:1,lo:10,hi:12} ] },
   aslantepe:{ name:"Höyük Köyü", climate:"bozkir", build:buildAslantepe,
-    enc:[ {id:"bozkurt",w:5,lo:10,hi:13}, {id:"aslatas",w:3,lo:10,hi:13}, {id:"battalruh",w:2,lo:12,hi:14}, {id:"nemralev",w:1,lo:10,hi:13} ] },
+    enc:[ {id:"bozkurt",w:5,lo:10,hi:13}, {id:"aslatas",w:3,lo:10,hi:13}, {id:"komes",w:2,lo:10,hi:12}, {id:"nemralev",w:1,lo:10,hi:13}, {id:"korbaykus",w:3,lo:11,hi:13,night:true} ] },
   kar:      { name:"Beydağı Köyü", climate:"karli", build:buildKar,
-    enc:[ {id:"kartilki",w:5,lo:14,hi:17}, {id:"tohmakan",w:3,lo:14,hi:17}, {id:"battalruh",w:2,lo:16,hi:18}, {id:"aslatas",w:2,lo:13,hi:16} ] },
+    enc:[ {id:"kartilki",w:5,lo:14,hi:17}, {id:"tohmakan",w:3,lo:14,hi:17}, {id:"aslatas",w:2,lo:13,hi:16}, {id:"bozkurt",w:3,lo:15,hi:18,night:true} ] },
   yagmur:   { name:"Sürgü Köyü", climate:"yagmurli", build:buildYagmur,
-    enc:[ {id:"yagkurba",w:5,lo:18,hi:21}, {id:"caglakan",w:3,lo:18,hi:21}, {id:"sazejder",w:3,lo:18,hi:20}, {id:"battalruh",w:1,lo:20,hi:22} ] },
+    enc:[ {id:"yagkurba",w:5,lo:18,hi:21}, {id:"caglakan",w:3,lo:18,hi:21}, {id:"sazejder",w:3,lo:18,hi:20}, {id:"korpuhu",w:2,lo:20,hi:22,night:true} ] },
   gunes:    { name:"Günova Köyü", climate:"sicak", build:buildGunes,
-    enc:[ {id:"gunbas",w:5,lo:14,hi:17}, {id:"nemralev",w:3,lo:14,hi:17}, {id:"korbaykus",w:2,lo:14,hi:17}, {id:"orcikan",w:2,lo:13,hi:16} ] },
+    enc:[ {id:"gunbas",w:5,lo:14,hi:17}, {id:"nemralev",w:3,lo:14,hi:17}, {id:"orcikan",w:2,lo:13,hi:16}, {id:"korbaykus",w:4,lo:14,hi:17,night:true} ] },
   ruzgar:   { name:"Rüzgârtepe Köyü", climate:"ruzgarli", build:buildRuzgar,
-    enc:[ {id:"yelyaprak",w:5,lo:18,hi:21}, {id:"pekmezkanat",w:3,lo:17,hi:20}, {id:"altinsah",w:2,lo:18,hi:21}, {id:"battalruh",w:1,lo:20,hi:22} ] },
+    enc:[ {id:"yelyaprak",w:5,lo:18,hi:21}, {id:"pekmezkanat",w:3,lo:17,hi:20}, {id:"altinsah",w:2,lo:18,hi:21}, {id:"korpuhu",w:2,lo:20,hi:22,night:true} ] },
   // ---- interiors (v2.1): only the buildings that matter can be entered ----
   usta_ev:  { name:"Zeliha Nine'nin Evi", interior:true, parent:"bahce", climate:"ic", enc:[],
     build:buildRoom(9,7,{to:"bahce",tx:6,ty:6,dir:"down"}, (set,rect)=>{
@@ -307,7 +319,7 @@ const AREAS={
 function loadArea(id){
   if(!AREAS[id]) id="bahce";
   let a=AREA_CACHE[id];
-  if(!a){ a=AREAS[id].build(); AREA_CACHE[id]=a; }
+  if(!a){ a=AREAS[id].build(); applyFacilities(id,a); AREA_CACHE[id]=a; }   // act2.js: village buildings, dolmuş stops
   AREA=id; MAP=a.grid; EXITS=a.exits||{};
   MAPH=MAP.length; MAPW=MAP[0].length;
   if(!AREAS[id].interior) G.flags["v_"+id]=1;        // visited → shows on the map
@@ -423,6 +435,8 @@ function interact(){
   if(MAP[ny][nx]===T_COUNTER && inb(nx+dx,ny+dy)){ nx+=dx; ny+=dy; }   // talk across a counter
   const n=npcAt(nx,ny);
   if(n){ talkTo(n); return; }
+  const tt=TILE_TALK[MAP[ny][nx]];
+  if(tt){ sfx("select"); runScript(tt); return; }
   if(MAP[ny][nx]===T_SIGN){ sfx("select"); say({who:"Tabela", text:SIGN_TEXT[nx+","+ny] || "…"}); }
 }
 // Healer: full HP + status cure for the whole party, free. The village of the
@@ -517,14 +531,24 @@ function drawTile(t,sx,sy,gx,gy){
     ctx.beginPath(); ctx.arc(sx+12,sy+27,2,0,7); ctx.arc(sx+29,sy+12,1.7,0,7); ctx.fill();
   }
 }
-// Interior tiles (wooden floor, walls, furniture) — drawn from CLIMATES.ic.
+// Interior tiles (floor, walls, furniture) — drawn from the room's indoor
+// climate (CLIMATES.ic: wood; CLIMATES.saray: stone).
 function drawIndoor(t,sx,sy,gx,gy){
-  const C=CLIMATES.ic;
+  const C=CLIM.indoor ? CLIM : CLIMATES.ic;
   if(t===T_WALL){
     ctx.fillStyle=C.wallTop; ctx.fillRect(sx,sy,TILE,TILE);
-    if(gy===0){                                    // the wall you face: show its front
+    if(gy===0 || (gy<MAPH-1 && tileAt(gx,gy+1)!==T_WALL)){   // the wall you face, or a pillar: show its front
       ctx.fillStyle=C.wall; ctx.fillRect(sx,sy+10,TILE,TILE-10);
       ctx.fillStyle="rgba(0,0,0,.2)"; ctx.fillRect(sx,sy+TILE-5,TILE,5);
+      if(C.torch && gy===0 && gx%3===0 && gx>0 && gx<MAPW-1){   // a torch on the far wall
+        const fl=Math.sin(CLOCK*11+gx*2)*1.3, cx=sx+TILE/2;
+        const g=ctx.createRadialGradient(cx,sy+18,2,cx,sy+18,34);
+        g.addColorStop(0,"rgba(255,190,110,.5)"); g.addColorStop(1,"rgba(255,160,80,0)");
+        ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,sy+18,34,0,7); ctx.fill();
+        ctx.fillStyle="#3a2c20"; ctx.fillRect(cx-1.5,sy+20,3,11);
+        ctx.fillStyle="#ff9a3a"; ctx.beginPath(); ctx.ellipse(cx,sy+16-fl*0.4,3.6,6+fl,0,0,7); ctx.fill();
+        ctx.fillStyle="#ffe08a"; ctx.beginPath(); ctx.ellipse(cx,sy+18,1.8,3.2,0,0,7); ctx.fill();
+      }
     }
     return;
   }
@@ -559,6 +583,17 @@ function drawIndoor(t,sx,sy,gx,gy){
     ctx.fillStyle="#5e3f26"; ctx.fillRect(sx,sy+8,TILE,TILE-10);
     ctx.fillStyle="#8a6038"; ctx.fillRect(sx,sy+4,TILE,12);
     ctx.fillStyle="rgba(255,255,255,.12)"; ctx.fillRect(sx,sy+4,TILE,3);
+  } else if(t===T_ALTAR){                          // the altar: five sockets, lit once the seals are back
+    const lit=flag("ending");
+    if(lit){ const g=ctx.createRadialGradient(sx+TILE/2,sy+12,2,sx+TILE/2,sy+12,46);
+      g.addColorStop(0,`rgba(214,190,255,${0.55+Math.sin(CLOCK*2)*0.12})`); g.addColorStop(1,"rgba(176,123,255,0)");
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx+TILE/2,sy+12,46,0,7); ctx.fill(); }
+    ctx.fillStyle="rgba(0,0,0,.25)"; roundRect(sx+1,sy+12,TILE-2,TILE-12,4); ctx.fill();
+    ctx.fillStyle="#a89c86"; roundRect(sx+1,sy+8,TILE-2,TILE-12,4); ctx.fill();    // the block
+    ctx.fillStyle="#cfc5ae"; roundRect(sx+1,sy+4,TILE-2,13,4); ctx.fill();         // its top
+    ctx.fillStyle="rgba(0,0,0,.14)"; ctx.fillRect(sx+6,sy+22,TILE-12,2); ctx.fillRect(sx+10,sy+28,TILE-20,2);
+    SEAL_TYPES.forEach((ty,i)=>{ ctx.fillStyle=lit ? TYPE_COLOR[ty] : "#6e6452";
+      ctx.beginPath(); ctx.arc(sx+8+i*6,sy+10.5,2.3,0,7); ctx.fill(); });
   }
 }
 /* A person: the player or an NPC. `L` = a look from LOOKS (npcs.js):
@@ -716,7 +751,8 @@ function chooseStarter(id){
 }
 // weighted pick from the current area's encounter table, with a level band
 function rollEncounter(){
-  const tbl=(AREAS[AREA]||AREAS.bahce).enc;
+  const night=NIGHT>0.5;                          // some creatures only come out after dark
+  const tbl=(AREAS[AREA]||AREAS.bahce).enc.filter(e=>!e.night || night);
   const tot=tbl.reduce((s,e)=>s+e.w,0);
   let r=Math.random()*tot, pick=tbl[0];
   for(const e of tbl){ if((r-=e.w)<=0){ pick=e; break; } }
@@ -732,5 +768,6 @@ function startWildBattle(){
 // Palette for the battle backdrop: indoors, borrow the parent village's climate.
 function battleClim(){
   const a=AREAS[AREA];
+  if(CLIM.indoor && CLIM.sky) return CLIM;        // a room with an arena of its own (the palace)
   return (a && a.parent && CLIMATES[AREAS[a.parent].climate]) || CLIM;
 }
