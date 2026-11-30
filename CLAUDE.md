@@ -330,6 +330,10 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   `kind:"status"` is a pure-status move (`{status}`, no power). Status logic
   lives in `inflictStatus`/`inflictConfuse`/`preMoveBlocked`/`endRound`.
 - Keep it dependency-free and build-free (plain scripts, see Layout).
+- **Releasing a version**: bump `VERSION` in `js/data.js` **and** every
+  `?v=` in `index.html` (stylesheet + all scripts) to the same number.
+  GitHub Pages caches files for 10 minutes; without the new `?v=` a browser
+  can pair the new `index.html` with stale scripts and break at load.
 - Layout is in stage px: draw with `W`/`H`, never `window` sizes; put new UI
   inside `#stage` so it scales. Battle positions come from `BT`.
 - Player-facing text that should block goes through `say()`/`ask()`;
