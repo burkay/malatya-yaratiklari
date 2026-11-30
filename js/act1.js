@@ -31,7 +31,7 @@ function objective(){
 
 /* ---------- trainers ---------- */
 Object.assign(TRAINERS,{
-  rival1:{ name:"Poyraz", cls:"Rakip", soft:true, money:50,
+  rival1:{ name:"Poyraz", cls:"Rakip", soft:true, money:50, music:"rival",
     party:()=>[[G.flags.rival||"aslatas", 3]],      // a gentle first fight: Sv 3 knows only Toslama
     loseText:"Poyraz bu sefer daha iyiydi. Zeliha Nine takımını bir güzel toparladı." },
   cirak:{ name:"Kerem", cls:"Çırak", money:40, party:[["komes",3],["dutkus",4]],
@@ -51,7 +51,7 @@ Object.assign(TRAINERS,{
            "Reis “mühre kimse yaklaşmasın” dedi. Yaklaşanı yaratığımla kovalarım!"],
     win:"Tüh! Reis beni çiğ çiğ yer… Ben kaçar!",
     after:"…" },
-  irmak:{ name:"Irmak", cls:"Su Bekçisi", money:300, party:[["sazkeler",9],["tohmakan",10]] },
+  irmak:{ name:"Irmak", cls:"Su Bekçisi", money:300, music:"boss", party:[["sazkeler",9],["tohmakan",10]] },
 });
 
 /* ---------- small script builders ---------- */

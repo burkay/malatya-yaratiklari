@@ -90,7 +90,7 @@ async function evolveScene(from){
   G.evo.phase=1; G.evo.t0=CLOCK; sfx("level");
   await rawSleep(2400);
   applyEvolution(from);
-  G.evo.phase=2; G.evo.t0=CLOCK; sfx("caught");
+  G.evo.phase=2; G.evo.t0=CLOCK; jingle("evo");
   burstAt(W/2, 200, SPECIES[to].color, 26); riseAt(W/2, 200, "#fff3c4", 18);
   await rawSleep(500);
   await say(`Tebrikler! ${a} evrilip ${b} oldu!`);

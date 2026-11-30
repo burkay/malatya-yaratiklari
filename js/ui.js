@@ -30,10 +30,10 @@ function show(name){
   // overworld screens use the current area's theme (Battalgazi → default "world")
   const home = (AREA && AREAS[AREA] && AREAS[AREA].parent) || AREA;   // a room plays its village's theme
   const areaTrack = (home && TRACKS[home]) ? home : "world";
-  if(name==="battle") setMusic("battle");
+  if(name==="battle") setMusic(G.trainer ? (G.trainer.music||"trainer") : "battle");   // wild / trainer / rival / guardian
   else if(name==="result") setMusic(G.resultMus||areaTrack);       // victory / defeat
   else if(WORLDISH.has(name)) setMusic(areaTrack);
-  else if(name==="title"||name==="name") setMusic("world");
+  else if(name==="title"||name==="name") setMusic("title");
   else if(name==="evo") setMusic("victory");
   // settings / slots keep whatever is already playing
   syncTouch();
@@ -103,7 +103,7 @@ function loop(now){
   let dt=(now-lastT)/1000; lastT=now;
   if(dt>0.1) dt=0.1;                                 // hitch / tab was hidden: never fast-forward
   if(HITSTOP>0){ HITSTOP=Math.max(0,HITSTOP-dt); render(); requestAnimationFrame(loop); return; }
-  CLOCK+=dt; NIGHT=nightF(); stepParts(dt); stepDialog(dt);
+  CLOCK+=dt; NIGHT=nightF(); stepParts(dt); stepDialog(dt); updateAmbience(dt);
   if(INGAME.has(G.screen)) G.play+=dt;
   const bs=bspeed();
   for(const c of [G.player,G.enemy]){
@@ -509,6 +509,7 @@ function syncSettingsUi(){
   segSync("#set-mute", SET.muted?1:0);
   segSync("#set-text", SET.text);
   segSync("#set-battle", SET.battle);
+  segSync("#set-anadolu", SET.anadolu?1:0);
   $("#set-full").classList.toggle("on", !!(document.fullscreenElement||document.webkitFullscreenElement));
 }
 function segBind(id, fn){
@@ -523,6 +524,7 @@ $("#set-sfx").addEventListener("change",()=>sfx("select"));            // audibl
 segBind("#set-mute",   v=>setMuted(!!v));
 segBind("#set-text",   v=>{ SET.text=v; });
 segBind("#set-battle", v=>{ SET.battle=v; });
+segBind("#set-anadolu",v=>{ SET.anadolu=!!v; });   // the scheduler picks the arrangement up on its next tick
 function openSettings(){
   if(DLG.active || G.cut) return;
   G.back = G.screen==="world" ? "world" : "title";

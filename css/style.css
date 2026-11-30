@@ -308,3 +308,7 @@ button.cmd .meta{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow
   background:linear-gradient(180deg,#2a4070,#1b2c4d);border:1px solid var(--glassBrd);
 }
 #map-canvas{width:640px;height:290px;display:block}
+
+/* v2.4: one more row in the settings panel */
+#screen-settings .panel{gap:8px;padding:12px 20px}
+#screen-settings .seg button{padding:5px 4px}

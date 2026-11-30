@@ -318,8 +318,8 @@ async function useItem(id){
   const it=ITEMS[id], p=G.player;
   if((G.bag[id]||0)<=0) return;
   if(it.kind==="jar") return throwJar(id);
-  if(it.kind==="heal" && p.hp>=p.maxHp){ log(`${p.sp.name} zaten tam canlı.`, true); return; }
-  if(it.kind==="cure" && !p.status && !(p.volat.conf>0)){ log(`${p.sp.name} için buna gerek yok.`, true); return; }
+  if(it.kind==="heal" && p.hp>=p.maxHp){ sfx("error"); log(`${p.sp.name} zaten tam canlı.`, true); return; }
+  if(it.kind==="cure" && !p.status && !(p.volat.conf>0)){ sfx("error"); log(`${p.sp.name} için buna gerek yok.`, true); return; }
   sfx("select"); G.busy=true; lockMenu();
   G.bag[id]--;
   log(`${it.name} kullandın!`); await sleep(620);
@@ -511,6 +511,7 @@ async function applyMove(att, def, move, attackerIsPlayer){
   if(move.kind==="damage"){
     if(move.type==="Yalın") att.lungeT=0.3;      // plain moves lunge; typed moves send something over
     else att.flashT=0.3;
+    moveSound(move);
     await rawSleep(castFx(move, attackerIsPlayer));   // fx.js: the hit lands when the effect arrives
     const {dmg,eff,crit}=calcDamage(att,def,move);
     def.hp=Math.max(0,def.hp-dmg);
@@ -543,7 +544,7 @@ async function applyMove(att, def, move, attackerIsPlayer){
     if(applyStatusEffect(def, move.status)){
       log(`${dName(def)} ${STATUS_VERB[move.status]}!`);
       burstAt(dX, dY, (ST[move.status]&&ST[move.status].col)||TYPE_COLOR[move.type], 8);
-      def.flashT=0.7; sfx("select"); await sleep(860);
+      def.flashT=0.7; sfx("status"); await sleep(860);
     } else {
       log("Ama işe yaramadı!"); await sleep(820);
     }
@@ -570,7 +571,7 @@ async function applyMove(att, def, move, attackerIsPlayer){
     log(`${tn} ${stN} ${move.stages>0?"yükseldi":"düştü"}!`);
     if(target===att) riseAt(aX, aY, "#ffd27a", 10);              // buff: rising gold
     else             riseAt(dX, dY, "#b07bff", 10, true);        // debuff: falling violet
-    sfx("select"); target.flashT=0.7; await sleep(820);
+    sfx(move.kind==="buff"?"buff":"debuff"); target.flashT=0.7; await sleep(820);
   }
 }
 
@@ -608,7 +609,7 @@ function benchAlive(){
 function doSwitch(idx){
   resetVolatile(G.player);                          // leaving mon loses stages/volatile
   const out=G.player.sp.name;
-  G.pIndex=idx; G.player=G.partyMon[idx]; G.player.enterT=1;
+  G.pIndex=idx; G.player=G.partyMon[idx]; G.player.enterT=1; cry(G.player.id);
   G.participated.add(idx);                          // shares EXP on a win
   log(`${out} geri döndü! Haydi, <b>${G.player.sp.name}</b>!`);
 }
@@ -650,14 +651,14 @@ async function chooseSwitch(idx, forced){
 
 async function knockout(loser){
   await sleep(200);
-  sfx("faint");
+  sfx("faint"); cry(loser.id,true);
   log(`${dName(loser)} bayıldı!`);
   await animFaint(loser);
   await sleep(900);
   if(loser===G.enemy){
     await grantExp(loser);                            // Gen-1: EXP is paid per fainted foe
     if(G.fIndex < G.foes.length-1){                   // trainer sends the next creature
-      G.fIndex++; G.enemy=G.foes[G.fIndex]; dexMark(G.enemy.id,1); G.enemy.enterT=1;
+      G.fIndex++; G.enemy=G.foes[G.fIndex]; dexMark(G.enemy.id,1); G.enemy.enterT=1; cry(G.enemy.id);
       G.participated=new Set([G.pIndex]);
       log(`${G.trainer.name}, <b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) gönderdi!`);
       await sleep(1000);
@@ -681,7 +682,7 @@ async function knockout(loser){
 //   else flee if rand(0..255) < F.
 async function tryRun(){
   if(G.busy||G.over) return;
-  if(G.trainer){ sfx("cancel"); log("Eğitmen savaşından kaçamazsın!", true); return; }
+  if(G.trainer){ sfx("error"); log("Eğitmen savaşından kaçamazsın!", true); return; }
   sfx("select");
   G.busy=true; lockMenu();
   const e=G.enemy, p=G.player;
@@ -761,6 +762,7 @@ function beginBattle(foes, trainer){
     ? `<b>${trainer.cls} ${trainer.name}</b> savaş istiyor! ${G.enemy.sp.name} (Sv ${G.enemy.level}) çıktı. Hadi, ${G.player.sp.name}!`
     : `Uzun otlardan vahşi <b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) çıktı! Hadi, ${G.player.sp.name}!`);
   setTimeout(rootMenu, 300);
+  setTimeout(()=>{ if(G.screen==="battle" && G.enemy) cry(G.enemy.id); }, 430);   // its voice as it appears
 }
 // → Promise<{won}>: resolves once the player is back in the world, so story
 // scripts can simply `await` a fight.

@@ -64,8 +64,10 @@ device.
 - **16:9 stage that fills any window**, fullscreen, touch controls.
 - Dialogue box, settings (music/effects volume, text speed, battle speed),
   3 save slots with JSON export/import.
-- Original **chiptune soundtrack** (per-area themes) + synthesized SFX and
-  per-terrain footsteps, all generated in code.
+- Original **chiptune soundtrack** generated in code: a theme per village,
+  separate themes for trainers, the rival and guardians, music that softens
+  at night and tightens when a fight goes badly; ambience per climate,
+  creature cries, per-type move sounds, per-terrain footsteps.
 - Programmatic **vector + gradient creature art** (no image assets).
 
 ## Tech

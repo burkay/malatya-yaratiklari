@@ -292,7 +292,28 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       healer stands in each village beyond Tohma. ⑪ a few creature parts
       move (leaf, wings, tails, frill). Deferred to v2.5 with their story:
       buildings/interiors for the six later villages.
-- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.3 done, next is v2.4** —
+- [x] v2.4 — **ses** (v2 plan, step 5; branch `v2`): ① music engine:
+      `schedStep(tk,i,t,sd,env)` plays one step; every theme's loop is
+      A A B A (16 bars). A sections are the v1.4 melodies untouched; B is
+      built from a chord list (`B:[[root,"M"|"m"],…]`, `B_TPL`) so it is
+      always consonant; the engine adds a third voice (octave/fifth pulses)
+      and drums (`kick`/`snare`/`hat`). ② new themes are `variant()`s of
+      existing ones: `title`, `trainer`, `rival`, `boss` (a trainer picks one
+      with `TRAINERS[id].music`). ③ adaptive: `musicEnv` → `night` softens a
+      village theme, `tense` tightens a fight when the player's creature is
+      under 25% HP. ④ **Anatolian-tint trial** — `kanyon_a` (Tohma): 9/8
+      aksak, a quarter-tone B (midi 70.5), plucked lead (`pluck`), düm/tek
+      drums. `SET.anadolu` (settings row) switches it against the classic
+      `kanyon`; **do not spread it to other villages until the user has
+      listened and said yes**. ⑤ ambience: three looping noise beds
+      (water/rain/wind) follow the climate (`ambTargets`), plus crickets,
+      birds and embers (`updateAmbience`). ⑥ `cry(id)` (voice derived from
+      stats/type/name), `moveSound(move)` per type, `jingle("heal"|"evo")`,
+      menu sounds `confirm`/`error`/`buff`/`debuff`/`status`. ⑦ fixed a
+      long-standing click: gain nodes now start at 0 (`quietGain`).
+      Levels were balanced with offline renders (music ≈ 0.02 RMS, ambience
+      ≈ 0.005); nothing was judged by ear.
+- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.4 done, next is v2.5** —
       see `PLAN.md` (Turkish) for every decision and the version order
       v2.0 → v3.0. Key rules that override older notes in this file:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
@@ -327,7 +348,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   - `core.js` — `SET` (settings), `G` (state), party helpers, `sleep`,
     stage scaling/canvas (`W`,`H`,`ctx`,`DPR`,`TOUCH`,`fitStage`), draw
     helpers, day/night, particles.
-  - `audio.js` — buses, SFX, `TRACKS` + scheduler, footsteps.
+  - `audio.js` — buses, SFX, cries, move sounds, jingles, `TRACKS` + the
+    music engine, ambience, footsteps.
   - `art.js` — `drawCreature` + the base forms' drawings (`paint`).
   - `art2.js` — `ART2`: drawings of the evolved forms.
   - `story.js` — dialogue box (`say`/`ask`), story flags.
@@ -418,7 +440,16 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   catch only replaces a weaker one).
 - New persistent state: add it to `snapshot()` **and** `normalizeSave()` in
   `save.js` (and `resetGame()` in `core.js`); global prefs go in `SET`.
-- All sound must connect to a `BUS` node, never `AC.destination`.
+- All sound must connect to a `BUS` node, never `AC.destination`, and every
+  envelope must start from `quietGain()` (a fresh GainNode is 1.0 until its
+  first event → clicks).
+- **New music**: add a `TRACKS` entry (`bpm`, `lead`, `bass` in eighth-note
+  steps, equal length, whole bars) and optionally `B` chords; or derive one
+  with `variant(base, semitones, opts)`. Compose it yourself — never
+  transcribe an existing tune, folk songs included. Sound can't be heard in
+  the tool sandbox: check levels with an `OfflineAudioContext` render (swap
+  `AC`/`BUS`, call `schedStep`, measure peak/RMS) and say plainly that it
+  was not judged by ear.
 - Starters begin at `LEVEL` (5); stats come from `calcStats()`.
 - After a battle/world change, check it in a real browser at desktop size
   and at a phone landscape size (touch pad overlaps the lower corners).

@@ -446,7 +446,7 @@ async function useHealer(who){
     delete r.hp;                              // absent → restored at full HP
     r.st=null;                                // cure non-volatile status
   }
-  sfx("heal"); saveGame(); updateWorldHud();
+  jingle("heal"); saveGame(); updateWorldHud();
   await say({who, text:"Oldu bu iş! Tüm takımının canı ve durumu yenilendi. ✨"});
 }
 

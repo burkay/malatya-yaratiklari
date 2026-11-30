@@ -1,8 +1,29 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme ve v2.3 Görsel dünya tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
-> Sıradaki: v2.4 Ses. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya ve v2.4 Ses tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Sıradaki: v2.5 Perde 2–3. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v2.4'te yapılanlar
+
+**Önemli:** Sesleri kulakla dinleyemiyorum. Hatasız çaldıklarını ve seviyelerinin dengeli olduğunu ölçerek doğruladım,
+ama kulağa hoş gelip gelmediğine sen karar vereceksin.
+
+- **Anadolu rengi denemesi (karar senin):** Yalnızca **Tohma Köyü**'nün müziği yeni düzenlemeyle çalıyor: 9/8 aksak ritim,
+  çeyrek ses içeren Hüseyni rengi, bağlama benzeri tını, düm-tek davul. **Ayarlar → Tohma müziği**'nden "Klasik" ile
+  eski düzenlemeye geçip karşılaştırabilirsin. Beğenirsen öbür köylere yayarım; beğenmezsen kaldırırım.
+- **Parçalar uzadı:** Her tema artık 16 ölçülük A-A-B-A. A bölümleri eski melodilerin aynısı; B bölümleri yeni.
+  Üçüncü ses ve davul eklendi.
+- **Yeni temalar:** Başlık, eğitmen savaşı, rakip, bekçi. Hepsi mevcut temaların farklı perde ve tempodaki çeşitlemeleri.
+- **Uyarlanır müzik:** Gece olunca köy teması yumuşuyor ve yavaşlıyor. Savaşta canın dörtte birin altına inince müzik sıkılaşıyor.
+- **Ortam sesleri:** Tohma'da su, Sürgü'de yağmur, Rüzgârtepe ve Beydağı'nda rüzgâr; gece cırcır böceği, gündüz kuş, Köz'de kor çıtırtısı.
+- **Yaratık sesleri:** Her yaratığın kendi sesi var; savaşa girerken ve bayılırken duyuluyor.
+- **Hamle sesleri türe göre**, menüde onay/hata sesleri, şifacı ve evrim için kısa ezgiler.
+- **Düzeltilen eski hata:** Zil ve adım seslerinde rastgele çıtırtıya yol açan bir kazanç hatası giderildi. Adım sesleri bu yüzden
+  biraz yükseltildi.
+
+**Yapılmayanlar:** Efsanevi ve final temaları (içerikleriyle birlikte v2.5'te). Düşük can için ayrı bir uyarı sesi yerine
+müziğin sıkılaşması ve ölçü başında küçük bir çınlama var.
 
 ## v2.3'te yapılanlar
 

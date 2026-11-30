@@ -9,7 +9,8 @@ const $ = s=>document.querySelector(s);
 const SET_KEY="malatya-yaratiklari-settings";
 // music/sfx: 0..1 sliders · text: 0 slow / 1 normal / 2 fast / 3 instant
 // battle: 0 normal / 1 fast / 2 very fast · slot: last used save slot
-const SET={ music:0.7, sfx:0.8, muted:false, text:1, battle:0, slot:1 };
+// anadolu: Tohma's theme plays in its Anatolian-tint arrangement (v2.4 trial)
+const SET={ music:0.7, sfx:0.8, muted:false, text:1, battle:0, slot:1, anadolu:true };
 function loadSettings(){
   try{
     const d=JSON.parse(localStorage.getItem(SET_KEY)||"null");
@@ -21,6 +22,7 @@ function loadSettings(){
     if([0,1,2,3].includes(d.text))   SET.text=d.text;
     if([0,1,2].includes(d.battle))   SET.battle=d.battle;
     if([1,2,3].includes(d.slot))     SET.slot=d.slot;
+    if(typeof d.anadolu==="boolean") SET.anadolu=d.anadolu;
   }catch(e){}
 }
 function saveSettings(){ try{ localStorage.setItem(SET_KEY, JSON.stringify(SET)); }catch(e){} }
