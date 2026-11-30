@@ -1,7 +1,9 @@
 "use strict";
 /* ============================================================
-   audio — WebAudio synth: buses, SFX, original chiptune music,
-   ambience, creature cries, per-terrain footsteps.
+   audio — WebAudio synth: buses, SFX, the melodies (TRACKS) and the
+   original 8-bit music voices, ambience, creature cries, footsteps.
+   Since v2.5.1 the music is played by the instruments in music.js
+   (SONGS); the 8-bit voices here remain for SET.chip.
    Everything is generated in code; nothing is sampled or
    transcribed (see the IP rule in CLAUDE.md).
    Graph:  music voices → BUS.xf (crossfade) → BUS.music ┐
@@ -159,6 +161,7 @@ function jingle(name){
   let t=0, total=seq.reduce((s,n)=>s+n[1],0);
   ramp(BUS.xf, 0.25, 0.05);                         // duck the music under it
   setTimeout(()=>{ if(AC && !MUS.pending) ramp(BUS.xf, 1, 0.25); }, total*1000+150);
+  if(!SET.chip){ jingleNew(seq); return; }           // music.js: saz and zil
   for(const [f,d] of seq){ tone(f,d*1.5,"triangle",0.06,0,t); tone(f*2,d,"square",0.016,0,t); t+=d; }
 }
 function setMuted(m){
@@ -508,23 +511,27 @@ function schedStep(tk,i,t,sd,env){
 const VILLAGE=new Set(["world","kanyon","nemrut","aslantepe","kar","yagmur","gunes","ruzgar"]);
 // the arrangement actually played: a village's Anatolian version when the setting is on
 function playingTrack(){ const a=MUS.track+"_a"; return SET.anadolu && TRACKS[a] ? a : MUS.track; }
+// what is played for a track name: the arranged song (music.js) unless the 8-bit voices are chosen
+const songFor = name => (!SET.chip && SONGS[name]) || null;
 function musicEnv(name){
-  const p=G.player;
+  const p=G.player, T=songFor(name)||TRACKS[name];
   return { night: VILLAGE.has(name.replace(/_a$/,"")) && NIGHT>0.6,
-           tense: G.screen==="battle" && !!TRACKS[name].drive && !!p && p.hp>0 && p.hp/p.maxHp<0.25 };
+           tense: G.screen==="battle" && !!T.drive && !!p && p.hp>0 && p.hp/p.maxHp<0.25 };
 }
 function startSched(){
   if(MUS.timer || !AC) return;
   MUS.next=AC.currentTime+0.06; MUS.step=0;
   MUS.timer=setInterval(()=>{
     if(!AC) return;
-    const name=playingTrack(), tk=TRACKS[name]; if(!tk) return;
+    const name=playingTrack(), song=songFor(name), tk=song||TRACKS[name]; if(!tk) return;
     if(SET.muted){ MUS.next=AC.currentTime+0.06; return; }  // silent but stay in sync
-    if(MUS.playing!==name){ MUS.playing=name; MUS.step=0; }  // e.g. the Anatolian toggle flipped
+    const key=name+(song?"+":"");
+    if(MUS.playing!==key){ MUS.playing=key; MUS.step=0; }    // e.g. a music setting was flipped
     const env=musicEnv(name);
     const sd=60/tk.bpm/2/(env.tense?1.1:1)/(env.night?0.88:1);   // eighth-note duration
     while(MUS.next < AC.currentTime+0.14){
-      schedStep(tk, MUS.step, MUS.next, sd, env);
+      if(song) songStep(song, MUS.step, MUS.next, sd, env);      // music.js
+      else schedStep(tk, MUS.step, MUS.next, sd, env);
       MUS.step++; MUS.next+=sd;
     }
   },25);

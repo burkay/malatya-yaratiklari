@@ -511,6 +511,7 @@ function syncSettingsUi(){
   segSync("#set-text", SET.text);
   segSync("#set-battle", SET.battle);
   segSync("#set-anadolu", SET.anadolu?1:0);
+  segSync("#set-chip", SET.chip?1:0);
   $("#set-full").classList.toggle("on", !!(document.fullscreenElement||document.webkitFullscreenElement));
 }
 function segBind(id, fn){
@@ -526,6 +527,7 @@ segBind("#set-mute",   v=>setMuted(!!v));
 segBind("#set-text",   v=>{ SET.text=v; });
 segBind("#set-battle", v=>{ SET.battle=v; });
 segBind("#set-anadolu",v=>{ SET.anadolu=!!v; });   // the scheduler picks the arrangement up on its next tick
+segBind("#set-chip",   v=>{ SET.chip=!!v; });      // instruments (music.js) or the old 8-bit voices
 function openSettings(){
   if(DLG.active || G.cut) return;
   G.back = G.screen==="world" ? "world" : "title";

@@ -1,8 +1,48 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses ve v2.5 Perde 2–3 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3 ve v2.5.1 Müzik tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Sıradaki: v2.6 Yan sistemler (kayısı yetiştirme, balık tutma). Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v2.5.1'de yapılanlar (müzik, ikinci geçiş)
+
+Geri bildirimin: sesler sert ve yapay, melodiler tekdüze; yön olarak gerçek çalgıya yakın olsun, hepsi birden.
+
+**Önemli:** Hâlâ dinleyemiyorum. Bu sürümde her şeyi ölçerek ayarladım; iyi olup olmadığına yine sen karar vereceksin.
+Karşılaştırabilmen için **Ayarlar → Müzik sesi**'ne "Çalgılar / 8-bit" seçeneği koydum: aynı parçayı eski sesle de dinleyebilirsin.
+
+- **Yeni çalgılar (hepsi kodla üretiliyor, ses dosyası yok):**
+  - Telli: bağlama benzeri çift telli saz, bir oktav üstte cura, altta bas teli. Artık çekilen bir telin sönümlenmesi gibi davranıyor.
+  - Üflemeli: ney/kaval; nefes sesi, notaya alttan giriş, uzun notada sonradan gelen titreme.
+  - Vurmalı: düm, tek, ara vuruşlar, zil ve def. Eski cızırtılı "hi-hat" kalktı.
+  - Altta kısık bir dem sesi ve hepsinin etrafında hafif bir oda yankısı; çalgılar sağa sola hafifçe dağıtıldı.
+- **Parçalar uzadı ve kendini tekrar etmiyor:** Bir tur 22 saniye yerine yaklaşık 35–100 saniye. Her geçişte çalan değişiyor
+  (önce saz, sonra saz ile ney birlikte, sonra ney öne geçiyor, cura katılıyor…), süslemeler ekleniyor
+  (çarpma, uzun notada mızrap tremolosu, geçiş notaları), bölüm sonlarında davul atakları var.
+- **Sekiz köyün Anadolu düzenlemesine yeni birer bölüm:** Daha uzun notalı, sakin bir "cevap" bölümü; öbür çalgı çalıyor.
+- **Savaş müzikleri artık aynı ezginin kopyası değil.** Eğitmen, rakip, bekçi, Reis ve Battalruh'un kendi ezgisi var:
+
+  | Tema | Renk | Ölçü |
+  |---|---|---|
+  | Eğitmen | Hicaz | 3+3+2 vuruşlu |
+  | Rakip (Poyraz) | Mahur, şakacı | 4/4 |
+  | Bekçiler | Kürdi, ağırbaşlı | 3+3+2, ağır davul |
+  | Reis | Hicaz | 9/8, hızlı |
+  | Battalruh | Uşşak, pes | ağır yürüyüş, zil |
+  | Başlık | Rast | sakin ama canlı |
+  | Saray | Hicaz | seyrek, dem üstünde ney |
+
+  Vahşi yaratık savaşının ezgisi aynı kaldı, yalnızca yeni çalgılarla çalıyor.
+- **Ölçüm sonuçları (üç parçada eskiyle karşılaştırdım):** Genel ses düzeyi eskisiyle aynı. Kulağı en çok yoran
+  2,5–5 kHz bölgesinde Battalgazi'de %34, vahşi savaşta %17 azalma var; 5 kHz üstünde %54 ve %86 azalma.
+  Rüzgârtepe tersine gitti (2,5–5 kHz'de %70 artış), çünkü eski flütü çok kısıktı; mutlak değeri yine düşük.
+  Bunlar "daha az sert" olması gerektiğini gösteriyor, "güzel" olduğunu göstermiyor.
+
+**Dinlerken bakmanı istediklerim:** Saz fazla boğuk ya da hâlâ sert mi? Ney ile saz birbirini eziyor mu? Yankı fazla mı?
+Yeni savaş ezgilerinden beğenmediğin var mı? Tempo ve canlılık yerinde mi (eski "neşeli" his kaybolmasın istedim)?
+
+**Sonraya bırakılanlar:** Menü ve savaş efekt sesleri (bip, vuruş) hâlâ eski 8-bit tınıda. Yeni sesi onaylarsan
+"8-bit" seçeneğini ve eski ses kodunu kaldıracağım.
 
 ## v2.5'te yapılanlar
 
@@ -308,5 +348,6 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.3 Görsel dünya** | Karolar, yöresel ve simge yapılar, kalan iç mekânlar, savaş manzaraları, hamle efektleri, yaratık parça animasyonu, harita, ikonlar, geçişler |
 | **v2.4 Ses** | Anadolu rengi denemesi (tek parça) → onay → yeni müzik seti, uyarlanır müzik, ortam, yaratık, hamle ve menü sesleri |
 | **v2.5 Perde 2–3** | Kalan 4 mühür, Defineciler, final, hava/gece mekaniği, dolmuş |
+| **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme, balık tutma |
 | **v3.0** | Oyun sonu içeriği, PWA, son cila |

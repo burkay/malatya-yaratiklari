@@ -349,7 +349,33 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       `endBattle` resolves `{won, caught}`. Checked by playing the whole
       chain in the browser with an over-levelled team; the real difficulty
       curve (teams at Sv 11–27) has not been play-tested.
-- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.5 done, next is v2.6** —
+- [x] v2.5.1 — **müzik, ikinci geçiş** (asked for by the user after playing
+      v2.5: "sounds harsh / artificial, melodies monotonous; closer to real
+      instruments; all tracks"). ① `music.js`: an instrument engine. Plucked
+      strings are Karplus–Strong buffers (`stringBuf`, `pluckStr`: saz with a
+      double course, cura an octave up, a bass string), `ney` (soft harmonics,
+      breath, scoop, late vibrato), `dum`/`tek`/`ka`/`zil`/`def`, a `drone`
+      bed, and a convolution reverb with one channel per instrument
+      (`mixFor`: EQ, pan, send). ② `SONGS[id]` = sections A/B/C + an
+      arrangement `arr`: each pass says who plays (saz / cura / ney levels,
+      `neyAll`, ornaments `orn`, drums full/light/none, `fill`), so a loop is
+      roughly 35–100 s instead of ~22 s and no two passes sound alike. Ornaments are
+      generated: grace note from the scale step above, plectrum tremolo on
+      held notes, passing notes across a third. ③ every village's Anatolian
+      theme got a new C section (`villageC`), the classic ones are arranged
+      from their old A/B. ④ fights no longer share one tune: `trainer`,
+      `rival`, `boss`, `final`, `legend` are new themes (`compose`, written
+      in scale degrees), as are `title` and `saray`. ⑤ `SET.chip` (Ayarlar →
+      "Müzik sesi": Çalgılar / 8-bit) keeps the old voices (`schedStep`) for
+      comparison — remove it, the old voices and the `variant()` tracks once
+      the user has settled on the new sound. ⑥ balanced by offline renders
+      (`tools/audio-harness.js`): same RMS as the 8-bit mix. Measured on
+      three pairs: Battalgazi −34 % at 2.5–5 kHz and −54 % above 5 kHz; the
+      wild-battle theme −17 % and −86 %; Rüzgârtepe (ney-led) is the
+      exception, +70 % at 2.5–5 kHz because its old flute was very quiet.
+      **Nothing was judged by ear** — whether it sounds better is the
+      user's call.
+- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.5.1 done, next is v2.6** —
       see `PLAN.md` (Turkish) for every decision and the version order
       v2.0 → v3.0. Key rules that override older notes in this file:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
@@ -384,8 +410,13 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   - `core.js` — `SET` (settings), `G` (state), party helpers, `sleep`,
     stage scaling/canvas (`W`,`H`,`ctx`,`DPR`,`TOUCH`,`fitStage`), draw
     helpers, day/night, particles.
-  - `audio.js` — buses, SFX, cries, move sounds, jingles, `TRACKS` + the
-    music engine, ambience, footsteps.
+  - `audio.js` — buses, SFX, cries, move sounds, jingles, `TRACKS` (the
+    melodies) + the 8-bit voices and the scheduler, ambience, footsteps.
+  - `music.js` — the instruments (plucked strings, ney, percussion, drone,
+    reverb), `SONGS` (arrangements; the themes written since v2.5.1) and
+    `songStep`. Loaded right after `audio.js`.
+  - `tools/audio-harness.js` is a dev tool for measuring renders; the game
+    does not load it.
   - `art.js` — `drawCreature` + the base forms' drawings (`paint`).
   - `art2.js` — `ART2`: drawings of the evolved forms.
   - `story.js` — dialogue box (`say`/`ask`), story flags.
@@ -494,15 +525,24 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
 - All sound must connect to a `BUS` node, never `AC.destination`, and every
   envelope must start from `quietGain()` (a fresh GainNode is 1.0 until its
   first event → clicks).
-- **New music**: add a `TRACKS` entry (`bpm`, `lead`, `bass` in eighth-note
-  steps, equal length, whole bars) and optionally `B` chords; or derive one
-  with `variant(base, semitones, opts)`. A new village needs both a classic
-  theme and an `<id>_a` Anatolian one (own metre via `bar`, own makam; end
-  each section on the tonic). Compose it yourself — never
-  transcribe an existing tune, folk songs included. Sound can't be heard in
-  the tool sandbox: check levels with an `OfflineAudioContext` render (swap
-  `AC`/`BUS`, call `schedStep`, measure peak/RMS) and say plainly that it
-  was not judged by ear.
+- **New music**: write a theme with `compose(id, {sc, A:[lead,bass], B:…,
+  set:{bpm, bar, kit, arr, drive, heavy…}})` in `music.js` — `mel()` scale
+  degrees, `-` lets the previous note ring, sections in whole bars, lead and
+  bass the same length, end each section on the tonic. `kit` gives the düm
+  and tek positions in the bar (the beat groups come from it); `arr` is the
+  list of passes (default `ARR.saz` / `ARR.ney` / `ARR.battle`). A track name
+  that `setMusic` can ask for needs an entry in **both** `TRACKS` (8-bit
+  fallback, and `setMusic` checks it) and `SONGS`. A village needs a classic
+  theme and an `<id>_a` Anatolian one. Compose it yourself — never transcribe
+  an existing tune, folk songs included. Keep it upbeat: a slow, moody pass
+  was tried in v1.4 and rejected.
+- **Sound can't be heard in a tool session.** Load `tools/audio-harness.js`
+  and measure (`renderSong`); targets are in its header. Change one thing at
+  a time and re-measure — buffers are peak-normalised, so a mellower string
+  comes out *louder*. Anything baked into a buffer is computed at `SYN_SR`
+  (44.1 kHz), never at `AC.sampleRate`: devices run at 44.1, 48 or 96 kHz
+  and a Karplus–Strong string changes tone with the rate. Say plainly that
+  the result was measured, not listened to.
 - Starters begin at `LEVEL` (5); stats come from `calcStats()`.
 - After a battle/world change, check it in a real browser at desktop size
   and at a phone landscape size (touch pad overlaps the lower corners).

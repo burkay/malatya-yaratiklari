@@ -69,10 +69,13 @@ device.
 - **16:9 stage that fills any window**, fullscreen, touch controls.
 - Dialogue box, settings (music/effects volume, text speed, battle speed),
   3 save slots with JSON export/import.
-- Original **chiptune soundtrack** generated in code: a theme per village,
-  separate themes for trainers, the rival and guardians, music that softens
-  at night and tightens when a fight goes badly; ambience per climate,
-  creature cries, per-type move sounds, per-terrain footsteps.
+- An original **soundtrack synthesised in code** (no audio files): plucked
+  saz, ney, hand drums and a small room reverb; a theme per village in
+  aksak metres and makam colours, a theme of its own for each kind of fight,
+  long arrangements that change from pass to pass, music that softens at
+  night and tightens when a fight goes badly. The earlier 8-bit voices are
+  still selectable. Plus ambience per climate, creature cries, per-type move
+  sounds and per-terrain footsteps.
 - Programmatic **vector + gradient creature art** (no image assets).
 
 ## Tech
