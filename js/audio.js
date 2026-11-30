@@ -376,11 +376,14 @@ TRACKS.saray  = variant("aslantepe",-5, {bpm:116, soft:true, drums:{kick:[0],sna
    lead over a tonic–fifth drone, düm/tek drums. All original.
    Melodies are written in scale degrees so the makam stays visible:
      1..7 degrees, 8 = the octave, ' = an octave up, , = an octave
-     down, - = rest; | only separates the beat groups for the eye.
+     down, - = the note before rings on (silence in the 8-bit voices),
+     . = a real rest (-1; only the instrument engine in music.js reads
+     it); | only separates the beat groups for the eye.
    ============================================================ */
 function mel(sc, s){
   return s.split(/\s+/).filter(x=>x && x!=="|").map(tok=>{
     if(tok==="-") return 0;
+    if(tok===".") return -1;
     const d=+tok[0];
     let n = d===8 ? sc[0]+12 : sc[d-1];
     for(const ch of tok.slice(1)) n += ch==="'" ? 12 : ch==="," ? -12 : 0;

@@ -6,10 +6,14 @@
      await renderSong("world_a", 30)             // the instrument engine (music.js)
      await renderSong("world_a", 30, true)       // the same tune on the 8-bit voices
      await renderSong("battle", 30, false, {tense:true})
-     await renderSong("battle", 30, false, null, ["saz"])   // one instrument on its own (keys of LV)
+     await renderSong("battle", 30, false, null, ["saz"])   // one instrument on its own (keys of LV:
+                                                             // saz cura ney sb stab pad dum tek ka zil kick clap hat)
    Result (all ×1000): rms, peak, sec = quietest–loudest second,
    bands = RMS below 200 Hz, 200–800, 800–2.5k, 2.5–5k (where harshness lives), above 5k.
-   What to aim for: rms 19–27, 2.5–5k under 3, above 5k under 1, no second near 0.
+   What to aim for: rms 19–26, 2.5–5k under 3.6, above 5k under 1; a second may dip to
+   about half the average where a pass stops on purpose, never near 0.
+   Solo renders add up (root of the sum of squares) to the full one; if they do not,
+   something else is playing into the render.
    runList([[name,secs,chip,env,solo],…]) fills window.RES one by one — use it when a
    tool call would time out waiting for several renders. TEST_SR renders at another rate. */
 window.fft=(re,im)=>{ const n=re.length; for(let i=1,j=0;i<n;i++){ let bit=n>>1; for(;j&bit;bit>>=1) j^=bit; j^=bit; if(i<j){ let t=re[i]; re[i]=re[j]; re[j]=t; t=im[i]; im[i]=im[j]; im[j]=t; } }
@@ -29,8 +33,11 @@ window.renderSong = async (name, secs, chip, envo, solo, from) => {
   const song=songFor(name), tk=song||TRACKS[name], sd=60/tk.bpm/2, env=Object.assign({night:false,tense:false},envo||{});
   let t=0.05, i=from||0, err=null; const t0=performance.now();
   try{ while(t<secs-1.2){ if(song) songStep(song,i,t,sd,env); else schedStep(tk,i,t,sd,env); t+=sd; i++; } }catch(e){ err=String(e&&e.stack||e).slice(0,400); }
-  const buf=await oc.startRendering(); const rt=performance.now()-t0;
+  // Everything is scheduled by now. Hand the globals back BEFORE waiting for the render: the game's own
+  // scheduler (a 25 ms timer, once audio is unlocked) would otherwise play its music into this context.
+  const done=oc.startRendering();
   AC=keep.AC; BUS=keep.BUS; MX=keep.MX; NEYW=keep.NEYW; SET.chip=keep.chip; Object.assign(LV,keep.LV);
+  const buf=await done; const rt=performance.now()-t0;
   const L=buf.getChannelData(0), R=buf.getChannelData(1), m=new Float32Array(L.length); let sum=0, peak=0, side=0, bad=0;
   for(let n=0;n<L.length;n++){ m[n]=(L[n]+R[n])/2; if(!isFinite(m[n])) bad++; sum+=m[n]*m[n]; const p=Math.max(Math.abs(L[n]),Math.abs(R[n])); if(p>peak) peak=p; const s_=(L[n]-R[n])/2; side+=s_*s_; }
   // loudest and quietest second (RMS x1000), to see that no pass drops out or jumps

@@ -1,8 +1,52 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3 ve v2.5.1 Müzik tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Sıradaki: v2.6 Yan sistemler (kayısı yetiştirme, balık tutma). Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v2.5.2'de yapılanlar (müzik, üçüncü geçiş: "oryantal ama modern")
+
+v2.5.1'i dinledikten sonraki geri bildirimin: yeni ses 8-bit'ten iyi, rötuş yeter; ama **oryantal olsun, modern de olsun**,
+köyler hâlâ tekdüze, fazla kalabalık, neşesi kaybolmuş.
+
+**Önemli:** Hâlâ dinleyemiyorum; bu sürüm de ölçülerek ayarlandı. Karar yine senin.
+
+- **Kalabalığa karşı iki kural:** Ezgiyi aynı anda **tek çalgı** çalıyor (v2.5.1'de saz, ney ve cura çoğu yerde
+  üst üste çalıyordu). İkinci çalgı yalnızca cümle cümle **cevap veriyor**: saz sorar, cura ya da ney yanıtlar.
+  Her geçişte en fazla bir ek var (zıplayan bas ya da aralara giren tel vuruşları). Alttaki sürekli dem sesi
+  köylerden ve savaşlardan kalktı (yalnızca saray, Battalruh ve yenilgi müziğinde duruyor), oda yankısı kısaldı ve azaldı.
+- **Modern taraf:** Altta elektronik kick, alkış, hi-hat ve synth bas var; kick her vuruşta diğer sesleri çok hafif
+  bastırıyor (dans müziğindeki "nefes alma"). **Oryantal taraf** yerinde: ezgi sazda, curada ve neyde; darbuka
+  (düm, tek, ara vuruşlar) ve zil çalmaya devam ediyor, aksak ölçüler ve makamlar aynı.
+- **Tekdüzeliğe karşı, her köyde aynı yapı (yaklaşık 40–85 saniye):**
+  1. Giriş: köyün **nakaratı** yalnızca saz ve darbukayla, hafif bir ekoyla.
+  2. Ritim giriyor, saz ana ezgiyi çalıyor.
+  3. Soru–cevap: saz ile cura sırayla; ezgi bu geçişte "uzun–kısa" sallanarak çalınıyor.
+  4. İkinci bölüm, aralarda tel vuruşlarıyla.
+  5. Alkış arası: nakarat curada, kick yok; sonunda herkes susuyor, darbuka tek başına yükseliyor.
+  6. Dönüş: tam ritim, zıplayan bas, süslemeler.
+  7. Hafif bir tur: yalnızca darbuka; saz çalar, ney uzun notalarla cevap verir.
+  8. Kapanış: soru–cevap ve yine bir duruş.
+- **Sekiz köye yeni nakarat:** v2.5.1'deki sakin, uzun notalı "cevap" bölümlerini kaldırdım (neşeyi düşüren oydu);
+  yerlerine kısa, ritmik, susları olan, bası gezen birer nakarat yazdım. Hepsi özgün.
+- **Savaş, başlık, zafer:** Ezgiler aynı; aynı kurallarla yeniden düzenlendi (tek çalgı, soru–cevap, alkış arası, duruş).
+  Başlık müziği artık ney ve dem yerine saz ve ritimle açılıyor, biraz da hızlandı (122 → 126).
+- **Ölçüm sonuçları:** Genel ses düzeyi 8-bit ile aynı (Battalgazi 21,7'ye karşı 22,8). Kulağı yoran 2,5–5 kHz bölgesi
+  8-bit'e göre Battalgazi'de %17, vahşi savaşta %5 daha düşük; 5 kHz üstü %23 ve %73 daha düşük.
+  **v2.5.1'e göre ise bu bölge yaklaşık dörtte bir daha yüksek** (alkış, hi-hat ve tek başına çalan saz yüzünden);
+  saz tınısının kendisi v2.5.1 ile aynı. Bas bölgesi 8-bit'ten yaklaşık üçte bir daha dolu (kick ve synth bas).
+  Rüzgârtepe yine istisna: eski flütü çok kısık olduğu için 2,5–5 kHz'de iki katından fazla.
+- **Denenenler:** 26 parçanın tamamı baştan sona işlendi (hata yok, sessiz kalan saniye yok); gece ve "can azaldı"
+  halleri; oyunun canlı zamanlayıcısında parça geçişleri, 8-bit/Çalgılar ve Klasik/Anadolu anahtarları, şifa ve evrim ezgileri.
+- **Denenmeyenler:** Kulakla hiçbir şey. Telefon hoparlöründe kick ve bas büyük ölçüde duyulmaz (içlerine bunun için
+  birer "tık" koydum ama denemedim). Telefonda işlemci yükü de ölçülmedi.
+
+**Dinlerken bakmanı istediklerim:** Ritim fazla "elektronik" mi kaldı, yoksa yeterince modern değil mi? Duruşlar ve
+alkış arası hoş mu, yoksa akışı mı bölüyor? Nakaratlar akılda kalıyor mu? Köyler artık birbirinden ve kendi içinde
+yeterince farklı mı? Bas ve kick fazla mı?
+
+**Sonraya bırakılanlar:** "8-bit" seçeneği bu tur da duruyor; sesi tümüyle onayladığında onu ve eski ses kodunu
+kaldıracağım. Menü ve savaş efekt sesleri hâlâ eski tınıda.
 
 ## v2.5.1'de yapılanlar (müzik, ikinci geçiş)
 
@@ -349,5 +393,6 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.4 Ses** | Anadolu rengi denemesi (tek parça) → onay → yeni müzik seti, uyarlanır müzik, ortam, yaratık, hamle ve menü sesleri |
 | **v2.5 Perde 2–3** | Kalan 4 mühür, Defineciler, final, hava/gece mekaniği, dolmuş |
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
+| **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme, balık tutma |
 | **v3.0** | Oyun sonu içeriği, PWA, son cila |

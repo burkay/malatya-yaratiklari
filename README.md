@@ -69,13 +69,14 @@ device.
 - **16:9 stage that fills any window**, fullscreen, touch controls.
 - Dialogue box, settings (music/effects volume, text speed, battle speed),
   3 save slots with JSON export/import.
-- An original **soundtrack synthesised in code** (no audio files): plucked
-  saz, ney, hand drums and a small room reverb; a theme per village in
-  aksak metres and makam colours, a theme of its own for each kind of fight,
-  long arrangements that change from pass to pass, music that softens at
-  night and tightens when a fight goes badly. The earlier 8-bit voices are
-  still selectable. Plus ambience per climate, creature cries, per-type move
-  sounds and per-terrain footsteps.
+- An original **soundtrack synthesised in code** (no audio files), oriental
+  but modern: plucked saz and cura, ney and darbuka over a kick, claps and a
+  synth bass; a theme per village in aksak metres and makam colours, each
+  with its own riff, a theme of its own for each kind of fight, arrangements
+  where the instruments answer one another and no two passes sound alike,
+  music that softens at night and tightens when a fight goes badly. The
+  earlier 8-bit voices are still selectable. Plus ambience per climate,
+  creature cries, per-type move sounds and per-terrain footsteps.
 - Programmatic **vector + gradient creature art** (no image assets).
 
 ## Tech
