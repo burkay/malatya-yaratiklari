@@ -32,7 +32,7 @@ function drawCreature(id, cx, cy, scale, facing){
   const paint=id=>{
   if(id==="kayisah"){                                   // apricot dragon
     ctx.fillStyle="#2f6b2f";                            // leaf
-    ctx.beginPath(); ctx.ellipse(-6,-44,12,7,-0.5,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-6,-44,12,7,-0.5+Math.sin(CLOCK*2.4)*0.2,0,7); ctx.fill();
     ctx.fillStyle=bodyGrad(0,0,38); ctx.beginPath(); ctx.arc(0,0,38,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=2; ctx.stroke();
     ctx.strokeStyle="rgba(120,60,15,.4)"; ctx.lineWidth=2;
@@ -42,14 +42,14 @@ function drawCreature(id, cx, cy, scale, facing){
     ctx.strokeStyle="#11161f"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,9,9,0.15,Math.PI-0.15); ctx.stroke();
   } else if(id==="tohmakan"){                           // water serpent
     ctx.fillStyle=bodyGrad(8,-4,44);
-    for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(-30+i*16, Math.sin(i)*10, 19-i*2,0,7); ctx.fill(); }
+    for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(-30+i*16, Math.sin(i+CLOCK*2.2)*9, 19-i*2,0,7); ctx.fill(); }
     ctx.beginPath(); ctx.arc(26,-6,22,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
     ctx.fillStyle="rgba(255,255,255,.20)"; ctx.beginPath(); ctx.arc(20,-14,8,0,7); ctx.fill();
     eye(20,-10); eye(33,-10);
   } else if(id==="aslatas"){                            // stone lion
     ctx.fillStyle="#8c7c5e";                            // mane
-    for(let a=0;a<12;a++){ const an=a/12*7; ctx.beginPath();
+    for(let a=0;a<12;a++){ const an=a/12*7+Math.sin(CLOCK*0.9)*0.07; ctx.beginPath();
       ctx.moveTo(0,0); ctx.lineTo(Math.cos(an)*48,Math.sin(an)*48);
       ctx.lineTo(Math.cos(an+.4)*40,Math.sin(an+.4)*40); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle=bodyGrad(0,0,40); roundRect(-30,-30,60,60,14); ctx.fill();
@@ -68,7 +68,7 @@ function drawCreature(id, cx, cy, scale, facing){
   } else if(id==="battalruh"){                          // warrior ghost
     ctx.fillStyle=bodyGrad(0,0,34); ctx.beginPath();
     ctx.arc(0,-6,30,Math.PI,0); ctx.lineTo(30,28);
-    for(let i=0;i<4;i++) ctx.quadraticCurveTo(30-7.5*(2*i+1),40,30-15*(i+1),28);
+    for(let i=0;i<4;i++) ctx.quadraticCurveTo(30-7.5*(2*i+1),40+Math.sin(CLOCK*4+i*1.3)*4,30-15*(i+1),28);
     ctx.lineTo(-30,-6); ctx.closePath(); ctx.fill();
     ctx.strokeStyle="rgba(233,226,255,.45)"; ctx.lineWidth=1.5; ctx.stroke();
     ctx.strokeStyle="#e9e2ff"; ctx.lineWidth=4;            // sword
@@ -79,7 +79,7 @@ function drawCreature(id, cx, cy, scale, facing){
     ctx.moveTo(-18,4); ctx.quadraticCurveTo(-44,2,-42,20); ctx.quadraticCurveTo(-30,16,-16,14); ctx.closePath(); ctx.fill();
     ctx.fillStyle=bodyGrad(-2,6,26); ctx.beginPath(); ctx.ellipse(-2,6,22,18,-0.15,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
-    ctx.fillStyle=shade(col,-22); ctx.beginPath(); ctx.ellipse(0,9,12,9,0.5,0,7); ctx.fill();   // wing
+    ctx.fillStyle=shade(col,-22); ctx.beginPath(); ctx.ellipse(0,9,12,9,0.5+Math.sin(CLOCK*7)*0.25,0,7); ctx.fill();   // wing
     ctx.fillStyle=bodyGrad(10,-15,15); ctx.beginPath(); ctx.arc(10,-14,13,0,7); ctx.fill();     // head
     ctx.fillStyle="#f3c23a"; ctx.beginPath();             // beak
     ctx.moveTo(22,-15); ctx.lineTo(34,-12); ctx.lineTo(22,-7); ctx.closePath(); ctx.fill();
@@ -101,8 +101,8 @@ function drawCreature(id, cx, cy, scale, facing){
     eye(34,-2);
   } else if(id==="korbaykus"){                          // ember owl
     ctx.fillStyle=shade(col,-30);                         // wings
-    ctx.beginPath(); ctx.ellipse(-22,4,11,20,0.2,0,7); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(22,4,11,20,-0.2,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-22,4,11,20,0.2+Math.sin(CLOCK*3.2)*0.13,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(22,4,11,20,-0.2-Math.sin(CLOCK*3.2)*0.13,0,7); ctx.fill();
     ctx.fillStyle=bodyGrad(0,6,32); ctx.beginPath(); ctx.ellipse(0,6,23,27,0,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
     ctx.fillStyle=shade(col,42); ctx.beginPath(); ctx.ellipse(0,12,12,16,0,0,7); ctx.fill();   // belly
@@ -118,7 +118,7 @@ function drawCreature(id, cx, cy, scale, facing){
   } else if(id==="bozkurt"){                            // grey wolf
     ctx.fillStyle=shade(col,-35);
     ctx.fillRect(-16,16,6,18); ctx.fillRect(12,16,6,18);  // far legs
-    ctx.beginPath(); ctx.moveTo(-20,2); ctx.quadraticCurveTo(-44,-4,-40,20);  // tail
+    ctx.beginPath(); ctx.moveTo(-20,2); ctx.quadraticCurveTo(-44,-4+Math.sin(CLOCK*5)*6,-40,20);  // tail (wags)
     ctx.quadraticCurveTo(-30,16,-18,12); ctx.closePath(); ctx.fill();
     ctx.fillStyle=bodyGrad(-2,2,34); ctx.beginPath(); ctx.ellipse(-4,4,26,16,0,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
@@ -150,7 +150,7 @@ function drawCreature(id, cx, cy, scale, facing){
     ctx.beginPath(); ctx.ellipse(24,16,12,8,-0.5,0,7); ctx.fill();
     ctx.fillStyle=bodyGrad(0,6,34); ctx.beginPath(); ctx.ellipse(0,6,30,22,0,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
-    ctx.fillStyle=shade(col,38); ctx.beginPath(); ctx.ellipse(0,14,18,11,0,0,7); ctx.fill(); // belly
+    ctx.fillStyle=shade(col,38); ctx.beginPath(); ctx.ellipse(0,14,18+Math.sin(CLOCK*3.2)*1.6,11+Math.sin(CLOCK*3.2)*1.6,0,0,7); ctx.fill(); // belly (breathes)
     ctx.fillStyle=bodyGrad(-11,-13,12); ctx.beginPath(); ctx.arc(-11,-14,11,0,7); ctx.fill(); // eye bumps
     ctx.fillStyle=bodyGrad(11,-13,12); ctx.beginPath(); ctx.arc(11,-14,11,0,7); ctx.fill();
     ctx.strokeStyle="#11161f"; ctx.lineWidth=2;           // wide smile
@@ -159,7 +159,8 @@ function drawCreature(id, cx, cy, scale, facing){
   } else if(id==="gunbas"){                             // sun lizard
     ctx.fillStyle=shade(col,28);                          // sun-ray frill
     for(let a=0;a<12;a++){ const an=a/12*7; ctx.beginPath();
-      ctx.moveTo(18,-6); ctx.lineTo(18+Math.cos(an)*32,-6+Math.sin(an)*32);
+      const fr=32+Math.sin(CLOCK*3+a)*2.5;                // the frill shimmers
+      ctx.moveTo(18,-6); ctx.lineTo(18+Math.cos(an)*fr,-6+Math.sin(an)*fr);
       ctx.lineTo(18+Math.cos(an+.45)*20,-6+Math.sin(an+.45)*20); ctx.closePath(); ctx.fill(); }
     ctx.strokeStyle=shade(col,-30); ctx.lineWidth=7; ctx.lineCap="round";
     ctx.beginPath(); ctx.moveTo(-14,6); ctx.quadraticCurveTo(-42,4,-46,20); ctx.stroke(); // tail

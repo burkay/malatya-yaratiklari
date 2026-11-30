@@ -1,0 +1,474 @@
+"use strict";
+/* ============================================================
+   scenery — what the outdoors looks like (v2.3):
+   · ground tiles with edges (paths that join up, water with banks)
+   · trees per climate, boulders, signs, gates, village props
+   · buildings drawn as whole regional houses (flat earth roofs)
+   · one landmark per village
+   · drawWorld: ground first, then everything tall sorted by its
+     baseline, so the player walks behind tree tops and roofs
+   · the layered battle backdrop (bg)
+   All coordinates are stage px; nothing here changes game rules.
+   ============================================================ */
+const PATHLIKE=new Set([T_PATH,T_BRIDGE,T_GATE,T_DOOR]);
+const tileAt=(x,y)=>(x>=0&&y>=0&&x<MAPW&&y<MAPH) ? MAP[y][x] : -1;
+// stable pseudo-random 0..1 per tile (variation without storing anything)
+function hash2(x,y){
+  let h=Math.imul(x,374761393)^Math.imul(y,668265263);
+  h=Math.imul(h^(h>>>13),1274126177);
+  return ((h^(h>>>16))>>>0)/4294967296;
+}
+// rounded rect, one radius per corner [tl,tr,br,bl]
+function rr4(x,y,w,h,r){
+  ctx.beginPath(); ctx.moveTo(x+r[0],y);
+  ctx.lineTo(x+w-r[1],y); ctx.arcTo(x+w,y,x+w,y+r[1],r[1]);
+  ctx.lineTo(x+w,y+h-r[2]); ctx.arcTo(x+w,y+h,x+w-r[2],y+h,r[2]);
+  ctx.lineTo(x+r[3],y+h); ctx.arcTo(x,y+h,x,y+h-r[3],r[3]);
+  ctx.lineTo(x,y+r[0]); ctx.arcTo(x,y,x+r[0],y,r[0]); ctx.closePath();
+}
+
+/* ---------- ground ---------- */
+function grassBase(sx,sy,gx,gy){
+  const h=hash2(gx,gy);
+  ctx.fillStyle=CLIM.grassA; ctx.fillRect(sx,sy,TILE,TILE);
+  if(h<0.5){                                           // soft lighter patch instead of a checkerboard
+    ctx.fillStyle=CLIM.grassB; ctx.beginPath();
+    ctx.ellipse(sx+8+h*46, sy+9+((h*97)%1)*24, 12, 7, h*3, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle="rgba(0,0,0,.07)";                      // a tuft
+  const tx=sx+5+((h*53)%1)*27, ty=sy+7+((h*31)%1)*25;
+  ctx.fillRect(tx,ty,2,5); ctx.fillRect(tx+4,ty+1,2,4);
+}
+function drawWater(sx,sy,gx,gy){
+  ctx.fillStyle=CLIM.water; ctx.fillRect(sx,sy,TILE,TILE);
+  ctx.strokeStyle="rgba(255,255,255,.22)"; ctx.lineWidth=2;
+  const ph=CLOCK*1.7+(gx*7+gy*13)*0.6;                  // per-tile phase → no lockstep shimmer
+  for(let i=0;i<3;i++){ const yy=sy+9+i*11+Math.sin(ph+i*2.1)*1.6; ctx.beginPath();
+    ctx.moveTo(sx+4,yy); ctx.quadraticCurveTo(sx+TILE/2,yy+4+Math.sin(ph*1.3+i)*2,sx+TILE-4,yy); ctx.stroke(); }
+  const land=(dx,dy)=>{ const n=tileAt(gx+dx,gy+dy); return n!==T_WATER && n!==T_BRIDGE && n!==-1; };
+  if(land(0,-1)){ ctx.fillStyle="rgba(0,0,0,.2)"; ctx.fillRect(sx,sy,TILE,6); }      // the bank's shade
+  ctx.fillStyle="rgba(255,255,255,.3)";                                                  // foam along the shore
+  if(land(0,-1)) ctx.fillRect(sx,sy+5,TILE,2);
+  if(land(0,1))  ctx.fillRect(sx,sy+TILE-3,TILE,3);
+  if(land(-1,0)) ctx.fillRect(sx,sy,3,TILE);
+  if(land(1,0))  ctx.fillRect(sx+TILE-3,sy,3,TILE);
+}
+function drawPathTile(sx,sy,gx,gy){
+  const p=(dx,dy)=>{ const n=tileAt(gx+dx,gy+dy); return n===-1 || PATHLIKE.has(n); };
+  const n=p(0,-1), s=p(0,1), w=p(-1,0), e=p(1,0), R=11, I=3;
+  const x=sx+(w?0:I), y=sy+(n?0:I), wd=TILE-(w?0:I)-(e?0:I), ht=TILE-(n?0:I)-(s?0:I);
+  const rad=[(!n&&!w)?R:0,(!n&&!e)?R:0,(!s&&!e)?R:0,(!s&&!w)?R:0];
+  ctx.fillStyle="rgba(0,0,0,.16)"; rr4(x,y+2,wd,ht,rad); ctx.fill();                   // worn edge
+  ctx.fillStyle=CLIM.flora==="snow" ? "#d8cdb4" : "#caa86a"; rr4(x,y,wd,ht,rad); ctx.fill();
+  const h=hash2(gx+11,gy+5);
+  ctx.fillStyle="rgba(0,0,0,.12)";
+  ctx.beginPath(); ctx.arc(sx+9+h*22,sy+10+((h*71)%1)*20,1.8,0,7);
+  ctx.arc(sx+28-h*14,sy+29-((h*37)%1)*12,1.4,0,7); ctx.fill();
+}
+function drawBridgeTile(sx,sy){
+  ctx.fillStyle="#8a5a2f"; ctx.fillRect(sx+2,sy,TILE-4,TILE);
+  ctx.strokeStyle="rgba(0,0,0,.28)"; ctx.lineWidth=2;
+  for(let i=0;i<4;i++){ ctx.beginPath(); ctx.moveTo(sx+2,sy+i*10+1); ctx.lineTo(sx+TILE-2,sy+i*10+1); ctx.stroke(); }
+  ctx.fillStyle="#5e3f26"; ctx.fillRect(sx+1,sy,4,TILE); ctx.fillRect(sx+TILE-5,sy,4,TILE);   // rails
+}
+// base layer of one outdoor tile
+function drawGround(t,sx,sy,gx,gy){
+  if(t===T_WATER){ drawWater(sx,sy,gx,gy); return; }
+  if(t===T_BRIDGE){ drawWater(sx,sy,gx,gy); drawBridgeTile(sx,sy); return; }
+  if(t===T_PATH||t===T_GATE){ grassBase(sx,sy,gx,gy); drawPathTile(sx,sy,gx,gy); return; }
+  if(t===T_GRASS||t===T_TALL||t===T_FLOW||t===T_SNOW){ drawTile(t,sx,sy,gx,gy); return; }   // world.js: flora details
+  grassBase(sx,sy,gx,gy);                               // under trees, rocks, buildings, props
+}
+
+/* ---------- tall things on single tiles ---------- */
+function treeKind(h){
+  const c=AREAS[AREA].climate;
+  if(c==="karli") return "pine";
+  if(c==="bozkir"||c==="ruzgarli") return h<0.55 ? "poplar" : "round";
+  if(c==="volkanik") return "charred";
+  return "round";
+}
+function drawTree(sx,sy,gx,gy){
+  const h=hash2(gx*3+1,gy*7+2), cx=sx+TILE/2, by=sy+TILE-4, kind=treeKind(h);
+  const sway=Math.sin(CLOCK*1.1+gx*0.9+gy*1.7)*1.1;
+  ctx.fillStyle="rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(cx+3,by+1,15,6,0,0,7); ctx.fill();
+  ctx.fillStyle=CLIM.treeTrunk;
+  if(kind==="pine"){
+    ctx.fillRect(cx-3,by-12,6,12);
+    for(let i=0;i<3;i++){ const w=17-i*4, y0=by-10-i*12;
+      ctx.fillStyle=i%2?CLIM.treeB:CLIM.treeA; ctx.beginPath();
+      ctx.moveTo(cx-w,y0); ctx.lineTo(cx+sway*(i+1)*0.3,y0-18); ctx.lineTo(cx+w,y0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.85)"; ctx.beginPath();                              // snow on the boughs
+      ctx.moveTo(cx-w*0.5,y0-9); ctx.lineTo(cx,y0-18); ctx.lineTo(cx+w*0.5,y0-9); ctx.closePath(); ctx.fill(); }
+  } else if(kind==="poplar"){                           // kavak: tall and narrow
+    ctx.fillRect(cx-2.5,by-16,5,16);
+    ctx.fillStyle=CLIM.treeA; ctx.beginPath(); ctx.ellipse(cx+sway*0.6,by-34,9,26,0,0,7); ctx.fill();
+    ctx.fillStyle=CLIM.treeB; ctx.beginPath(); ctx.ellipse(cx-3+sway*0.6,by-38,4.5,17,0,0,7); ctx.fill();
+  } else {
+    ctx.fillRect(cx-4,by-15,8,15);
+    const charred=kind==="charred";
+    ctx.fillStyle=charred ? "#3a2a24" : CLIM.treeA;
+    for(const [dx,dy,r] of [[-8,-25,12],[8,-24,12],[sway,-34,14]]){ ctx.beginPath(); ctx.arc(cx+dx,by+dy,r,0,7); ctx.fill(); }
+    ctx.fillStyle=charred ? "#5a3a2a" : CLIM.treeB;
+    ctx.beginPath(); ctx.arc(cx-5+sway,by-36,8,0,7); ctx.fill();
+    if(charred){ ctx.fillStyle=CLIM.accent; for(const [dx,dy] of [[-9,-22],[7,-30],[1,-40]]){ ctx.beginPath(); ctx.arc(cx+dx,by+dy,2,0,7); ctx.fill(); } }
+    else if(CLIM.flora==="apricot" && h>0.35){           // fruit on the branch
+      ctx.fillStyle="#f3a23a";
+      for(const [dx,dy] of [[-10,-24],[6,-21],[2,-37],[11,-30]]){ ctx.beginPath(); ctx.arc(cx+dx+sway*0.5,by+dy,2.6,0,7); ctx.fill(); } }
+  }
+}
+function drawRock(sx,sy,gx,gy){
+  const h=hash2(gx*5+3,gy*3+7), cx=sx+TILE/2, by=sy+TILE-5;
+  ctx.fillStyle="rgba(0,0,0,.16)"; ctx.beginPath(); ctx.ellipse(cx+2,by+2,17,6,0,0,7); ctx.fill();
+  const a=14+h*4, b=18+((h*13)%1)*5;
+  ctx.fillStyle=shadeHex(CLIM.rock,-26); ctx.beginPath();
+  ctx.moveTo(cx-17,by); ctx.lineTo(cx-a,by-b*0.7); ctx.lineTo(cx-5,by-b-6); ctx.lineTo(cx+9,by-b-2);
+  ctx.lineTo(cx+17,by-b*0.45); ctx.lineTo(cx+16,by); ctx.closePath(); ctx.fill();
+  ctx.fillStyle=CLIM.rock; ctx.beginPath();
+  ctx.moveTo(cx-a+1,by-b*0.7); ctx.lineTo(cx-5,by-b-6); ctx.lineTo(cx+9,by-b-2); ctx.lineTo(cx+4,by-b*0.5); ctx.lineTo(cx-8,by-b*0.4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.14)"; ctx.beginPath();
+  ctx.moveTo(cx-5,by-b-6); ctx.lineTo(cx+9,by-b-2); ctx.lineTo(cx+2,by-b+3); ctx.closePath(); ctx.fill();
+  if(CLIM.flora==="snow"){ ctx.fillStyle="rgba(255,255,255,.9)"; ctx.beginPath(); ctx.ellipse(cx+1,by-b-3,9,3.5,0.1,0,7); ctx.fill(); }
+}
+function drawSign(sx,sy){
+  ctx.fillStyle="rgba(0,0,0,.16)"; ctx.beginPath(); ctx.ellipse(sx+TILE/2+2,sy+TILE-4,9,3.5,0,0,7); ctx.fill();
+  ctx.fillStyle="#6b4a2a"; ctx.fillRect(sx+TILE/2-2,sy+18,4,18);
+  ctx.fillStyle="#d8b877"; roundRect(sx+7,sy+6,TILE-14,16,3); ctx.fill();
+  ctx.strokeStyle="#8a6a3a"; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle="rgba(90,60,30,.6)"; ctx.fillRect(sx+12,sy+11,16,2); ctx.fillRect(sx+12,sy+15,11,2);
+}
+function drawGateArch(sx,sy){
+  ctx.fillStyle="#8a7654"; ctx.fillRect(sx+2,sy+2,8,TILE-4); ctx.fillRect(sx+TILE-10,sy+2,8,TILE-4);   // posts
+  ctx.fillStyle="#a8946c"; ctx.fillRect(sx+2,sy+2,8,4); ctx.fillRect(sx+TILE-10,sy+2,8,4);
+  ctx.strokeStyle="#a8946c"; ctx.lineWidth=7; ctx.beginPath(); ctx.arc(sx+TILE/2,sy+8,TILE/2-6,Math.PI,0); ctx.stroke();
+  ctx.strokeStyle="#6e5c40"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(sx+TILE/2,sy+8,TILE/2-2.5,Math.PI,0); ctx.stroke();
+}
+// village props: apricot drying trays, a fountain, a fence
+function drawProp(t,sx,sy,gx,gy){
+  if(t===T_SERGI){
+    ctx.fillStyle="rgba(0,0,0,.15)"; ctx.fillRect(sx+5,sy+TILE-8,TILE-6,5);
+    ctx.fillStyle="#8a6038"; roundRect(sx+3,sy+10,TILE-6,TILE-16,3); ctx.fill();
+    ctx.fillStyle="#b8905a"; ctx.fillRect(sx+5,sy+12,TILE-10,TILE-20);
+    for(let r=0;r<3;r++) for(let c=0;c<5;c++){                                              // halved apricots in the sun
+      ctx.fillStyle=(r+c+gx)%3 ? "#f3a23a" : "#e2881a";
+      ctx.beginPath(); ctx.arc(sx+9+c*5.6,sy+16+r*6.4,2.3,0,7); ctx.fill(); }
+  } else if(t===T_CESME){
+    ctx.fillStyle="rgba(0,0,0,.16)"; ctx.beginPath(); ctx.ellipse(sx+TILE/2+2,sy+TILE-4,15,5,0,0,7); ctx.fill();
+    ctx.fillStyle="#b9ad96"; roundRect(sx+9,sy-2,TILE-18,TILE-8,5); ctx.fill();            // the stone back
+    ctx.fillStyle="#9a8e78"; rr4(sx+13,sy+4,TILE-26,16,[7,7,0,0]); ctx.fill();             // niche
+    ctx.fillStyle="#a89c86"; roundRect(sx+4,sy+TILE-16,TILE-8,12,4); ctx.fill();           // basin
+    ctx.fillStyle="#4ea8ff"; roundRect(sx+7,sy+TILE-14,TILE-14,6,3); ctx.fill();
+    ctx.strokeStyle="rgba(190,225,255,.9)"; ctx.lineWidth=2;                               // the spout
+    ctx.beginPath(); ctx.moveTo(sx+TILE/2,sy+13); ctx.lineTo(sx+TILE/2,sy+TILE-13+Math.sin(CLOCK*9)*1); ctx.stroke();
+  } else if(t===T_CIT){
+    ctx.fillStyle="#7a5a3a";
+    ctx.fillRect(sx,sy+16,TILE,3); ctx.fillRect(sx,sy+25,TILE,3);
+    for(const px of [3,18,33]){ ctx.fillRect(sx+px,sy+10,4,24);
+      ctx.beginPath(); ctx.moveTo(sx+px,sy+10); ctx.lineTo(sx+px+2,sy+6); ctx.lineTo(sx+px+4,sy+10); ctx.fill(); }
+  }
+}
+
+/* ---------- buildings: whole houses, not tiles ---------- */
+// Find the buildings (connected T_BLD/T_DOOR cells) and what covers what, once per area.
+function structuresOf(id){
+  const a=AREA_CACHE[id];
+  if(a.struct) return a.struct;
+  const g=a.grid, H=g.length, Wd=g[0].length, seen=new Set(), bld=[];
+  const isB=(x,y)=>x>=0&&y>=0&&x<Wd&&y<H && (g[y][x]===T_BLD||g[y][x]===T_DOOR);
+  for(let y=0;y<H;y++) for(let x=0;x<Wd;x++){
+    if(!isB(x,y) || seen.has(x+","+y)) continue;
+    const b={x0:x,y0:y,x1:x,y1:y,door:null,kind:"house"}, q=[[x,y]]; seen.add(x+","+y);
+    while(q.length){ const [cx,cy]=q.pop();
+      b.x0=Math.min(b.x0,cx); b.x1=Math.max(b.x1,cx); b.y0=Math.min(b.y0,cy); b.y1=Math.max(b.y1,cy);
+      if(g[cy][cx]===T_DOOR) b.door={x:cx,y:cy};
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const k=(cx+dx)+","+(cy+dy);
+        if(isB(cx+dx,cy+dy) && !seen.has(k)){ seen.add(k); q.push([cx+dx,cy+dy]); } } }
+    const to=b.door && a.exits[b.door.x+","+b.door.y] ? a.exits[b.door.x+","+b.door.y].to : "";
+    b.kind = to.startsWith("sifa") ? "healer" : to.startsWith("dukkan") ? "shop"
+           : to.startsWith("bekci") ? "hall" : to.startsWith("usta") ? "usta" : "house";
+    bld.push(b);
+  }
+  const land=(LANDMARKS[id]||[]), cover=new Set();
+  for(const l of land) for(let y=l.y;y<l.y+l.h;y++) for(let x=l.x;x<l.x+l.w;x++) cover.add(x+","+y);
+  return a.struct={bld, land, cover};
+}
+function drawWindow(x,y){
+  ctx.fillStyle="#5e4530"; roundRect(x-1,y-1,14,17,3); ctx.fill();
+  ctx.fillStyle=NIGHT>0.05 ? `rgba(255,${200+Math.sin(CLOCK*1.3+x)*12|0},110,${0.35+NIGHT*0.65})` : "#3d4d60";
+  roundRect(x+1,y+1,10,13,2); ctx.fill();
+  ctx.fillStyle="#5e4530"; ctx.fillRect(x+5.2,y+1,1.6,13); ctx.fillRect(x+1,y+7,10,1.6);
+  if(NIGHT>0.05){ ctx.save(); ctx.globalAlpha=NIGHT*0.2; ctx.fillStyle="#ffcb6b";
+    ctx.beginPath(); ctx.arc(x+6,y+7,16,0,7); ctx.fill(); ctx.restore(); }
+}
+function drawDoorway(x,by){                               // x = left of the tile, by = its bottom
+  ctx.fillStyle="#3a2618"; rr4(x+9,by-33,22,33,[10,10,0,0]); ctx.fill();
+  ctx.fillStyle="#6b4428"; rr4(x+11,by-31,18,31,[8,8,0,0]); ctx.fill();
+  ctx.fillStyle="rgba(0,0,0,.2)"; ctx.fillRect(x+19.3,by-31,1.4,31);
+  ctx.fillStyle="#f3c23a"; ctx.beginPath(); ctx.arc(x+25,by-14,1.8,0,7); ctx.fill();
+  if(NIGHT>0.05){ ctx.save(); ctx.globalAlpha=NIGHT*0.28; ctx.fillStyle="#ffcb6b";
+    ctx.beginPath(); ctx.arc(x+20,by-36,15,0,7); ctx.fill(); ctx.restore(); }
+}
+function drawBuilding(b,camX,camY){
+  const x=b.x0*TILE-camX, y=b.y0*TILE-camY, w=(b.x1-b.x0+1)*TILE, h=(b.y1-b.y0+1)*TILE, by=y+h;
+  const k=b.kind, hv=hash2(b.x0*9+1,b.y0*4+3);
+  const wall = k==="healer" ? "#f1ead9" : k==="hall" ? "#cdbf9f" : hv<0.5 ? "#dcc69c" : "#d3b98c";
+  const roof = k==="hall" ? "#75604a" : "#8f7350", top=y-10, RH=17;          // the roof rises above the footprint
+  ctx.fillStyle="rgba(0,0,0,.2)"; ctx.fillRect(x+5,by-3,w+2,7);               // shadow on the ground
+  ctx.fillStyle=wall; ctx.fillRect(x+2,top+RH,w-4,by-(top+RH));
+  ctx.fillStyle="rgba(0,0,0,.07)";                                            // stone courses
+  for(let i=0;i<w*h/420;i++){ const r=hash2(b.x0+i*7,b.y0+i*3), r2=(r*61)%1;
+    ctx.fillRect(x+6+r*(w-26), top+RH+6+r2*(by-top-RH-14), 12+r2*8, 2); }
+  ctx.fillStyle="rgba(0,0,0,.10)"; ctx.fillRect(x+w-8,top+RH,6,by-(top+RH));  // shaded side
+  if(h>TILE){ ctx.fillStyle="#7a5a3a"; ctx.fillRect(x+2,by-TILE-3,w-4,4); }   // hatıl: the wooden tie beam
+  ctx.fillStyle=shadeHex(roof,-18); roundRect(x-4,top+3,w+8,RH,4); ctx.fill();          // flat earth roof
+  ctx.fillStyle=roof; roundRect(x-4,top,w+8,RH-3,4); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.16)"; ctx.fillRect(x-2,top+1,w+4,3);
+  ctx.fillStyle="#5e4530"; for(let bx=x+7; bx<x+w-8; bx+=13) ctx.fillRect(bx,top+RH,5,4);   // beam ends
+  // on the roof
+  if(k==="usta"){                                         // trays of apricots drying
+    for(let tx=x+5; tx<x+w-22; tx+=24){ ctx.fillStyle="#8a6038"; ctx.fillRect(tx,top+2,20,9);
+      ctx.fillStyle="#f3a23a"; for(let i=0;i<8;i++){ ctx.beginPath(); ctx.arc(tx+3.4+(i%4)*4.4,top+4.4+Math.floor(i/4)*4,1.7,0,7); ctx.fill(); } }
+  } else if(k==="hall"){                                  // a keep's parapet
+    ctx.fillStyle=shadeHex(roof,14); for(let bx=x-4; bx<x+w; bx+=16) ctx.fillRect(bx,top-7,10,8);
+  } else if(k==="house"){
+    ctx.fillStyle="#b9ad96"; roundRect(x+8,top+3,16,7,3.5); ctx.fill();                    // loğ: the roof roller
+    ctx.fillStyle="#6e5a48"; ctx.fillRect(x+w-18,top-9,9,12);                              // chimney
+    if(hv>0.3){ ctx.fillStyle="rgba(235,235,240,.35)";
+      for(let i=0;i<3;i++){ const t=(CLOCK*0.5+i/3)%1; ctx.beginPath();
+        ctx.arc(x+w-13.5+Math.sin(t*5+i)*4, top-12-t*26, 3+t*5, 0, 7); ctx.globalAlpha=1-t; ctx.fill(); }
+      ctx.globalAlpha=1; }
+  }
+  // doors and windows, column by column
+  for(let c=b.x0;c<=b.x1;c++){
+    const cx=c*TILE-camX, isDoor=b.door ? b.door.x===c : (c===b.x0 && k==="house");
+    if(isDoor) drawDoorway(cx,by); else drawWindow(cx+13,by-30);
+    if(h>TILE) drawWindow(cx+13,by-TILE-28);
+  }
+  // what kind of place it is
+  const dx=(b.door ? b.door.x : b.x0)*TILE-camX;
+  if(k==="healer"){                                       // apricot-coloured cross over the door
+    ctx.fillStyle="#fff"; roundRect(dx+11,by-54,18,18,4); ctx.fill();
+    ctx.fillStyle="#f3a23a"; ctx.fillRect(dx+18,by-51,4,12); ctx.fillRect(dx+14,by-47,12,4);
+  } else if(k==="shop"){                                  // striped awning, a crate of apricots
+    for(let i=0;i<6;i++){ ctx.fillStyle=i%2?"#f4ead2":"#c0452f";
+      ctx.beginPath(); ctx.moveTo(dx+2+i*6,by-40); ctx.lineTo(dx+8+i*6,by-40); ctx.lineTo(dx+6+i*6.6,by-29); ctx.lineTo(dx-1+i*6.6,by-29); ctx.closePath(); ctx.fill(); }
+    const cxr=dx+(b.door && b.door.x<b.x1 ? TILE+6 : -TILE+10);
+    ctx.fillStyle="#8a6038"; ctx.fillRect(cxr,by-12,22,12); ctx.fillStyle="#6b4a2a"; ctx.fillRect(cxr,by-7,22,1.5);
+    ctx.fillStyle="#f3a23a"; for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(cxr+4+i*5,by-13,3,0,7); ctx.fill(); }
+  } else if(k==="hall"){                                  // the guardian's banner (the seal's colour)
+    const bx=dx+(b.door && b.door.x>b.x0 ? -22 : TILE+8), sw=Math.sin(CLOCK*2+b.x0)*1.5;
+    ctx.fillStyle="#5e4530"; ctx.fillRect(bx-1,by-58,2.5,30);
+    ctx.fillStyle=TYPE_COLOR.Su; ctx.beginPath(); ctx.moveTo(bx+1,by-57); ctx.lineTo(bx+17,by-55+sw);
+    ctx.lineTo(bx+17,by-35+sw); ctx.lineTo(bx+9,by-40+sw*0.5); ctx.lineTo(bx+1,by-34); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,.8)"; ctx.beginPath(); ctx.arc(bx+9,by-48+sw*0.6,3,0,7); ctx.fill();
+  }
+}
+
+/* ---------- landmarks: one per village ---------- */
+const LANDMARKS={
+  bahce:    [{x:8,  y:2, w:3, h:2, kind:"kervansaray"}],
+  kanyon:   [{x:6,  y:1, w:2, h:4, kind:"selale"}],
+  nemrut:   [{x:6,  y:4, w:3, h:3, kind:"baslar"}],
+  aslantepe:[{x:11, y:3, w:1, h:1, kind:"aslan"}, {x:13, y:3, w:1, h:1, kind:"aslan", flip:true}],
+  kar:      [{x:10, y:1, w:4, h:2, kind:"zirve"}],
+};
+function drawLandmark(l,camX,camY){
+  const x=l.x*TILE-camX, y=l.y*TILE-camY, w=l.w*TILE, h=l.h*TILE, by=y+h;
+  if(l.kind==="kervansaray"){                             // Battalgazi: caravanserai gate in the old walls
+    const st="#d2c09a", dk="#a8946c", top=y-16;
+    ctx.fillStyle="rgba(0,0,0,.2)"; ctx.fillRect(x+4,by-3,w+4,8);
+    ctx.fillStyle=st; ctx.fillRect(x,top+14,w,by-top-14);
+    for(let i=0;i<8;i++) ctx.fillRect(x+2+i*15,top+4,10,12);                                // battlements
+    ctx.fillStyle=dk;
+    for(let r=0;r<5;r++) for(let c=0;c<5;c++) ctx.fillRect(x+6+c*24+(r%2)*12,top+24+r*14,14,1.5);
+    for(const tx of [x-6,x+w-18]){ ctx.fillStyle=st; ctx.fillRect(tx,top-6,24,by-top+6);    // towers
+      for(let i=0;i<2;i++) ctx.fillRect(tx+1+i*14,top-14,8,9);
+      ctx.fillStyle="#5e4c36"; ctx.fillRect(tx+9,top+14,6,14); }
+    ctx.fillStyle="#3a2c20"; ctx.beginPath(); ctx.moveTo(x+42,by); ctx.lineTo(x+42,by-40);  // the pointed portal
+    ctx.quadraticCurveTo(x+60,by-76,x+78,by-40); ctx.lineTo(x+78,by); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="#8a7350"; ctx.lineWidth=4; ctx.stroke();
+    ctx.fillStyle="#5a3a22"; ctx.fillRect(x+46,by-34,13,34); ctx.fillRect(x+61,by-34,13,34);   // wooden leaves
+    if(NIGHT>0.05){ ctx.save(); ctx.globalAlpha=NIGHT*0.35; ctx.fillStyle="#ffcb6b";
+      for(const lx of [x+34,x+86]){ ctx.beginPath(); ctx.arc(lx,by-44,16,0,7); ctx.fill(); } ctx.restore(); }
+  } else if(l.kind==="selale"){                           // Tohma: the waterfall into the pool
+    ctx.fillStyle=shadeHex(CLIM.rock,-34); ctx.fillRect(x-4,y-8,w+8,h+8);
+    ctx.fillStyle=shadeHex(CLIM.rock,-12);
+    for(let i=0;i<7;i++){ const r=hash2(i*3,l.x); ctx.beginPath();
+      ctx.ellipse(x+((i%2)?w-10:10)+r*8, y+10+i*23, 15, 12, r, 0, 7); ctx.fill(); }
+    const fx=x+w/2-17;
+    ctx.fillStyle="#9fd8f5"; ctx.fillRect(fx,y-8,34,h+8);
+    ctx.fillStyle="rgba(255,255,255,.75)";
+    for(let i=0;i<9;i++){ const t=(CLOCK*0.9+i*0.137)%1;
+      ctx.fillRect(fx+3+((i*11)%29), y-8+t*(h+2), 2.5, 16); }
+    ctx.fillStyle="rgba(255,255,255,.9)";                                                 // foam where it lands
+    for(let i=0;i<5;i++){ ctx.beginPath(); ctx.arc(fx+3+i*7, by+1+Math.sin(CLOCK*5+i)*2, 6, 0, 7); ctx.fill(); }
+    ctx.fillStyle="rgba(255,255,255,.22)"; ctx.beginPath(); ctx.ellipse(x+w/2,by+2,34,10,0,0,7); ctx.fill();
+  } else if(l.kind==="baslar"){                           // Köz: the stone heads of Nemrut
+    ctx.fillStyle=shadeHex(CLIM.rock,-40); ctx.beginPath(); ctx.moveTo(x-6,by);
+    ctx.lineTo(x+14,by-34); ctx.lineTo(x+w/2,by-52); ctx.lineTo(x+w-14,by-34); ctx.lineTo(x+w+6,by); ctx.closePath(); ctx.fill();
+    const head=(hx,hy,s)=>{ const st="#b9ab90", dk="#8a7d66";
+      ctx.fillStyle="rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(hx+3,hy+2,15*s,5*s,0,0,7); ctx.fill();
+      ctx.fillStyle=dk; ctx.beginPath(); ctx.moveTo(hx-12*s,hy-30*s); ctx.lineTo(hx,hy-62*s); ctx.lineTo(hx+12*s,hy-30*s); ctx.closePath(); ctx.fill();  // tall cap
+      ctx.fillStyle=st; roundRect(hx-13*s,hy-34*s,26*s,34*s,6*s); ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.14)"; ctx.fillRect(hx-13*s,hy-34*s,7*s,34*s);
+      ctx.fillStyle=dk; ctx.fillRect(hx-9*s,hy-24*s,7*s,2.4*s); ctx.fillRect(hx+2*s,hy-24*s,7*s,2.4*s);   // brows
+      ctx.fillRect(hx-1*s,hy-22*s,2.4*s,9*s); ctx.fillRect(hx-6*s,hy-9*s,12*s,2.2*s); };                  // nose, mouth
+    head(x+22,by-6,0.85); head(x+w-22,by-8,0.9); head(x+w/2,by-2,1.15);
+  } else if(l.kind==="aslan"){                            // Höyük: the gate lions of Aslantepe
+    const st="#c9bc9e", dk="#9c8f74", f=l.flip?-1:1, cx=x+TILE/2;
+    ctx.fillStyle="rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(cx+2,by-3,17,5,0,0,7); ctx.fill();
+    ctx.fillStyle=dk; ctx.fillRect(x+4,by-12,TILE-8,10);                                     // plinth
+    ctx.save(); ctx.translate(cx,by-12); ctx.scale(f,1);
+    ctx.fillStyle=st; ctx.beginPath(); ctx.ellipse(-3,-11,12,11,0,0,7); ctx.fill();          // haunches
+    ctx.fillRect(4,-20,6,20);                                                                // foreleg
+    ctx.fillStyle=dk; ctx.beginPath(); ctx.arc(7,-27,11,0,7); ctx.fill();                    // mane
+    ctx.fillStyle=st; ctx.beginPath(); ctx.arc(9,-27,8,0,7); ctx.fill();                     // face
+    ctx.fillStyle="#5e5442"; ctx.fillRect(10,-29,2,2); ctx.fillRect(13,-24,4,1.6);
+    ctx.restore();
+  } else if(l.kind==="zirve"){                            // Beydağı: the summit
+    ctx.fillStyle="#7d8ea2"; ctx.beginPath(); ctx.moveTo(x-16,by); ctx.lineTo(x+w*0.3,y-18);
+    ctx.lineTo(x+w*0.44,y+10); ctx.lineTo(x+w*0.62,y-52); ctx.lineTo(x+w+16,by); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#62748a"; ctx.beginPath(); ctx.moveTo(x+w*0.62,y-52); ctx.lineTo(x+w+16,by); ctx.lineTo(x+w*0.7,by); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#f4f9ff"; ctx.beginPath(); ctx.moveTo(x+w*0.62,y-52); ctx.lineTo(x+w*0.74,y-14);
+    ctx.lineTo(x+w*0.66,y-22); ctx.lineTo(x+w*0.6,y-10); ctx.lineTo(x+w*0.54,y-24); ctx.lineTo(x+w*0.5,y-12); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x+w*0.3,y-18); ctx.lineTo(x+w*0.38,y+2); ctx.lineTo(x+w*0.3,y-4); ctx.lineTo(x+w*0.22,y+6); ctx.closePath(); ctx.fill();
+  }
+}
+
+/* ============================================================
+   drawWorld — ground, then everything tall in baseline order
+   ============================================================ */
+function drawWorld(){
+  const w=G.world; if(!w){ ctx.fillStyle="#0b1322"; ctx.fillRect(0,0,W,H); return; }
+  if(w.camX==null) snapCam(w);
+  const camX=Math.round(w.camX), camY=Math.round(w.camY);
+  const indoor=!!(AREAS[AREA] && AREAS[AREA].interior);
+  const x0=Math.max(0,Math.floor(camX/TILE)), y0=Math.max(0,Math.floor(camY/TILE));
+  const x1=Math.min(MAPW-1,Math.floor((camX+W)/TILE)), y1=Math.min(MAPH-1,Math.floor((camY+H)/TILE));
+  const list=[];                                         // {k: baseline in world px, f: draw}
+  for(const a of actorsHere())                           // npcs.js: NPCs + the player
+    list.push({k:a.y+TILE-3, f:()=>drawActor(a,camX,camY)});
+  if(indoor){
+    ctx.fillStyle="#090c13"; ctx.fillRect(0,0,W,H);      // rooms are smaller than the stage
+    for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) drawIndoor(MAP[y][x], x*TILE-camX, y*TILE-camY, x, y);
+  } else {
+    ctx.fillStyle=CLIM.grassA; ctx.fillRect(0,0,W,H);    // no hairline seams between tiles at odd scales
+    for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) drawGround(MAP[y][x], x*TILE-camX, y*TILE-camY, x, y);
+    if(CLIM.weather==="sun") drawSun();
+    const S=structuresOf(AREA);
+    const ex0=Math.max(0,x0-1), ex1=Math.min(MAPW-1,x1+1), ey1=Math.min(MAPH-1,y1+2);   // tall things poke in from outside the view
+    for(let y=y0;y<=ey1;y++) for(let x=ex0;x<=ex1;x++){
+      const t=MAP[y][x];
+      if(t===T_GRASS||t===T_PATH||t===T_WATER||t===T_TALL||t===T_BLD||t===T_DOOR) continue;
+      if(S.cover.has(x+","+y)) continue;                 // a landmark stands here
+      const sx=x*TILE-camX, sy=y*TILE-camY, base=(y+1)*TILE;
+      if(t===T_TREE)      list.push({k:base, f:()=>drawTree(sx,sy,x,y)});
+      else if(t===T_ROCK) list.push({k:base, f:()=>drawRock(sx,sy,x,y)});
+      else if(t===T_SIGN) list.push({k:base, f:()=>drawSign(sx,sy)});
+      else if(t===T_GATE) list.push({k:base-TILE+4, f:()=>drawGateArch(sx,sy)});   // you walk through it
+      else if(t===T_SERGI||t===T_CESME||t===T_CIT) list.push({k:base, f:()=>drawProp(t,sx,sy,x,y)});
+    }
+    for(const b of S.bld)  if(b.x1>=ex0-1 && b.x0<=ex1+1) list.push({k:(b.y1+1)*TILE, f:()=>drawBuilding(b,camX,camY)});
+    for(const l of S.land) list.push({k:(l.y+l.h)*TILE, f:()=>drawLandmark(l,camX,camY)});
+  }
+  list.sort((a,b)=>a.k-b.k);
+  for(const o of list) o.f();
+  if(!indoor && CLIM.weather && CLIM.weather!=="sun") drawWeather(camX,camY);   // rain / snow / leaves fall in front
+  drawParts(true,camX,camY);                             // footstep dust / grass bursts
+  if(!indoor) drawAmbient();                             // day/night tint outdoors only
+}
+
+/* ============================================================
+   BATTLE BACKDROP — sky, two ridges, the village's landmark on
+   the horizon, textured ground. Tinted by battleClim().
+   ============================================================ */
+function horizonMark(home,hz,col){
+  ctx.fillStyle=col;
+  if(home==="bahce"){                                    // the old walls
+    ctx.fillRect(250,hz-22,230,22);
+    for(let i=0;i<15;i++) ctx.fillRect(252+i*15.4,hz-29,9,8);
+    for(const tx of [236,470]){ ctx.fillRect(tx,hz-40,24,40); ctx.fillRect(tx,hz-47,8,8); ctx.fillRect(tx+16,hz-47,8,8); }
+    ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.moveTo(352,hz); ctx.lineTo(352,hz-12);
+    ctx.quadraticCurveTo(365,hz-28,378,hz-12); ctx.lineTo(378,hz); ctx.fill();
+  } else if(home==="kanyon"){                            // canyon walls and the fall
+    ctx.beginPath(); ctx.moveTo(0,hz); ctx.lineTo(0,hz-150); ctx.lineTo(70,hz-140); ctx.lineTo(96,hz-90); ctx.lineTo(150,hz-70); ctx.lineTo(176,hz); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(W,hz); ctx.lineTo(W,hz-130); ctx.lineTo(W-80,hz-118); ctx.lineTo(W-112,hz-60); ctx.lineTo(W-170,hz); ctx.fill();
+    ctx.fillStyle="rgba(210,240,255,.7)"; ctx.fillRect(100,hz-88,7,88);
+    ctx.fillStyle="rgba(255,255,255,.5)"; for(let i=0;i<4;i++){ const t=(CLOCK*0.8+i/4)%1; ctx.fillRect(101+i%2*3,hz-88+t*84,2,8); }
+  } else if(home==="nemrut"){                            // the cone, glowing; heads at its foot
+    ctx.beginPath(); ctx.moveTo(500,hz); ctx.lineTo(606,hz-128); ctx.lineTo(640,hz-128); ctx.lineTo(760,hz); ctx.fill();
+    const g=ctx.createRadialGradient(623,hz-130,2,623,hz-130,46);
+    g.addColorStop(0,"rgba(255,170,80,.75)"); g.addColorStop(1,"rgba(255,120,60,0)");
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(623,hz-130,46,0,7); ctx.fill();
+    ctx.fillStyle=col; for(const hx of [288,316,344]){ ctx.fillRect(hx,hz-20,16,20); ctx.beginPath(); ctx.moveTo(hx,hz-20); ctx.lineTo(hx+8,hz-38); ctx.lineTo(hx+16,hz-20); ctx.fill(); }
+  } else if(home==="aslantepe"){                         // the mound and its gate
+    ctx.beginPath(); ctx.ellipse(400,hz,190,40,0,Math.PI,0); ctx.fill();
+    for(const gx of [372,414]) ctx.fillRect(gx,hz-58,12,22);
+    ctx.fillRect(366,hz-64,66,8);
+  } else if(home==="kar"){                               // sharp snowy peaks
+    for(const [px,ph,pw] of [[150,150,120],[330,120,110],[620,165,140]]){
+      ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(px-pw,hz); ctx.lineTo(px,hz-ph); ctx.lineTo(px+pw,hz); ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.85)"; ctx.beginPath(); ctx.moveTo(px,hz-ph); ctx.lineTo(px+pw*0.28,hz-ph*0.72);
+      ctx.lineTo(px+pw*0.1,hz-ph*0.78); ctx.lineTo(px,hz-ph*0.66); ctx.lineTo(px-pw*0.12,hz-ph*0.8); ctx.lineTo(px-pw*0.26,hz-ph*0.72); ctx.fill(); }
+  } else if(home==="gunes"){                             // dunes
+    ctx.beginPath(); ctx.ellipse(210,hz,240,34,0,Math.PI,0); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(610,hz,220,24,0,Math.PI,0); ctx.fill();
+  } else if(home==="ruzgar"){                            // a row of poplars
+    for(let i=0;i<9;i++){ const px=120+i*70+((i*37)%23), ph=44+((i*53)%22), sw=Math.sin(CLOCK*1.4+i)*2;
+      ctx.beginPath(); ctx.ellipse(px+sw,hz-ph*0.55,7,ph*0.55,0,0,7); ctx.fill(); ctx.fillRect(px-1,hz-8,2,8); }
+  }
+}
+function bg(platforms){
+  const BC=battleClim(), hz=BT.hor, k=W/820, wk=BC.weather, overcast=wk==="rain"||wk==="snow";
+  const home=(AREAS[AREA] && AREAS[AREA].parent) || AREA || "bahce";
+  const sky=BC.sky || ["#24406e","#3a5a86","#c9a36b"], mtn=BC.mtn||"#2c3f5e", gnd=BC.gnd||"#7d6a3f";
+  let g=ctx.createLinearGradient(0,0,0,hz+40);
+  g.addColorStop(0,sky[0]); g.addColorStop(.6,sky[1]); g.addColorStop(1,sky[2]);
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  if(NIGHT>0.2 && !overcast){                            // stars come out
+    ctx.fillStyle="#fff";
+    for(let i=0;i<46;i++){ const r=hash2(i,7), r2=hash2(i,19);
+      ctx.globalAlpha=(NIGHT-0.2)*(0.5+0.5*Math.sin(CLOCK*1.5+i*2.4)); ctx.fillRect(r*W, r2*(hz-36), 1.6, 1.6); }
+    ctx.globalAlpha=1;
+  }
+  if(!overcast){                                         // sun by day, moon by night
+    ctx.fillStyle=`rgba(255,225,170,${0.65*(1-NIGHT)})`; ctx.beginPath(); ctx.arc(W*0.86,52,32,0,7); ctx.fill();
+    if(NIGHT>0.05){ ctx.fillStyle=`rgba(232,238,250,${0.9*NIGHT})`; ctx.beginPath(); ctx.arc(W*0.86,52,22,0,7); ctx.fill();
+      ctx.fillStyle=sky[0]; ctx.globalAlpha=NIGHT; ctx.beginPath(); ctx.arc(W*0.86+9,46,19,0,7); ctx.fill(); ctx.globalAlpha=1; }
+  }
+  ctx.fillStyle=overcast ? "rgba(60,70,86,.5)" : "rgba(255,255,255,.2)";     // drifting clouds
+  for(let i=0;i<(overcast?7:4);i++){
+    const cx=((i*230+CLOCK*(5+i*1.7))%(W+260))-130, cy=30+((i*47)%56);
+    for(const [dx,dy,rx,ry] of [[0,0,44,13],[-26,5,28,10],[28,6,30,10]]){ ctx.beginPath(); ctx.ellipse(cx+dx,cy+dy,rx,ry,0,0,7); ctx.fill(); }
+  }
+  const dx=Math.sin(CLOCK*0.07)*5;                       // far ridge: paler, drifts a little
+  ctx.fillStyle=shadeHex(mtn,26); ctx.beginPath(); ctx.moveTo(-20,hz);
+  for(const [px,ph] of [[60,60],[150,28],[250,84],[340,40],[450,96],[560,36],[660,70],[760,30]]) ctx.lineTo(px+dx,hz-ph);
+  ctx.lineTo(W+20,hz); ctx.closePath(); ctx.fill();
+  ctx.fillStyle=mtn; ctx.beginPath(); ctx.moveTo(0,hz);  // near ridge
+  ctx.lineTo(120*k,hz-100); ctx.lineTo(230*k,hz);
+  ctx.lineTo(360*k,hz-130); ctx.lineTo(520*k,hz);
+  ctx.lineTo(650*k,hz-80);  ctx.lineTo(W,hz); ctx.closePath(); ctx.fill();
+  horizonMark(home, hz, shadeHex(mtn,-18));
+  g=ctx.createLinearGradient(0,hz,0,H);                  // ground, darker toward the viewer
+  g.addColorStop(0,gnd); g.addColorStop(1,shadeHex(gnd,-36));
+  ctx.fillStyle=g; ctx.fillRect(0,hz,W,H-hz);
+  ctx.save(); ctx.globalAlpha=.35; ctx.fillStyle=BC.grassA||"#6e9650"; ctx.fillRect(0,hz,W,34); ctx.restore();
+  ctx.fillStyle="rgba(0,0,0,.07)";                       // furrows give it depth
+  for(let i=0;i<6;i++){ const yy=hz+18+i*i*7.5; ctx.beginPath(); ctx.ellipse(W/2+((i*97)%120)-60,yy,W*0.62,3+i*1.4,0,0,7); ctx.fill(); }
+  ctx.fillStyle=shadeHex(BC.tall||"#3f7d3a",-6);         // tufts near the viewer
+  for(let i=0;i<12;i++){ const r=hash2(i,3), tx=r*W, ty=hz+46+((r*91)%1)*70, s=0.8+((r*13)%1)*0.9;
+    ctx.beginPath(); ctx.moveTo(tx-5*s,ty); ctx.lineTo(tx-2*s,ty-11*s); ctx.lineTo(tx,ty-2*s); ctx.lineTo(tx+3*s,ty-13*s); ctx.lineTo(tx+6*s,ty); ctx.closePath(); ctx.fill(); }
+  if(platforms){
+    platform(BT.eX, BT.eY+50, 118, 19, gnd);             // enemy
+    platform(BT.pX, BT.pY+62, 176, 27, gnd);             // player
+  }
+  if(wk) battleWeather(wk);                              // light weather ambience behind the creatures
+}
+function platform(cx,cy,rw,rh,gnd){
+  ctx.save();
+  ctx.globalAlpha=.5; ctx.fillStyle=shadeHex(gnd,-40); ctx.beginPath(); ctx.ellipse(cx,cy+3,rw,rh,0,0,7); ctx.fill();
+  ctx.globalAlpha=.6; ctx.fillStyle=shadeHex(gnd,-20); ctx.beginPath(); ctx.ellipse(cx,cy,rw,rh,0,0,7); ctx.fill();
+  ctx.globalAlpha=.25; ctx.fillStyle=shadeHex(gnd,30); ctx.beginPath(); ctx.ellipse(cx,cy-rh*0.25,rw*0.86,rh*0.55,0,0,7); ctx.fill();
+  ctx.restore();
+}

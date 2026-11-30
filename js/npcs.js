@@ -8,6 +8,7 @@
      talk(npc)  async script run when the player talks to them
      sight      tiles they watch in `dir`; with `trainer` they challenge on sight
      show()     optional: only present while it returns true
+     roam       true → wanders a tile at a time near its spot (grass only)
    ============================================================ */
 
 /* ---------- looks (drawAvatar reads these) ---------- */
@@ -38,7 +39,8 @@ function playerLook(){ return LOOKS[G.look] || LOOKS.p1; }
 /* ---------- registries (filled by act files) ---------- */
 const NPCS={};          // areaId → [npc, …]
 const AREA_ENTER={};    // areaId → function run each time the player enters that area
-const TRAINERS={};      // id → { name, cls, party:[[speciesId,lvl],…]|fn, money, intro, win, after, soft?, loseText? }
+const TRAINERS={};
+const WHO_LOOK={};       // speaker name → look id, for the portrait in the dialogue box      // id → { name, cls, party:[[speciesId,lvl],…]|fn, money, intro, win, after, soft?, loseText? }
 
 function npcsHere(){ return (NPCS[AREA]||[]).filter(n=>!n.show || n.show()); }
 function npcAt(x,y){
@@ -102,19 +104,47 @@ function spotCheck(){
   return false;
 }
 
-/* ---------- drawing: everyone standing in the area, back to front ---------- */
-function drawActors(camX,camY){
-  const w=G.world, list=npcsHere().map(n=>({y:n.y*TILE, n}));
-  list.push({y:w.py+0.5, me:true});
-  list.sort((a,b)=>a.y-b.y);
-  for(const a of list){
-    if(a.me){ drawAvatar(w.px-camX, w.py-camY, w.dir, w.moving, w.t, playerLook()); continue; }
-    const n=a.n, sx=n.x*TILE-camX, sy=n.y*TILE-camY;
-    drawAvatar(sx, sy, n.dir||"down", false, 0, LOOKS[n.look]||LOOKS.koylu);
-    if(n.alertUntil && CLOCK<n.alertUntil){         // spotted you
-      ctx.fillStyle="#fff"; roundRect(sx+13,sy-22,14,18,4); ctx.fill();
-      ctx.fillStyle="#d8342a"; ctx.font="bold 15px 'Segoe UI',system-ui,sans-serif"; ctx.textAlign="center";
-      ctx.fillText("!", sx+20, sy-8);
-    }
+/* ---------- actors: everyone standing in the area ----------
+   scenery.js drawWorld sorts these with trees and buildings by baseline. */
+function actorsHere(){
+  const w=G.world;
+  const out=npcsHere().map(n=>{
+    const k=n.mt>0 ? 1-n.mt : 1;                        // mid-step: between (fx,fy) and (x,y)
+    return { n, x:(n.mt>0 ? n.fx+(n.x-n.fx)*k : n.x)*TILE, y:(n.mt>0 ? n.fy+(n.y-n.fy)*k : n.y)*TILE };
+  });
+  out.push({me:true, x:w.px, y:w.py});
+  return out;
+}
+function drawActor(a,camX,camY){
+  const w=G.world;
+  if(a.me){ drawAvatar(w.px-camX, w.py-camY, w.dir, w.moving, w.t, playerLook()); return; }
+  const n=a.n, sx=a.x-camX, sy=a.y-camY;
+  drawAvatar(sx, sy, n.dir||"down", n.mt>0, 1-(n.mt||0), LOOKS[n.look]||LOOKS.koylu);
+  if(n.alertUntil && CLOCK<n.alertUntil){             // spotted you
+    ctx.fillStyle="#fff"; roundRect(sx+13,sy-22,14,18,4); ctx.fill();
+    ctx.fillStyle="#d8342a"; ctx.font="bold 15px 'Segoe UI',system-ui,sans-serif"; ctx.textAlign="center";
+    ctx.fillText("!", sx+20, sy-8);
+  }
+}
+/* Roaming: an NPC with roam:true strolls one tile at a time, on grass only
+   (never onto a path or a doorstep) and never more than two tiles from where
+   it was placed. n.x/n.y is always the tile it occupies or is stepping onto,
+   so collision and talking keep working mid-step. */
+function updateNpcs(dt){
+  if(DLG.active || G.cut) return;
+  const w=G.world;
+  for(const n of npcsHere()){
+    if(n.mt>0){ n.mt=Math.max(0, n.mt-dt/0.36); continue; }
+    if(!n.roam) continue;
+    if(n.hx==null){ n.hx=n.x; n.hy=n.y; n.wait=1+Math.random()*3; }
+    n.wait-=dt; if(n.wait>0) continue;
+    n.wait=1.8+Math.random()*3.4;
+    const dir=["up","down","left","right"][Math.floor(Math.random()*4)], [dx,dy]=DIRV[dir];
+    const x=n.x+dx, y=n.y+dy, t=tileAt(x,y);
+    n.dir=dir;
+    if((t!==T_GRASS && t!==T_FLOW) || npcAt(x,y)) continue;
+    if(Math.abs(x-n.hx)>2 || Math.abs(y-n.hy)>2) continue;
+    if((x===w.tx && y===w.ty) || (w.moving && x===w.toX && y===w.toY)) continue;
+    n.fx=n.x; n.fy=n.y; n.x=x; n.y=y; n.mt=1;
   }
 }

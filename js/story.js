@@ -13,7 +13,7 @@
 const DLG={ active:false, queue:[], cur:null, shown:0, acc:0, done:false,
             resolve:null, choices:null, cancel:null, pick:0 };
 const dlgEl=$("#dialog"), dlgWho=$("#dialog .who"), dlgTxt=$("#dialog .txt"),
-      dlgNext=$("#dialog .next"), dlgCh=$("#dialog-choices");
+      dlgNext=$("#dialog .next"), dlgCh=$("#dialog-choices"), dlgFace=$("#dialog .face");
 const TEXT_CPS=[26,48,110,Infinity];                // SET.text → characters per second
 
 function say(lines){ return runDialog(lines, null, null); }
@@ -38,6 +38,15 @@ function nextLine(){
   DLG.cur=DLG.queue.shift(); DLG.shown=0; DLG.acc=0; DLG.done=false;
   dlgWho.textContent=DLG.cur.who||"";
   dlgWho.classList.toggle("hidden", !DLG.cur.who);
+  // portrait: the speaker's head, if we know what they look like
+  const look=LOOKS[WHO_LOOK[DLG.cur.who]];
+  dlgFace.classList.toggle("hidden", !look);
+  if(look){
+    const c=dlgFace.getContext("2d"), s=dlgFace.width/56*2.2;
+    c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,dlgFace.width,dlgFace.height);
+    c.setTransform(s,0,0,s, dlgFace.width/2-20*s, dlgFace.height/2-7*s);   // head centre (20,5) → canvas centre
+    withCtx(c, ()=>drawAvatar(0,0,"down",false,0,look));
+  }
   dlgTxt.textContent="";
   dlgNext.classList.add("hidden");
   dlgCh.classList.add("hidden"); dlgCh.innerHTML="";

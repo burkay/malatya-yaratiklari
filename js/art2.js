@@ -46,7 +46,7 @@ const ART2={
   // ---- Su line ----
   caglakan(h){ const {col,shade}=h;                    // dorsal fins like a waterfall's spray
     ctx.fillStyle=shade(col,55);
-    for(let i=0;i<4;i++){ const x=-30+i*16, y=Math.sin(i)*10-(19-i*2);
+    for(let i=0;i<4;i++){ const x=-30+i*16, y=Math.sin(i+CLOCK*2.2)*9-(19-i*2);
       ctx.beginPath(); ctx.moveTo(x-8,y+5); ctx.lineTo(x-1,y-13); ctx.lineTo(x+7,y+5); ctx.closePath(); ctx.fill(); }
     ctx.beginPath(); ctx.moveTo(-44,2); ctx.lineTo(-62,-12); ctx.lineTo(-58,6); ctx.lineTo(-62,20); ctx.closePath(); ctx.fill();
     h.paint("tohmakan");

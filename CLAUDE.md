@@ -269,7 +269,30 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       `art2.js`, usually `h.paint(base)` plus new parts; `size` scales a
       species. ⑥ **Yaratık Defteri** (K / 📖): `G.dex` (1 seen, 2 owned),
       `DEX_ORDER`, screen `dex`. Saves keep `moves` per creature and `dex`.
-- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.2 done, next is v2.3** —
+- [x] v2.3 — **görsel dünya** (v2 plan, step 4; branch `v2`): ① `scenery.js`
+      owns the outdoors. Ground: `grassBase` (hash-varied, no checkerboard),
+      `drawPathTile` (joins neighbours, rounded ends), `drawWater` (banks +
+      foam). ② **depth**: `drawWorld` paints the ground, then sorts trees,
+      rocks, signs, props, buildings, landmarks and actors by baseline — the
+      player walks behind tree tops and roofs. ③ **buildings** are found per
+      area (`structuresOf`: connected `T_BLD`/`T_DOOR`) and drawn whole as
+      flat-roofed stone houses; `kind` comes from where the door leads
+      (healer / shop / hall / usta / house). ④ **landmarks** (`LANDMARKS`,
+      `drawLandmark`): kervansaray, Tohma waterfall, Nemrut heads, Aslantepe
+      lions, Beydağı summit; props `T_SERGI`/`T_CESME`/`T_CIT`; `T_LAND`
+      blocks the ground under a landmark. ⑤ **battle backdrop** (`bg`):
+      stars/moon at night, clouds, two ridges, the village's landmark on the
+      horizon (`horizonMark`), textured ground. ⑥ `fx.js`: per-type move
+      effects (`castFx` → ms to wait; `FX`/`drawFx`), creatures slide in
+      (`enterT`), and drawn SVG `icon(name)`s replace emoji in the HUD,
+      world buttons, battle commands and item lists. ⑦ scene changes use an
+      iris (`#flash.closed`, `flashTo`). ⑧ dialogue portraits (`WHO_LOOK`
+      maps a speaker name to a look). ⑨ map screen (H): `MAP_POS`,
+      `MAP_LINKS`, visited flags `v_<area>`. ⑩ NPCs can `roam`; a travelling
+      healer stands in each village beyond Tohma. ⑪ a few creature parts
+      move (leaf, wings, tails, frill). Deferred to v2.5 with their story:
+      buildings/interiors for the six later villages.
+- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.3 done, next is v2.4** —
       see `PLAN.md` (Turkish) for every decision and the version order
       v2.0 → v3.0. Key rules that override older notes in this file:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
@@ -310,10 +333,14 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   - `story.js` — dialogue box (`say`/`ask`), story flags.
   - `battle.js` — Gen-1 math, arena (`BT`,`bg`,`drawBattle`), HUD sync,
     menus, AI, turn flow, capture, EXP, `endBattle`.
+  - `fx.js` — battle move effects (`castFx`), SVG `ICONS` / `icon()`.
   - `grow.js` — learnsets (`defaultMoves`, `teachMove`), evolution
     (`runEvolutions`, `evolveScene`, `drawEvo`), journal state (`dexMark`).
   - `world.js` — tiles, `CLIMATES`, area + room builders, `AREAS`, movement,
-    exits/locks, encounters, healer, tile/avatar/world rendering.
+    exits/locks, encounters, healer; `drawTile` (grass flora), `drawIndoor`,
+    `drawAvatar`, weather.
+  - `scenery.js` — outdoor look: ground edges, trees, rocks, props, whole
+    buildings, landmarks, `drawWorld` (depth-sorted), battle backdrop `bg`.
   - `npcs.js` — `LOOKS`, NPC/trainer engine (see v2.1), registries
     `NPCS` / `AREA_ENTER` / `TRAINERS`.
   - `act1.js` — Act 1 cast, trainer teams, scripts, `objective()`,
@@ -375,6 +402,14 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   be re-enterable: decide what to do from flags, because a save can resume
   mid-scene. Give rewards in the same statement group as the flag that
   records them.
+- **Outdoor art** lives in `scenery.js`. A new tall thing = a tile constant
+  in `world.js` (add to `BLOCKED`) + a branch in `drawWorld`'s object loop;
+  give it a baseline `k` so it sorts against the player. A landmark = an
+  entry in `LANDMARKS[area]` (`x,y,w,h,kind`) + a `drawLandmark` branch; the
+  tiles under it must already be blocked (use `T_LAND` on open ground).
+  Don't draw anything tall in the ground pass or it will never overlap
+  actors correctly. UI glyphs: add to `ICONS` and use `icon(name)` — no emoji
+  in new UI.
 - **Adding a building**: `rect(…,T_BLD)` + one `T_DOOR` on its bottom row,
   an exit on the door to an `AREAS` entry built with `buildRoom(w,h,out)`
   (`interior:true, parent, climate:"ic"`). NPCs behind a `T_COUNTER` can be

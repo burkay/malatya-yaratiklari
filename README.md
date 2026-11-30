@@ -30,10 +30,11 @@ device.
 | --- | --- | --- |
 | Move | Arrow keys / **WASD** | D-pad |
 | Talk, read signs, advance dialogue | **Space** / **Enter** / **Z** | **A** |
-| Party & collection (Yaratıklarım) | **C** | **B** or 👥 |
-| Bag (items) | **I** | 🎒 |
-| Creature journal (Yaratık Defteri) | **K** | 📖 |
-| Settings (volume, text and battle speed) | **Esc** | ⚙️ |
+| Party & collection (Yaratıklarım) | **C** | **B** or the team button |
+| Bag (items) | **I** | bag button |
+| Creature journal (Yaratık Defteri) | **K** | book button |
+| Map | **H** | map button |
+| Settings (volume, text and battle speed) | **Esc** | gear button |
 | Close a menu / cancel | **Esc** / **X** | **B** or the button |
 | Fullscreen | **F** | Settings → Tam ekran |
 | Mute | **M** | Settings |
@@ -53,6 +54,10 @@ device.
   conditions, speed-based run, capture math.
 - **Party of up to 6** with mid-battle switching and Gen-1 EXP split; free
   village healers; jars, healing items, shops and a bag.
+- A world drawn in code: regional flat-roofed houses, apricot drying trays,
+  a landmark per village (caravanserai gate, Tohma waterfall, Nemrut heads,
+  Aslantepe lions, Beydağı summit), depth so you walk behind trees and
+  roofs, per-type move effects and layered battle backdrops.
 - **Overworld of 8 climate/weather villages** (temperate, river-canyon,
   volcanic, steppe, snowy, rainy, sunny, windy) with per-climate palettes,
   vegetation, fauna, **animated weather** and a day/night cycle.

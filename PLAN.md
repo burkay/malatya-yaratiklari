@@ -1,8 +1,28 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1 ve v2.2 Büyüme tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
-> Sıradaki: v2.3 Görsel dünya. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme ve v2.3 Görsel dünya tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Sıradaki: v2.4 Ses. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v2.3'te yapılanlar
+
+- **Zemin:** Dama tahtası gitti. Yollar birbirine bağlanıyor ve uçları yuvarlak; suyun kıyısı ve köpüğü var.
+- **Derinlik:** Ağaç tepelerinin ve damların arkasından geçiyorsun.
+- **Ağaçlar iklime göre:** Battalgazi'de meyveli kayısı ağaçları, Beydağı'nda karlı çamlar, bozkırda kavaklar, Köz'de kömürleşmiş ağaçlar.
+- **Yöresel evler:** Düz toprak damlı taş evler, hatıl, damda loğ taşı ve baca dumanı. Usta evinin damında kayısı sergisi,
+  şifahane beyaz badanalı, bakkalın tentesi, konağın sancağı var. Pencereler gece ışık veriyor.
+- **Köy eşyaları:** Kayısı sergileri, çeşme, çit.
+- **Simge yapılar:** Battalgazi kervansaray kapısı, Tohma şelalesi, Köz'de Nemrut taş başları, Höyük'te Aslantepe aslanları, Beydağı zirvesi.
+- **Savaş manzarası:** Gece yıldız ve ay, bulutlar, iki sıra dağ, ufukta o köyün simge yapısı.
+- **Hamle efektleri:** Meyve çekirdek fırlatıyor, Su fışkırıyor, Ateş alev topu atıyor, Taş yukarıdan yağıyor, Ruh iki kesikle vuruyor.
+  Yaratıklar sahneye kayarak giriyor.
+- **Arayüz:** Konuşanın portresi diyalog kutusunda; harita ekranı (H); sahne geçişlerinde iris; üst çubuk, savaş komutları ve
+  eşyalarda emoji yerine çizilmiş ikonlar.
+- **Canlılık:** Bazı köylüler geziniyor; bazı yaratıkların yaprağı, kanadı, kuyruğu, yakası oynuyor.
+- **Gezgin şifacı:** Tohma'dan sonraki altı köyün tabelasının yanında birer şifacı duruyor.
+
+**Sonraya bırakılanlar:** Kalan altı köyün yapıları ve iç mekânları, o köylerin hikâyesiyle birlikte (v2.5) gelecek.
+Sonuç ekranı ve diyalog metinlerindeki birkaç emoji yerinde duruyor. Başlık ekranına logo çizilmedi.
 
 ## v2.2'de yapılanlar
 

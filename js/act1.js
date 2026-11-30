@@ -159,13 +159,13 @@ async function irmakTalk(){
    WHO STANDS WHERE
    ============================================================ */
 NPCS.bahce=[
-  { id:"dursun", x:13,y:5, dir:"down", look:"bahcivan",
+  { id:"dursun", x:13,y:5, dir:"down", look:"bahcivan", roam:true,
     talk:showQuest({ who:"Bahçıvan Dursun", species:"dutkus", flag:"q_dutkus",
       ask:"Ağaçlar çiçek açmadı, Dutkuşlar da bahçeye uğramaz oldu. Bir tanesini yakalayıp bana gösterir misin? Özledim keratayı.",
       thanks:"A, Dutkuş! Demek hâlâ buralardalar; içim rahatladı. Al, bir Bakır Küp'le iki Gün Kurusu senin olsun.",
       after:"Dutkuş'una iyi bak. Çiçekler açınca yine gel.",
       reward:()=>{ give("bakir",1); give("kuru",2); } }) },
-  { id:"elif", x:8,y:8, dir:"up", look:"cocuk",
+  { id:"elif", x:8,y:8, dir:"up", look:"cocuk", roam:true,
     talk:talk("Elif", ()=> G.party.length
       ? ["Otların içinde yürürsen vahşi yaratıklar çıkar. Önce canını azalt, sonra küp at; öyle daha kolay yakalanıyor!",
          "Tek yoldaşla Tohma'ya gitme derim. Buradaki Dutkuş'la Kömeş, Su türüne karşı çok işe yarar."]
@@ -203,3 +203,18 @@ NPCS.kanyon=[
 NPCS.bekci_t =[ { id:"irmak", x:5,y:2, dir:"down", look:"irmak", talk:irmakTalk } ];
 NPCS.sifa_t  =[ { id:"sifaci_t", x:4,y:1, dir:"down", look:"sifaci", talk:()=>useHealer("Şifacı Zehra") } ];
 NPCS.dukkan_t=[ { id:"bakkal_t", x:4,y:1, dir:"down", look:"bakkal", talk:shopTalk("Bakkal Cemal", ["kup","bakir","kuru","pestil","pekmez"]) } ];
+
+/* ---------- travelling healers ----------
+   The villages beyond Tohma get their own buildings with their story (v2.5).
+   Until then a healer waits by each village sign, so roaming there is safe. */
+for(const [area,x,y] of [["nemrut",12,3],["aslantepe",13,2],["kar",9,7],["yagmur",9,7],["gunes",11,7],["ruzgar",9,7]])
+  NPCS[area]=[ { id:"sifaci_"+area, x, y, dir:"down", look:"sifaci", talk:()=>useHealer("Gezgin Şifacı") } ];
+
+// who gets which face in the dialogue box
+Object.assign(WHO_LOOK,{
+  "Zeliha Nine":"nine", "Poyraz":"poyraz", "Irmak":"irmak", "Kürek":"defineci",
+  "Kerem":"cirak", "Sami":"balikci", "Derya":"sazci",
+  "Bahçıvan Dursun":"bahcivan", "Elif":"cocuk", "Hasan Dede":"dede", "Nuri Amca":"dede", "Gülsüm":"koylu",
+  "Şifacı Hatice":"sifaci", "Şifacı Zehra":"sifaci", "Gezgin Şifacı":"sifaci", "Şifacı":"sifaci",
+  "Bakkal Rıza":"bakkal", "Bakkal Cemal":"bakkal",
+});

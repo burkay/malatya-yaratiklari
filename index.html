@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#05080f">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Malatya Yaratıkları</title>
-<link rel="stylesheet" href="css/style.css?v=2.2">
+<link rel="stylesheet" href="css/style.css?v=2.3">
 </head>
 <body>
 
@@ -34,10 +34,11 @@
     <div id="world-party"></div>
     <div id="world-quest"></div>
     <div id="world-btns">
-      <button id="dexBtn" title="Yaratık Defteri (K)">📖</button>
-      <button id="teamBtn" title="Yaratıklarım (C)">👥</button>
-      <button id="bagBtn" title="Çanta (I)">🎒</button>
-      <button id="setBtn" title="Ayarlar (Esc)">⚙️</button>
+      <button id="mapBtn" data-ic="map" title="Harita (H)"></button>
+      <button id="dexBtn" data-ic="book" title="Yaratık Defteri (K)"></button>
+      <button id="teamBtn" data-ic="team" title="Yaratıklarım (C)"></button>
+      <button id="bagBtn" data-ic="bag" title="Çanta (I)"></button>
+      <button id="setBtn" data-ic="gear" title="Ayarlar (Esc)"></button>
     </div>
     <div id="world-toast"></div>
   </div>
@@ -114,7 +115,7 @@
   <div id="screen-shop" class="screen dim hidden">
     <div class="panel">
       <h2 id="shop-title">Bakkal</h2>
-      <p>Altının: <b id="shop-money">0</b> 🪙</p>
+      <p>Altının: <b id="shop-money">0</b> <span data-ic="coin"></span></p>
       <div id="shop-list"></div>
       <button class="btn-primary" id="btn-shop-close">Çık</button>
     </div>
@@ -145,6 +146,17 @@
 
   <!-- Evolution: the scene is drawn on the canvas (grow.js), text comes through the dialogue box -->
   <div id="screen-evo" class="hidden"></div>
+
+  <!-- Map -->
+  <div id="screen-map" class="screen dim hidden">
+    <div class="panel wide">
+      <div class="panel-head">
+        <h2>Malatya Haritası</h2>
+        <button class="btn-ghost" id="btn-map-close">Kapat</button>
+      </div>
+      <canvas id="map-canvas" width="1280" height="580"></canvas>
+    </div>
+  </div>
 
   <!-- Save slots -->
   <div id="screen-slots" class="screen dim hidden">
@@ -183,6 +195,7 @@
   <div id="dialog-choices" class="hidden"></div>
   <div id="dialog" class="hidden">
     <div class="who hidden"></div>
+    <canvas class="face hidden" width="128" height="128"></canvas>
     <div class="txt"></div>
     <div class="next hidden">▼</div>
   </div>
@@ -202,18 +215,20 @@
 <!-- Plain scripts, loaded in order (no build, no modules — works from file://) -->
 <!-- ?v= is a cache-buster: bump it on every release (same number as VERSION in js/data.js),
      otherwise browsers can mix a new index.html with stale cached scripts. -->
-<script src="js/data.js?v=2.2"></script>
-<script src="js/core.js?v=2.2"></script>
-<script src="js/audio.js?v=2.2"></script>
-<script src="js/art.js?v=2.2"></script>
-<script src="js/art2.js?v=2.2"></script>
-<script src="js/story.js?v=2.2"></script>
-<script src="js/battle.js?v=2.2"></script>
-<script src="js/grow.js?v=2.2"></script>
-<script src="js/world.js?v=2.2"></script>
-<script src="js/npcs.js?v=2.2"></script>
-<script src="js/act1.js?v=2.2"></script>
-<script src="js/save.js?v=2.2"></script>
-<script src="js/ui.js?v=2.2"></script>
+<script src="js/data.js?v=2.3"></script>
+<script src="js/core.js?v=2.3"></script>
+<script src="js/audio.js?v=2.3"></script>
+<script src="js/art.js?v=2.3"></script>
+<script src="js/art2.js?v=2.3"></script>
+<script src="js/story.js?v=2.3"></script>
+<script src="js/battle.js?v=2.3"></script>
+<script src="js/fx.js?v=2.3"></script>
+<script src="js/grow.js?v=2.3"></script>
+<script src="js/world.js?v=2.3"></script>
+<script src="js/scenery.js?v=2.3"></script>
+<script src="js/npcs.js?v=2.3"></script>
+<script src="js/act1.js?v=2.3"></script>
+<script src="js/save.js?v=2.3"></script>
+<script src="js/ui.js?v=2.3"></script>
 </body>
 </html>

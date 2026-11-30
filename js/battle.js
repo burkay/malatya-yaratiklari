@@ -138,44 +138,7 @@ function log(text, sys=false){
    panel, so the action lives in the top ~310 px: enemy far (up-right, on the
    horizon), player near (down-left). */
 const BT={ hor:190, eX:W*0.73, eY:156, pX:W*0.25, pY:228, eS:1, pS:1.3 };
-function bg(platforms){
-  const BC=battleClim();
-  // battle/title backdrop — tinted by the village climate (battleClim)
-  const sky = BC.sky || ["#24406e","#3a5a86","#c9a36b"];
-  const hz=BT.hor, k=W/820;
-  const g = ctx.createLinearGradient(0,0,0,hz+40);
-  g.addColorStop(0,sky[0]); g.addColorStop(.6,sky[1]); g.addColorStop(1,sky[2]);
-  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  // sun — hidden when overcast (rain/snow climates)
-  const wk=BC.weather;
-  if(wk!=="rain"&&wk!=="snow"){
-    ctx.fillStyle="rgba(255,225,170,.65)";
-    ctx.beginPath(); ctx.arc(W*0.86,52,32,0,7); ctx.fill();
-  }
-  // mountains (Beydagi-ish silhouettes)
-  ctx.fillStyle=BC.mtn||"#2c3f5e";
-  ctx.beginPath(); ctx.moveTo(0,hz);
-  ctx.lineTo(120*k,hz-100); ctx.lineTo(230*k,hz);
-  ctx.lineTo(360*k,hz-130); ctx.lineTo(520*k,hz);
-  ctx.lineTo(650*k,hz-80);  ctx.lineTo(W,hz); ctx.lineTo(W,H); ctx.lineTo(0,H);
-  ctx.closePath(); ctx.fill();
-  // ground (slightly darker toward the viewer) + a band of local grass at the horizon
-  const gg=ctx.createLinearGradient(0,hz,0,H);
-  gg.addColorStop(0,BC.gnd||"#7d6a3f"); gg.addColorStop(1,shadeHex(BC.gnd||"#7d6a3f",-34));
-  ctx.fillStyle=gg; ctx.fillRect(0,hz,W,H-hz);
-  ctx.save(); ctx.globalAlpha=.35; ctx.fillStyle=BC.grassA||"#6e9650";
-  ctx.fillRect(0,hz,W,34); ctx.restore();
-  if(platforms){
-    platform(BT.eX, BT.eY+50, 118, 19);   // enemy
-    platform(BT.pX, BT.pY+62, 176, 27);   // player
-  }
-  if(wk) battleWeather(wk);         // light weather ambience behind the creatures
-}
-function platform(cx,cy,rw,rh){
-  const BC=battleClim();
-  ctx.save(); ctx.globalAlpha=.55; ctx.fillStyle=shadeHex(BC.gnd||"#7d6a3f",-28);
-  ctx.beginPath(); ctx.ellipse(cx,cy,rw,rh,0,0,7); ctx.fill(); ctx.restore();
-}
+// bg() and platform() — the backdrop — are in scenery.js.
 /* Stateless weather ambience for the battle arena (screen-space, no camera —
    particles derive from CLOCK + a per-index seed, so no arrays to maintain). */
 function battleWeather(wk){
@@ -276,7 +239,8 @@ function drawBattle(){
     const eLu = e.lungeT>0 ? Math.sin((1-e.lungeT/0.3)*Math.PI) : 0;
 
     // enemy: up-right (far) ; player: down-left (near)
-    const eCX=BT.eX-eLu*30, eCY=BT.eY+eLu*12, pCX=BT.pX+pLu*30, pCY=BT.pY-pLu*12;
+    const eIn=(e.enterT||0)*(e.enterT||0)*300, pIn=(p.enterT||0)*(p.enterT||0)*300;   // slide in from the sides
+    const eCX=BT.eX-eLu*30+eIn, eCY=BT.eY+eLu*12, pCX=BT.pX+pLu*30-pIn, pCY=BT.pY-pLu*12;
     ctx.save(); if(e.faintT>0) ctx.globalAlpha=1-e.faintT;
     drawCreature(e.id, eCX+eShake, eCY+eY, e.faintT>0?BT.eS-e.faintT*.5:BT.eS, -1);
     ctx.restore();
@@ -289,7 +253,8 @@ function drawBattle(){
     if(p.flashT>0){ ctx.save(); ctx.globalAlpha=p.flashT; ctx.fillStyle="#fff";
       ctx.beginPath(); ctx.arc(pCX,pCY,64,0,7); ctx.fill(); ctx.restore(); }
 
-    drawParts(false,0,0);                          // move-type VFX bursts/sparkles
+    drawFx();                                      // move effects in flight (fx.js)
+    drawParts(false,0,0);                          // impact bursts / sparkles
     // floating damage/heal numbers (fade out over the last 0.4 s)
     for(const f of FLOATERS){
       ctx.save(); ctx.globalAlpha=Math.min(1, f.t/0.4);
@@ -328,12 +293,12 @@ function backBtn(){ return btn("↩︎ Geri","","",()=>{ sfx("cancel"); rootMenu
 function rootMenu(){
   if(G.over) return;
   clearMenu();
-  btn("⚔️ Savaş","Bir hamle seç","",()=>moveMenu());
-  btn("🎒 Çanta","Küp at ya da eşya kullan","",()=>itemMenu());
+  btn(icon("sword")+" Savaş","Bir hamle seç","",()=>moveMenu());
+  btn(icon("bag")+" Çanta","Küp at ya da eşya kullan","",()=>itemMenu());
   const canSwap = benchAlive().length>0;
-  btn("🔄 Değiştir", canSwap?"Yoldaş değiştir":"Yedek yok", "",
+  btn(icon("swap")+" Değiştir", canSwap?"Yoldaş değiştir":"Yedek yok", "",
       ()=>switchMenu(false), !canSwap);
-  btn("🏃 Kaç", G.trainer?"Eğitmen savaşından kaçılmaz":"Vahşi yaratıktan kaç","",()=>tryRun());
+  btn(icon("run")+" Kaç", G.trainer?"Eğitmen savaşından kaçılmaz":"Vahşi yaratıktan kaç","",()=>tryRun());
 }
 // Bag in battle: jars (wild only) + healing items for the creature on the field.
 function itemMenu(){
@@ -342,7 +307,7 @@ function itemMenu(){
   if(!ids.length) log("Çantan boş.", true);
   for(const id of ids){
     const it=ITEMS[id], n=G.bag[id], jar=it.kind==="jar";
-    btn(`${it.icon} ${it.name}`, jar&&G.trainer ? "Eğitmen yaratığına atılmaz" : `Adet ${n} · ${it.desc}`,
+    btn(`${icon(id)} ${it.name}`, jar&&G.trainer ? "Eğitmen yaratığına atılmaz" : `Adet ${n} · ${it.desc}`,
         "", ()=>useItem(id), jar&&!!G.trainer);
   }
   backBtn();
@@ -544,7 +509,9 @@ async function applyMove(att, def, move, attackerIsPlayer){
   }
 
   if(move.kind==="damage"){
-    att.lungeT=0.3; await sleep(130);            // close in before the impact lands
+    if(move.type==="Yalın") att.lungeT=0.3;      // plain moves lunge; typed moves send something over
+    else att.flashT=0.3;
+    await rawSleep(castFx(move, attackerIsPlayer));   // fx.js: the hit lands when the effect arrives
     const {dmg,eff,crit}=calcDamage(att,def,move);
     def.hp=Math.max(0,def.hp-dmg);
     sfx(eff>1?"super":eff<1?"weak":"hit");
@@ -641,7 +608,7 @@ function benchAlive(){
 function doSwitch(idx){
   resetVolatile(G.player);                          // leaving mon loses stages/volatile
   const out=G.player.sp.name;
-  G.pIndex=idx; G.player=G.partyMon[idx];
+  G.pIndex=idx; G.player=G.partyMon[idx]; G.player.enterT=1;
   G.participated.add(idx);                          // shares EXP on a win
   log(`${out} geri döndü! Haydi, <b>${G.player.sp.name}</b>!`);
 }
@@ -690,7 +657,7 @@ async function knockout(loser){
   if(loser===G.enemy){
     await grantExp(loser);                            // Gen-1: EXP is paid per fainted foe
     if(G.fIndex < G.foes.length-1){                   // trainer sends the next creature
-      G.fIndex++; G.enemy=G.foes[G.fIndex]; dexMark(G.enemy.id,1);
+      G.fIndex++; G.enemy=G.foes[G.fIndex]; dexMark(G.enemy.id,1); G.enemy.enterT=1;
       G.participated=new Set([G.pIndex]);
       log(`${G.trainer.name}, <b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) gönderdi!`);
       await sleep(1000);
@@ -785,6 +752,7 @@ function beginBattle(foes, trainer){
   G.participated = new Set([G.pIndex]);              // for the Gen-1 EXP split
   G.trainer=trainer||null; G.foes=foes; G.fIndex=0; G.enemy=foes[0];
   dexMark(G.enemy.id,1);                             // seen → the journal
+  G.enemy.enterT=1; G.player.enterT=1; FX.length=0;
   G.sum={exp:{}, lv:{}, learned:[]};                 // shown on the result screen
   G.busy=false; G.over=false; G.runs=0;
   FLOATERS.length=0; HITSTOP=0; SHAKE.t=0; PARTS.length=0;  // no leftover juice/VFX

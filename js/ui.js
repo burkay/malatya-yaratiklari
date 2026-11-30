@@ -20,9 +20,10 @@ const screens = {
   bag:      $("#screen-bag"),
   dex:      $("#screen-dex"),
   evo:      $("#screen-evo"),
+  map:      $("#screen-map"),
 };
-const WORLDISH = new Set(["world","party","shop","bag","dex"]);
-const INGAME   = new Set(["world","party","shop","bag","dex","evo","battle","result","select"]);
+const WORLDISH = new Set(["world","party","shop","bag","dex","map"]);
+const INGAME   = new Set(["world","party","shop","bag","dex","map","evo","battle","result","select"]);
 function show(name){
   for(const k in screens) screens[k].classList.toggle("hidden", k!==name);
   G.screen = name;
@@ -51,12 +52,12 @@ function updateWorldHud(){
     h = `<span class="nm">${SPECIES[id].name}</span>`+
         `<span class="lv">Sv ${r.level}</span>`+
         `<span class="xpbar"><i style="width:${pct.toFixed(0)}%"></i></span>`+
-        `<span class="lv">👥 ${partyAlive().length}/${G.party.length}</span>`;
+        `<span class="lv">${icon("team")} ${partyAlive().length}/${G.party.length}</span>`;
   }
-  h += `<span class="lv">🪙 ${G.money}</span>`;
-  if(seals) h += `<span class="lv">🔷 ${seals}/5</span>`;
+  h += `<span class="lv">${icon("coin")} ${G.money}</span>`;
+  if(seals) h += `<span class="lv">${icon("seal")} ${seals}/5</span>`;
   el.innerHTML=h;
-  $("#world-quest").textContent = "📜 "+objective();    // act1.js
+  const q=$("#world-quest"); q.innerHTML=icon("scroll"); q.append(" "+objective());   // act1.js
 }
 let toastTimer=null;
 function toast(msg){                                  // short, non-blocking note (area names etc.)
@@ -64,13 +65,14 @@ function toast(msg){                                  // short, non-blocking not
   clearTimeout(toastTimer);
   if(msg) toastTimer=setTimeout(()=>{ el.style.opacity=0; }, 3200);
 }
+// Scene change: an iris closes on the stage, fn() swaps the scene, it opens again.
 async function flashTo(fn){
   const f=$("#flash");
-  f.style.opacity="1";
-  await sleep(170);
+  f.classList.add("closed");
+  await rawSleep(290);
   fn();
-  await sleep(50);
-  f.style.opacity="0";
+  await rawSleep(90);
+  f.classList.remove("closed");
 }
 
 /* ============================================================
@@ -109,6 +111,7 @@ function loop(now){
     if(c.shakeT>0) c.shakeT=Math.max(0,c.shakeT-dt);
     if(c.flashT>0) c.flashT=Math.max(0,c.flashT-dt*3);
     if(c.lungeT>0) c.lungeT=Math.max(0,c.lungeT-dt);
+    if(c.enterT>0) c.enterT=Math.max(0,c.enterT-dt*2.4*bs);
     if(c.dispHp!==c.hp){
       const d=c.hp-c.dispHp, step=Math.sign(d)*Math.max(0.4, Math.abs(d))*dt*4*bs;
       c.dispHp = Math.abs(step)>=Math.abs(d) ? c.hp : c.dispHp+step;
@@ -119,7 +122,7 @@ function loop(now){
     const f=FLOATERS[i]; f.t-=dt; f.y+=f.vy*dt; f.vy+=26*dt;
     if(f.t<=0) FLOATERS.splice(i,1);
   }
-  if(G.screen==="world") updateWorld(Math.min(dt,0.05));
+  if(G.screen==="world"){ updateWorld(Math.min(dt,0.05)); updateNpcs(Math.min(dt,0.05)); }
   render();
   syncBattleHud();
   requestAnimationFrame(loop);
@@ -310,6 +313,47 @@ function openDex(){
 function closeDex(){ sfx("cancel"); pressed.clear(); show("world"); }
 
 /* ============================================================
+   MAP (H): the eight villages and the roads between them.
+   A village shows its name once you have been there.
+   ============================================================ */
+const MAP_POS={ bahce:[92,64], kanyon:[222,64], nemrut:[352,64], kar:[470,64], yagmur:[572,64],
+                aslantepe:[92,152], gunes:[92,238], ruzgar:[222,238] };
+const MAP_LINKS=[["bahce","kanyon"],["kanyon","nemrut"],["nemrut","kar"],["kar","yagmur"],
+                 ["bahce","aslantepe"],["aslantepe","gunes"],["gunes","ruzgar"]];
+function buildMap(){
+  const c=$("#map-canvas"), x=c.getContext("2d"), s=c.width/640;
+  x.setTransform(s,0,0,s,0,0); x.clearRect(0,0,640,290);
+  const here=(AREAS[AREA] && AREAS[AREA].parent) || AREA, seen=id=>!!G.flags["v_"+id];
+  x.lineCap="round";
+  for(const [a,b] of MAP_LINKS){                       // roads
+    const known=seen(a)&&seen(b);
+    x.strokeStyle=known ? "#caa86a" : "rgba(159,179,214,.3)"; x.lineWidth=known?6:3;
+    x.setLineDash(known?[]:[4,7]);
+    x.beginPath(); x.moveTo(MAP_POS[a][0],MAP_POS[a][1]); x.lineTo(MAP_POS[b][0],MAP_POS[b][1]); x.stroke();
+  }
+  x.setLineDash([]);
+  x.textAlign="center";
+  for(const id of Object.keys(MAP_POS)){
+    const [px,py]=MAP_POS[id], a=AREAS[id], cl=CLIMATES[a.climate], ok=seen(id);
+    if(id===here){ x.fillStyle="rgba(243,162,58,.25)"; x.beginPath(); x.arc(px,py,27+Math.sin(CLOCK*3)*2,0,7); x.fill(); }
+    x.fillStyle=ok ? cl.grassA : "#2a3a5c"; x.beginPath(); x.arc(px,py,18,0,7); x.fill();
+    x.lineWidth=3; x.strokeStyle=id===here ? "#f3a23a" : ok ? shadeHex(cl.grassA,-50) : "#3d5080"; x.stroke();
+    if(ok){ x.fillStyle=cl.accent; x.beginPath(); x.arc(px,py,6,0,7); x.fill(); }
+    else { x.fillStyle="#6f86b8"; x.font="bold 18px 'Segoe UI',system-ui,sans-serif"; x.fillText("?",px,py+6); }
+    x.fillStyle=ok ? "#eaf0ff" : "#6f86b8"; x.font="600 12.5px 'Segoe UI',system-ui,sans-serif";
+    x.fillText(ok ? a.name : "???", px, py+36);
+    if(ok){ const lo=Math.min(...a.enc.map(e=>e.lo)), hi=Math.max(...a.enc.map(e=>e.hi));
+      x.fillStyle="#9fb3d6"; x.font="11px 'Segoe UI',system-ui,sans-serif";
+      x.fillText(`Sv ${lo}–${hi}`, px, py+50); }
+  }
+}
+function openMap(){
+  if(G.screen!=="world" || DLG.active || G.cut) return;
+  sfx("select"); pressed.clear(); buildMap(); show("map");
+}
+function closeMap(){ sfx("cancel"); pressed.clear(); show("world"); }
+
+/* ============================================================
    SHOP (gezgin tüccar)
    ============================================================ */
 let SHOP={ stock:ITEM_ORDER, who:"Bakkal" };           // what the open shop sells
@@ -321,9 +365,9 @@ function buildShop(){
     const it=ITEMS[id], have=G.bag[id]||0, afford=G.money>=it.price;
     const row=document.createElement("div"); row.className="shop-row";
     const info=document.createElement("div"); info.className="si";
-    info.innerHTML=`<b>${it.icon} ${it.name}</b><span>${it.desc} · elinde ${have}</span>`;
+    info.innerHTML=`<b>${icon(id)} ${it.name}</b><span>${it.desc} · elinde ${have}</span>`;
     const buy=document.createElement("button");
-    buy.textContent=`${it.price} 🪙`;
+    buy.innerHTML=`${it.price} ${icon("coin")}`;
     buy.disabled=!afford;
     buy.addEventListener("click",()=>{
       if(G.money<it.price) return;
@@ -363,10 +407,11 @@ function useBagItem(itemId, id){
   if(!(G.bag[itemId]>0)) bagPick=null;
   buildBag();
 }
-function bagRow(title, sub, btnLabel, fn, disabled){
+function bagRow(title, sub, btnLabel, fn, disabled, ic){
   const row=document.createElement("div"); row.className="shop-row";
   const info=document.createElement("div"); info.className="si";
   const b=document.createElement("b"); b.textContent=title;
+  if(ic) b.insertAdjacentHTML("afterbegin", icon(ic)+" ");
   const s=document.createElement("span"); s.textContent=sub;
   info.append(b,s); row.appendChild(info);
   if(btnLabel){
@@ -379,7 +424,7 @@ function buildBag(){
   const wrap=$("#bag-list"); wrap.innerHTML="";
   if(bagPick){                                       // step 2: who gets it?
     const it=ITEMS[bagPick];
-    $("#bag-title").textContent=`${it.icon} ${it.name}: kime?`;
+    $("#bag-title").textContent=`${it.name}: kime?`;
     for(const id of G.party){
       const {r,mx,hp}=rosterHp(id);
       const st = hp<=0 ? " · bayılmış" : (r.st && ST[r.st] ? " · "+ST[r.st].tag : "");
@@ -394,9 +439,9 @@ function buildBag(){
   if(!ids.length){ const p=document.createElement("p"); p.textContent="Çantan boş."; wrap.appendChild(p); }
   for(const id of ids){
     const it=ITEMS[id], usable=it.kind!=="jar";
-    wrap.appendChild(bagRow(`${it.icon} ${it.name} × ${G.bag[id]}`,
+    wrap.appendChild(bagRow(`${it.name} × ${G.bag[id]}`,
       usable ? it.desc : it.desc+" · savaşta, vahşi yaratığa atılır",
-      usable ? "Kullan" : "", ()=>{ sfx("select"); bagPick=id; buildBag(); }, !G.party.length));
+      usable ? "Kullan" : "", ()=>{ sfx("select"); bagPick=id; buildBag(); }, !G.party.length, id));
   }
 }
 function openBag(){
@@ -530,6 +575,7 @@ document.addEventListener("keydown",e=>{
       if(k==="c"||k==="C"){ openParty(); e.preventDefault(); }
       else if(k==="i"||k==="I"||k==="ı"||k==="İ"){ openBag(); e.preventDefault(); }   // TR keyboards send ı / İ
       else if(k==="k"||k==="K"){ openDex(); e.preventDefault(); }
+      else if(k==="h"||k==="H"){ openMap(); e.preventDefault(); }
       else if(k==="Escape"){ openSettings(); e.preventDefault(); }
       else if(KEYMAP[k]){ pressed.add(KEYMAP[k]); e.preventDefault(); }
       else if(isConfirm(k)){ if(!e.repeat){ ensureAudio(); interact(); } e.preventDefault(); }
@@ -540,6 +586,7 @@ document.addEventListener("keydown",e=>{
     case "shop":     if(isCancel(k)){ closeShop(); e.preventDefault(); } break;
     case "bag":      if(isCancel(k)||k==="i"||k==="I"||k==="ı"||k==="İ"){ closeBag(); e.preventDefault(); } break;
     case "dex":      if(isCancel(k)||k==="k"||k==="K"){ closeDex(); e.preventDefault(); } break;
+    case "map":      if(isCancel(k)||k==="h"||k==="H"){ closeMap(); e.preventDefault(); } break;
     case "name":     if(k==="Escape"){ sfx("cancel"); goTitle(); e.preventDefault(); } break;
     case "settings": if(isCancel(k)){ closeSettings(); e.preventDefault(); } break;
     case "slots":    if(isCancel(k)){ sfx("cancel"); goTitle(); e.preventDefault(); } break;
@@ -616,6 +663,9 @@ $("#bagBtn").addEventListener("click",()=>{ ensureAudio(); openBag(); });
 $("#btn-bag-close").addEventListener("click",()=>closeBag());
 $("#dexBtn").addEventListener("click",()=>{ ensureAudio(); openDex(); });
 $("#btn-dex-close").addEventListener("click",()=>closeDex());
+$("#mapBtn").addEventListener("click",()=>{ ensureAudio(); openMap(); });
+$("#btn-map-close").addEventListener("click",()=>closeMap());
+for(const el of document.querySelectorAll("[data-ic]")) el.innerHTML=icon(el.dataset.ic);   // drawn icons (fx.js)
 $("#btn-name-back").addEventListener("click",()=>{ sfx("cancel"); goTitle(); });
 $("#btn-name-ok").addEventListener("click",()=>{ ensureAudio(); confirmName(); });
 $("#setBtn").addEventListener("click",()=>{ ensureAudio(); openSettings(); });

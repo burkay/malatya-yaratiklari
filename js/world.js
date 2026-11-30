@@ -7,9 +7,11 @@ const TILE=40;
 let MAPW=24, MAPH=16;                        // size of the loaded area (set by loadArea)
 const T_GRASS=0,T_TALL=1,T_PATH=2,T_WATER=3,T_TREE=4,T_ROCK=5,T_BLD=6,T_SIGN=7,T_FLOW=8,T_BRIDGE=9,T_GATE=10,T_NPC=11,T_HEAL=12,T_SNOW=13,
       T_DOOR=14,                             // building door (outdoors): walkable, leads inside
-      T_FLOOR=15,T_WALL=16,T_MAT=17,T_TABLE=18,T_SHELF=19,T_RUG=20,T_BED=21,T_COUNTER=22;  // interiors
+      T_FLOOR=15,T_WALL=16,T_MAT=17,T_TABLE=18,T_SHELF=19,T_RUG=20,T_BED=21,T_COUNTER=22,  // interiors
+      T_LAND=23,                             // ground under a landmark (scenery.js draws it)
+      T_SERGI=24,T_CESME=25,T_CIT=26;        // village props: apricot trays, fountain, fence
 const BLOCKED=new Set([T_WATER,T_TREE,T_ROCK,T_BLD,T_SIGN,T_NPC,T_HEAL,
-                       T_WALL,T_TABLE,T_SHELF,T_BED,T_COUNTER]);   // gates, doors and mats are walkable exits
+                       T_WALL,T_TABLE,T_SHELF,T_BED,T_COUNTER,T_LAND,T_SERGI,T_CESME,T_CIT]);   // gates, doors and mats are walkable exits
 let MAP=null, AREA=null, EXITS={};
 const SIGN_TEXT={};
 const DIRV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
@@ -103,6 +105,9 @@ function buildBahce(){
   rect(6,4,7,5,T_BLD);   set(6,5,T_DOOR);      // Zeliha Nine'nin evi
   rect(15,5,16,6,T_BLD); set(15,6,T_DOOR);     // şifahane
   rect(20,5,21,6,T_BLD); set(20,6,T_DOOR);     // bakkal
+  rect(8,2,10,3,T_LAND);                       // kervansaray (landmark)
+  set(9,5,T_SERGI); set(10,5,T_SERGI);         // apricots drying in the sun
+  set(13,8,T_CESME); rect(4,9,7,9,T_CIT);      // village fountain; orchard fence
   rect(14,2,18,4,T_TALL); rect(3,10,7,12,T_TALL); rect(15,11,19,13,T_TALL);
   rect(9,9,15,10,T_WATER); set(12,9,T_BRIDGE); set(12,10,T_BRIDGE);
   rect(8,12,10,13,T_ROCK); rect(20,12,21,13,T_FLOW);
@@ -130,7 +135,8 @@ function buildKanyon(){
   rect(3,5,8,7,T_WATER); rect(15,9,20,11,T_WATER);  // Tohma river pools
   rect(10,5,12,7,T_TALL); rect(9,9,13,11,T_TALL); rect(18,5,19,7,T_TALL);
   rect(2,9,3,11,T_FLOW);
-  rect(6,4,7,4,T_BLD);                               // a village house (decor)
+  rect(6,4,7,4,T_LAND);                              // the foot of the waterfall (landmark)
+  set(17,7,T_CESME);
   rect(14,5,16,6,T_BLD); set(15,6,T_DOOR);           // Su Bekçisi'nin konağı
   rect(21,5,22,6,T_BLD); set(21,6,T_DOOR);           // bakkal
   rect(5,9,6,10,T_BLD);  set(5,10,T_DOOR);           // şifahane
@@ -304,6 +310,7 @@ function loadArea(id){
   if(!a){ a=AREAS[id].build(); AREA_CACHE[id]=a; }
   AREA=id; MAP=a.grid; EXITS=a.exits||{};
   MAPH=MAP.length; MAPW=MAP[0].length;
+  if(!AREAS[id].interior) G.flags["v_"+id]=1;        // visited → shows on the map
   CLIM=CLIMATES[AREAS[id].climate]||CLIMATES.iliman;   // visual palette per köy
   for(const k in SIGN_TEXT) delete SIGN_TEXT[k];
   Object.assign(SIGN_TEXT, a.signs||{});
@@ -443,26 +450,14 @@ async function useHealer(who){
   await say({who, text:"Oldu bu iş! Tüm takımının canı ve durumu yenilendi. ✨"});
 }
 
-/* --- world rendering --- */
+/* --- ground details ---
+   drawTile paints grass and its flora (tall grass, flowers, snow) and hands
+   interior tiles to drawIndoor. Paths, water, trees, rocks, buildings and
+   landmarks — and drawWorld itself — live in scenery.js. */
 function drawTile(t,sx,sy,gx,gy){
   if(t>=T_FLOOR){ drawIndoor(t,sx,sy,gx,gy); return; }
-  if(t===T_WATER){
-    ctx.fillStyle=CLIM.water; ctx.fillRect(sx,sy,TILE,TILE);
-    ctx.strokeStyle="rgba(255,255,255,.22)"; ctx.lineWidth=2;
-    const ph=CLOCK*1.7+(gx*7+gy*13)*0.6;             // per-tile phase → no lockstep shimmer
-    for(let i=0;i<3;i++){ const yy=sy+9+i*11+Math.sin(ph+i*2.1)*1.6; ctx.beginPath();
-      ctx.moveTo(sx+4,yy); ctx.quadraticCurveTo(sx+TILE/2,yy+4+Math.sin(ph*1.3+i)*2,sx+TILE-4,yy); ctx.stroke(); }
-    return;
-  }
-  ctx.fillStyle=((gx+gy)&1)?CLIM.grassA:CLIM.grassB; ctx.fillRect(sx,sy,TILE,TILE);
-  ctx.fillStyle="rgba(0,0,0,.06)";
-  ctx.fillRect(sx+6,sy+TILE-9,3,5); ctx.fillRect(sx+TILE-11,sy+9,3,5);
-  if(t===T_PATH||t===T_BRIDGE){
-    ctx.fillStyle = t===T_BRIDGE?"#8a5a2f":"#caa86a";
-    roundRect(sx+1,sy+1,TILE-2,TILE-2,5); ctx.fill();
-    if(t===T_BRIDGE){ ctx.strokeStyle="rgba(0,0,0,.28)"; ctx.lineWidth=2;
-      for(let i=1;i<4;i++){ ctx.beginPath(); ctx.moveTo(sx+1,sy+i*10); ctx.lineTo(sx+TILE-1,sy+i*10); ctx.stroke(); } }
-  } else if(t===T_TALL){
+  grassBase(sx,sy,gx,gy);                         // scenery.js
+  if(t===T_TALL){
     ctx.fillStyle=CLIM.tall;
     const sw=Math.sin(CLOCK*2.3+gx*1.7+gy*0.9);      // per-tile rustle phase (tips only)
     for(let i=0;i<6;i++){ const bx=sx+6+(i%3)*11, by=sy+13+Math.floor(i/3)*13;
@@ -485,38 +480,6 @@ function drawTile(t,sx,sy,gx,gy){
       ctx.beginPath(); ctx.arc(sx+14,sy+15,3,0,7); ctx.fill();
       ctx.beginPath(); ctx.arc(sx+27,sy+27,3,0,7); ctx.fill();
     }
-  } else if(t===T_TREE){
-    ctx.fillStyle=CLIM.treeTrunk; ctx.fillRect(sx+TILE/2-4,sy+TILE-15,8,15);
-    ctx.fillStyle=CLIM.treeA; ctx.beginPath(); ctx.arc(sx+TILE/2,sy+16,15,0,7); ctx.fill();
-    ctx.fillStyle=CLIM.treeB; ctx.beginPath(); ctx.arc(sx+TILE/2-6,sy+18,9,0,7); ctx.fill();
-  } else if(t===T_ROCK){
-    ctx.fillStyle=CLIM.rock; roundRect(sx+4,sy+8,TILE-8,TILE-12,8); ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.12)"; roundRect(sx+8,sy+12,12,8,4); ctx.fill();
-  } else if(t===T_BLD){
-    ctx.fillStyle="#9a5b4a"; ctx.fillRect(sx,sy,TILE,TILE);
-    ctx.strokeStyle="rgba(0,0,0,.22)"; ctx.lineWidth=2; ctx.strokeRect(sx+2,sy+2,TILE-4,TILE-4);
-    ctx.fillStyle="#3a2520"; ctx.fillRect(sx+9,sy+9,11,11);
-    if(NIGHT>0){                                   // warm window light after dark
-      ctx.save();
-      ctx.globalAlpha=NIGHT*(0.85+Math.sin(CLOCK*1.3+gx*2.7+gy)*0.1);
-      ctx.fillStyle="#ffd27a"; ctx.fillRect(sx+9,sy+9,11,11);
-      ctx.globalAlpha=NIGHT*0.22; ctx.fillStyle="#ffcb6b";
-      ctx.beginPath(); ctx.arc(sx+14,sy+14,17,0,7); ctx.fill();
-      ctx.restore();
-    }
-  } else if(t===T_DOOR){                          // a building you can enter
-    ctx.fillStyle="#9a5b4a"; ctx.fillRect(sx,sy,TILE,TILE);
-    ctx.strokeStyle="rgba(0,0,0,.22)"; ctx.lineWidth=2; ctx.strokeRect(sx+2,sy+2,TILE-4,TILE-4);
-    ctx.fillStyle="#4a2e1c"; roundRect(sx+10,sy+7,20,TILE-7,5); ctx.fill();      // door
-    ctx.fillStyle="#6b4428"; roundRect(sx+12,sy+9,16,TILE-9,4); ctx.fill();
-    ctx.fillStyle="#f3c23a"; ctx.beginPath(); ctx.arc(sx+25,sy+25,1.8,0,7); ctx.fill();   // knob
-    if(NIGHT>0){                                   // lantern over the door after dark
-      ctx.save(); ctx.globalAlpha=NIGHT*0.3; ctx.fillStyle="#ffcb6b";
-      ctx.beginPath(); ctx.arc(sx+TILE/2,sy+8,16,0,7); ctx.fill(); ctx.restore();
-    }
-  } else if(t===T_SIGN){
-    ctx.fillStyle="#6b4a2a"; ctx.fillRect(sx+TILE/2-2,sy+20,4,16);
-    ctx.fillStyle="#caa86a"; roundRect(sx+8,sy+8,TILE-16,15,3); ctx.fill();
   } else if(t===T_FLOW){
     if(CLIM.flora==="reed"){                                   // kamış öbeği
       for(const [fx,fy] of [[12,30],[20,32],[28,29]]){
@@ -547,33 +510,6 @@ function drawTile(t,sx,sy,gx,gy){
         ctx.fillStyle="#2f6b34"; ctx.fillRect(sx+fx-1,sy+fy,2,8);
         ctx.fillStyle=fc; ctx.beginPath(); ctx.arc(sx+fx,sy+fy,4,0,7); ctx.fill(); }
     }
-  } else if(t===T_GATE){
-    ctx.fillStyle="#caa86a"; roundRect(sx+1,sy+1,TILE-2,TILE-2,5); ctx.fill();  // path under
-    ctx.fillStyle="#7d6a4a";                                                    // stone posts
-    ctx.fillRect(sx+4,sy+6,7,TILE-10); ctx.fillRect(sx+TILE-11,sy+6,7,TILE-10);
-    ctx.fillStyle="#9a865f";                                                    // arch
-    ctx.beginPath(); ctx.arc(sx+TILE/2,sy+10,TILE/2-4,Math.PI,0); ctx.fill();
-    ctx.fillStyle="#11161f";                                                    // opening
-    ctx.beginPath(); ctx.arc(sx+TILE/2,sy+12,TILE/2-9,Math.PI,0); ctx.fill();
-  } else if(t===T_NPC){
-    const cx=sx+TILE/2, base=sy+TILE-6;
-    ctx.fillStyle="rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(cx,base+3,11,4,0,0,7); ctx.fill();
-    ctx.fillStyle="#6b8f3a"; roundRect(cx-9,base-22,18,20,5); ctx.fill();        // robe
-    ctx.fillStyle="#caa86a"; ctx.fillRect(cx-9,base-12,18,5);                     // apron/sash
-    ctx.fillStyle="#f0c39a"; ctx.beginPath(); ctx.arc(cx,base-28,8,0,7); ctx.fill(); // head
-    ctx.fillStyle="#7a4a22"; ctx.beginPath();                                     // turban/cap
-    ctx.arc(cx,base-30,8,Math.PI,0); ctx.fill(); ctx.fillRect(cx-8,base-31,16,3);
-    ctx.fillStyle="#11161f";
-    ctx.beginPath(); ctx.arc(cx-3,base-27,1.5,0,7); ctx.arc(cx+3,base-27,1.5,0,7); ctx.fill();
-    ctx.fillStyle="#f3a23a"; ctx.beginPath(); ctx.arc(cx+12,base-10,4,0,7); ctx.fill(); // a jar
-  } else if(t===T_HEAL){
-    // şifa kulübesi — cream hut, terracotta roof, apricot healing cross
-    ctx.fillStyle="#eef2f7"; roundRect(sx+4,sy+13,TILE-8,TILE-15,4); ctx.fill();
-    ctx.fillStyle="#c0563a"; ctx.beginPath();
-    ctx.moveTo(sx+1,sy+15); ctx.lineTo(sx+TILE/2,sy+2); ctx.lineTo(sx+TILE-1,sy+15);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle="#f3a23a";
-    ctx.fillRect(sx+TILE/2-2,sy+18,4,12); ctx.fillRect(sx+TILE/2-6,sy+22,12,4);
   } else if(t===T_SNOW){                                       // yer yer kar (yürünür)
     ctx.fillStyle="#e8f1f9"; ctx.fillRect(sx,sy,TILE,TILE);
     ctx.fillStyle="rgba(255,255,255,.72)"; roundRect(sx+3,sy+3,TILE-6,TILE-6,7); ctx.fill();
@@ -679,21 +615,6 @@ function drawAvatar(px,py,dir,moving,t,L){
     } else { ctx.fillRect(hx-9.5,hy-3,3,6); ctx.fillRect(hx+6.5,hy-3,3,6); }      // sideburns
     if(up && (L.style==="cap"||L.style==="mask")){ ctx.beginPath(); ctx.arc(hx,hy-1,9.2,0,7); ctx.fill(); }
   }
-}
-function drawWorld(){
-  const w=G.world; if(!w){ ctx.fillStyle="#0b1322"; ctx.fillRect(0,0,W,H); return; }
-  if(w.camX==null) snapCam(w);
-  const camX=Math.round(w.camX), camY=Math.round(w.camY);
-  const indoor=!!(AREAS[AREA] && AREAS[AREA].interior);
-  if(indoor){ ctx.fillStyle="#090c13"; ctx.fillRect(0,0,W,H); }   // rooms are smaller than the stage
-  const x0=Math.max(0,Math.floor(camX/TILE)), y0=Math.max(0,Math.floor(camY/TILE));
-  const x1=Math.min(MAPW-1,Math.floor((camX+W)/TILE)), y1=Math.min(MAPH-1,Math.floor((camY+H)/TILE));
-  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++)
-    drawTile(MAP[y][x], x*TILE-camX, y*TILE-camY, x, y);
-  if(CLIM.weather) drawWeather(camX,camY);        // behind the people (not on top)
-  drawActors(camX,camY);                          // NPCs + the player, back to front (npcs.js)
-  drawParts(true,camX,camY);                      // footstep dust / grass bursts
-  if(!indoor) drawAmbient();                      // day/night tint outdoors only
 }
 /* Weather overlays — world-anchored (offset by camera so they don't drift
    with the player), animated off the global CLOCK. Drawn before the avatar.

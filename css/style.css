@@ -233,7 +233,14 @@ button.cmd .meta{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow
   body.touch #dialog-choices{right:17%}
 }
 
-#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .16s ease;z-index:60}
+/* scene changes: an iris. The element is a round hole; its huge shadow is the
+   darkness around it. Open = hole bigger than the stage, closed = no hole. */
+#flash{
+  position:absolute;left:50%;top:50%;width:1000px;height:1000px;margin:-500px 0 0 -500px;
+  border-radius:50%;box-shadow:0 0 0 1000px #05080f;pointer-events:none;z-index:60;
+  transition:width .27s ease-in,height .27s ease-in,margin .27s ease-in;
+}
+#flash.closed{width:0;height:0;margin:0}
 
 /* ---------- on-screen controls (touch devices) ---------- */
 #touch{position:fixed;inset:0;pointer-events:none;z-index:20}
@@ -289,3 +296,15 @@ button.cmd .meta{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow
 .choice.dex.own{border-color:rgba(107,224,122,.45)}
 .choice.dex.unknown{opacity:.55}
 .choice.dex .q{height:84px;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;color:var(--line)}
+
+/* ---------- v2.3: drawn icons, portraits, map ---------- */
+.ic{width:1.2em;height:1.2em;vertical-align:-0.24em;flex:none}
+#world-btns button{display:flex;align-items:center;justify-content:center;padding:0}
+#world-btns .ic{width:19px;height:19px}
+#world-party .lv{display:inline-flex;align-items:center;gap:3px}
+#world-quest .ic{margin-right:1px}
+#dialog .face{
+  float:left;width:58px;height:58px;margin:0 12px 0 -4px;border-radius:12px;
+  background:linear-gradient(180deg,#2a4070,#1b2c4d);border:1px solid var(--glassBrd);
+}
+#map-canvas{width:640px;height:290px;display:block}
