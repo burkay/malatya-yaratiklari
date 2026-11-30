@@ -1,8 +1,54 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
-> Sıradaki: v2.6 Yan sistemler (kayısı yetiştirme, balık tutma). Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Sıradaki: v3.0 (oyun sonu içeriği, PWA, son cila). Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v2.6'da yapılanlar (yan sistemler: bahçe ve balık tutma)
+
+İkisi de isteğe bağlı; hikâyeyi hiçbir yerde kilitlemiyor.
+
+**Kayısı bahçesi (Battalgazi)**
+- **Yeri:** Çeşmenin doğusunda, iki çit direğinin arasında dört ocak; yanında bir tabela var.
+- **Başlangıç:** İlk yoldaşını aldıktan sonra Bahçıvan Dursun'la konuşunca bahçeyi sana bırakıyor ve iki fidan veriyor.
+  Fazlasını Bakkal Rıza satıyor (120 altın). Eski kayıtlarda da Dursun'la konuşmak yetiyor.
+- **Döngü:** Fidanı boş ocağa dik → istersen bir kez sula (olgunlaşmayı bir buçuk dakika öne çeker) → yaklaşık beş dakika
+  sonra meyve verir → topla (ağaç başına 3 Yaş Kayısı; şenlikten sonra 4) → ağaç yerinde kalır, beş dakikada yeniden meyve verir.
+  Ağaç önce fidan, sonra çiçekli, sonra meyveli görünüyor; uzaktan bakınca hazır olduğu anlaşılıyor.
+- **Kurutma:** Zeliha Nine'nin evinin yanındaki sergiye en fazla 12 kayısı serilir; iki buçuk dakikada Gün Kurusu olur.
+- **Ne işe yarar:** Yaş Kayısı 8 CP, Gün Kurusu 20 CP yeniler (savaşta da). Her bakkal ikisini de satın alır
+  (Yaş Kayısı 12, Gün Kurusu 25 altın); bakkala girince "Alışveriş mi, satış mı?" diye soruyor.
+- **Süre oyun süresidir:** Oyun kapalıyken hiçbir şey büyümez ya da kurumaz; kaldığın yerden devam eder.
+
+**Balık tutma**
+- **Olta:** Tohma'daki Balıkçı Sami'yi yenince yedek oltasını veriyor. Onu daha önce yenmiş kayıtlarda bir kez konuşmak yeterli.
+- **Nasıl:** Suyun kenarında suya dön, onay tuşuna bas (dokunmatikte A). Şamandıra batınca bir daha bas.
+  Erken çekersen de geç kalırsan da kaçar (yaklaşık bir saniyelik pay var).
+- **Nerede:** Battalgazi deresi, Tohma'nın iki gölü, Günova göleti, Beydağı'nın buz tutmuş göleti, Sürgü'nün yağmur göletleri.
+- **Ne çıkar:** Çoğunlukla bir Su yaratığıyla savaş; arada bir Kayısı Küpü ya da eski bir çarık.
+- **Yalnızca oltayla çıkan iki yeni yaratık (isimler taslak):**
+
+  | Yaratık | Tür | Not |
+  |---|---|---|
+  | Alapul | Su | Benekli alabalık; bütün sularda. Sv 20'de evrimleşir. |
+  | Gölağa | Su | Sırtı yosunlu taşlarla kaplı göl ağası; vahşi hâli yalnızca Sürgü'de. |
+
+  Defter artık 30 yaratık gösteriyor.
+
+**Müzik temizliği:** v2.5.2'yi onayladığın için Ayarlar'daki "Müzik sesi: Çalgılar / 8-bit" seçeneğini ve eski 8-bit
+müzik seslerini kaldırdım (yaklaşık 120 satır). Müzik aynı çalıyor; ölçümler değişmedi.
+
+**Denenenler (tarayıcıda, konsoldan sürerek):** Dursun'un fidan vermesi ve eski görevi; dikme, sulama, hasat, yeniden meyve;
+sergi; satış (yarısı / hepsi); bakkaldan fidan alma; çanta ve savaş çantası (fidan ve olta savaşta görünmüyor);
+kayıt → yükleme, v2.6 öncesi kayıt, bozuk bahçe verisi; Sami'den olta (yeni galibiyet ve eski kayıt); erken ve geç çekme,
+hazine, çarık, Alapul savaşı ve kaçış; yukarı ve aşağı bakarken olta çizimi; beş bölgenin balık tabloları; Defter;
+müziğin bütün parçaları ve şifa ezgisi.
+
+**Denenmeyenler:** Süreler ve fiyatlar hesapla seçildi, oynanarak dengelenmedi (bahçe fazla mı kazandırıyor, beş dakika
+uzun mu?). Şamandıra tepki süresi dokunmatik ekranda denenmedi. Alapul ve Gölağa'nın savaş dengesi denenmedi.
+
+**Bakmanı istediklerim:** Bahçenin temposu (beş dakika, sulama) ve kazancı; şamandıra süresi rahat mı; Alapul ve Gölağa
+isimleri ve çizimleri; bahçenin köydeki yeri.
 
 ## v2.5.2'de yapılanlar (müzik, üçüncü geçiş: "oryantal ama modern")
 
@@ -397,5 +443,5 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5 Perde 2–3** | Kalan 4 mühür, Defineciler, final, hava/gece mekaniği, dolmuş |
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
-| **v2.6 Yan sistemler** | Kayısı yetiştirme, balık tutma |
+| **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
 | **v3.0** | Oyun sonu içeriği, PWA, son cila |

@@ -1,7 +1,7 @@
 "use strict";
 /* ============================================================
    music — the instrument engine (v2.5.1; arranged anew in v2.5.2).
-   audio.js keeps the buses, the SFX and the original 8-bit voices;
+   audio.js keeps the buses, the SFX, the melodies and the scheduler;
    this file decides what a tune is played ON and how it is arranged
    over a long loop, and holds the themes written since.
    The brief since v2.5.2 is "oriental, but modern": the tune stays on
@@ -17,8 +17,7 @@
    Two rules keep it from crowding: ONE instrument carries the tune at a
    time (a second may answer phrase by phrase, never double it), and a
    pass adds at most one extra (a bouncing bass OR off-beat stabs).
-   SONGS[id] is what plays; SET.chip switches back to the old 8-bit
-   voices (schedStep in audio.js), kept so the two can be compared.
+   SONGS[id] is what plays (the scheduler in audio.js calls songStep).
    ============================================================ */
 
 /* ---------- the room, the echo and the instrument channels ---------- */
@@ -269,7 +268,7 @@ const ARR={
             {sec:"A",lead:"saz",drums:"full",bass:2,orn:2,fill:1} ],
 };
 function kitOf(tk){ const D=tk.drums||DRUM8; return {dum:D.kick.slice(), tek:D.snare.slice()}; }
-// an audio.js TRACKS entry → its sections (B either written out or built from its chords, as fullTrack does)
+// an audio.js TRACKS entry → its sections (B either written out or built from its chords)
 function sectionsOf(tk){
   let A={lead:tk.lead, bass:tk.bass};
   if(!tk.form && A.lead.length===16) A={lead:A.lead.concat(A.lead), bass:A.bass.concat(A.bass)};

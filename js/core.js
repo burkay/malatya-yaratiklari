@@ -10,8 +10,7 @@ const SET_KEY="malatya-yaratiklari-settings";
 // music/sfx: 0..1 sliders · text: 0 slow / 1 normal / 2 fast / 3 instant
 // battle: 0 normal / 1 fast / 2 very fast · slot: last used save slot
 // anadolu: village themes play in their Anatolian-tint arrangements ("<id>_a" tracks)
-// chip: play the music with the old 8-bit voices instead of the instruments in music.js
-const SET={ music:0.7, sfx:0.8, muted:false, text:1, battle:0, slot:1, anadolu:true, chip:false };
+const SET={ music:0.7, sfx:0.8, muted:false, text:1, battle:0, slot:1, anadolu:true };
 function loadSettings(){
   try{
     const d=JSON.parse(localStorage.getItem(SET_KEY)||"null");
@@ -24,13 +23,14 @@ function loadSettings(){
     if([0,1,2].includes(d.battle))   SET.battle=d.battle;
     if([1,2,3].includes(d.slot))     SET.slot=d.slot;
     if(typeof d.anadolu==="boolean") SET.anadolu=d.anadolu;
-    if(typeof d.chip==="boolean")    SET.chip=d.chip;
   }catch(e){}
 }
 function saveSettings(){ try{ localStorage.setItem(SET_KEY, JSON.stringify(SET)); }catch(e){} }
 loadSettings();
 
 /* ---------- game state ---------- */
+// the apricot garden (yan.js): four beds and the drying trays; times are in G.play seconds
+const newGarden=()=>({ plots:[null,null,null,null], rack:{n:0,t:0} });
 const G = { screen:"title", player:null, enemy:null, busy:false, over:false,
             roster:{}, party:[], activeId:null,
             bag:Object.assign({},START_BAG), money:START_MONEY,
@@ -40,13 +40,14 @@ const G = { screen:"title", player:null, enemy:null, busy:false, over:false,
             play:0,              // seconds played in this save
             slot:1,              // active save slot (save.js)
             cut:false,           // a cutscene script is running (npcs.js runScript)
+            garden:newGarden(),
             world:null, back:null };
 // wipe everything a save owns — used when a new game starts in a slot
 function resetGame(slot){
   G.roster={}; G.party=[]; G.activeId=null;
   G.bag=Object.assign({},START_BAG); G.money=START_MONEY;
   G.name=""; G.look="p1"; G.dex={}; G.evo=null;
-  G.flags={}; G.play=0; G.slot=slot; G.world=null; G.cut=false;
+  G.flags={}; G.play=0; G.slot=slot; G.world=null; G.cut=false; G.garden=newGarden();
   G.player=null; G.enemy=null; G.partyMon=null; G.trainer=null; G.battleDone=null;
   G.busy=false; G.over=false;
 }

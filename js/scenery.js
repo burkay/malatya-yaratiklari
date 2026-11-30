@@ -146,7 +146,7 @@ function drawGateArch(sx,sy){
   ctx.strokeStyle="#a8946c"; ctx.lineWidth=7; ctx.beginPath(); ctx.arc(sx+TILE/2,sy+8,TILE/2-6,Math.PI,0); ctx.stroke();
   ctx.strokeStyle="#6e5c40"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(sx+TILE/2,sy+8,TILE/2-2.5,Math.PI,0); ctx.stroke();
 }
-// village props: apricot drying trays, a fountain, a fence
+// village props: apricot drying trays, a fountain, a fence, the dolmuş, a garden bed
 function drawProp(t,sx,sy,gx,gy){
   if(t===T_SERGI){
     ctx.fillStyle="rgba(0,0,0,.15)"; ctx.fillRect(sx+5,sy+TILE-8,TILE-6,5);
@@ -168,6 +168,7 @@ function drawProp(t,sx,sy,gx,gy){
     ctx.fillRect(sx,sy+16,TILE,3); ctx.fillRect(sx,sy+25,TILE,3);
     for(const px of [3,18,33]){ ctx.fillRect(sx+px,sy+10,4,24);
       ctx.beginPath(); ctx.moveTo(sx+px,sy+10); ctx.lineTo(sx+px+2,sy+6); ctx.lineTo(sx+px+4,sy+10); ctx.fill(); }
+  } else if(t===T_OCAK){ drawPlot(sx,sy,gx,gy);           // yan.js: the bed and what grows in it
   } else if(t===T_DOLMUS){                                // the village minibus, crates on the roof rack
     const cx=sx+TILE/2, by=sy+TILE-3;
     ctx.fillStyle="rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(cx,by+1,29,6,0,0,7); ctx.fill();
@@ -436,13 +437,14 @@ function drawWorld(){
       else if(t===T_ROCK) list.push({k:base, f:()=>drawRock(sx,sy,x,y)});
       else if(t===T_SIGN) list.push({k:base, f:()=>drawSign(sx,sy)});
       else if(t===T_GATE) list.push({k:base-TILE+4, f:()=>drawGateArch(sx,sy)});   // you walk through it
-      else if(t===T_SERGI||t===T_CESME||t===T_CIT||t===T_DOLMUS) list.push({k:base, f:()=>drawProp(t,sx,sy,x,y)});
+      else if(t===T_SERGI||t===T_CESME||t===T_CIT||t===T_DOLMUS||t===T_OCAK) list.push({k:base, f:()=>drawProp(t,sx,sy,x,y)});
     }
     for(const b of S.bld)  if(b.x1>=ex0-1 && b.x0<=ex1+1) list.push({k:(b.y1+1)*TILE, f:()=>drawBuilding(b,camX,camY)});
     for(const l of S.land) list.push({k:(l.y+l.h)*TILE, f:()=>drawLandmark(l,camX,camY)});
   }
   list.sort((a,b)=>a.k-b.k);
   for(const o of list) o.f();
+  drawFish(camX,camY);                                   // yan.js: rod, line and float while fishing
   if(!indoor && CLIM.weather && CLIM.weather!=="sun") drawWeather(camX,camY);   // rain / snow / leaves fall in front
   if(!indoor && CLIM.flora==="apricot" && flag("ending")) drawPetals(camX,camY);
   drawParts(true,camX,camY);                             // footstep dust / grass bursts

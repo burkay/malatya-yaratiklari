@@ -51,7 +51,10 @@ device.
 - **Weather and night matter**: rain strengthens Su moves, sun strengthens
   Ateş, snow dampens it; some creatures only come out after dark. A village
   dolmuş takes you back to places you have already walked to.
-- **28 creatures** in 14 lines: creatures learn moves as they level up (you
+- **An apricot garden and a fishing rod**: plant saplings, water them, pick
+  the fruit, dry it on the trays, then feed it to your team or sell it; fish
+  any pond or river for Su creatures, two of which only ever take a line.
+- **30 creatures** in 15 lines: creatures learn moves as they level up (you
   choose what to forget) and **evolve**; some evolved forms have two types.
   A journal tracks what you have seen and owned.
 - Turn-based battles with **authentic Gen-1 mechanics** (DV stat formula,
@@ -74,9 +77,9 @@ device.
   synth bass; a theme per village in aksak metres and makam colours, each
   with its own riff, a theme of its own for each kind of fight, arrangements
   where the instruments answer one another and no two passes sound alike,
-  music that softens at night and tightens when a fight goes badly. The
-  earlier 8-bit voices are still selectable. Plus ambience per climate,
-  creature cries, per-type move sounds and per-terrain footsteps.
+  music that softens at night and tightens when a fight goes badly. Plus
+  ambience per climate, creature cries, per-type move sounds and per-terrain
+  footsteps.
 - Programmatic **vector + gradient creature art** (no image assets).
 
 ## Tech

@@ -1,9 +1,9 @@
 "use strict";
 /* ============================================================
-   audio — WebAudio synth: buses, SFX, the melodies (TRACKS) and the
-   original 8-bit music voices, ambience, creature cries, footsteps.
-   Since v2.5.1 the music is played by the instruments in music.js
-   (SONGS); the 8-bit voices here remain for SET.chip.
+   audio — WebAudio synth: buses, SFX, the melodies as data (TRACKS),
+   the music scheduler, ambience, creature cries, footsteps.
+   The music itself is played by the instruments in music.js (SONGS);
+   the 8-bit voices that used to live here were retired in v2.6.
    Everything is generated in code; nothing is sampled or
    transcribed (see the IP rule in CLAUDE.md).
    Graph:  music voices → BUS.xf (crossfade) → BUS.music ┐
@@ -117,6 +117,11 @@ function sfx(name){
     case "level":  [523,659,784,1046].forEach((f,i)=>tone(f,0.13,"triangle",0.055,0,i*0.095)); break;
     case "win":    [523,659,784].forEach((f,i)=>tone(f,0.16,"triangle",0.055,0,i*0.12)); break;
     case "lose":   [400,330,260].forEach((f,i)=>tone(f,0.22,"sawtooth",0.05,0,i*0.15)); break;
+    // garden and fishing (yan.js)
+    case "plant":  tone(190,0.09,"triangle",0.05,120); noiseHit(now,0.1,0.03,"lowpass",700); break;
+    case "water":  noiseHit(now,0.36,0.035,"bandpass",1800,0.8,700); break;
+    case "splash": noiseHit(now,0.2,0.04,"bandpass",900,1,2400); tone(320,0.12,"sine",0.03,170); break;
+    case "bite":   tone(880,0.06,"square",0.05); tone(1320,0.09,"square",0.05,0,0.07); break;
   }
 }
 // what a move sounds like as it is cast (the impact adds hit/super/weak)
@@ -158,11 +163,10 @@ function jingle(name){
   const seq = name==="heal" ? [[523,.11],[659,.11],[784,.11],[659,.11],[784,.11],[1046,.3]]
             : name==="evo"  ? [[523,.1],[659,.1],[784,.1],[1046,.14],[988,.1],[1046,.1],[1319,.42]]
             : [];
-  let t=0, total=seq.reduce((s,n)=>s+n[1],0);
+  const total=seq.reduce((s,n)=>s+n[1],0);
   ramp(BUS.xf, 0.25, 0.05);                         // duck the music under it
   setTimeout(()=>{ if(AC && !MUS.pending) ramp(BUS.xf, 1, 0.25); }, total*1000+150);
-  if(!SET.chip){ jingleNew(seq); return; }           // music.js: saz and zil
-  for(const [f,d] of seq){ tone(f,d*1.5,"triangle",0.06,0,t); tone(f*2,d,"square",0.016,0,t); t+=d; }
+  jingleNew(seq);                                    // music.js: saz and zil
 }
 function setMuted(m){
   SET.muted=!!m; applyVolume(); saveSettings();
@@ -170,85 +174,23 @@ function setMuted(m){
 }
 
 /* ============================================================
-   MUSIC — ORIGINAL chiptune (composed here, never transcribed)
-   A track: { bpm, lead, bass } in eighth-note steps (0 = rest).
-     B:[[bassRoot,"M"|"m"],…] chords for a contrasting section; the engine
-        builds its melody from chord tones, so it is always consonant.
-     The loop is A A B A. A third voice (octave/fifth pulses) and a drum
-     kit are added by the engine.
-     bar: steps per bar (8; the 9/8 track uses 9) · drums: {kick,snare,hat}
-     pluck: bağlama-like plucked lead · nodrum / plain: keep it bare.
+   MELODIES — ORIGINAL (composed here, never transcribed)
+   A track is a tune as data: { bpm, lead, bass } in eighth-note steps
+   (0 = the note before rings on). music.js turns each into a SONGS
+   entry: it arranges the passes and plays them on its instruments.
+     B:[[bassRoot,"M"|"m"],…] chords for a contrasting section; its
+        melody is built from chord tones (sectionsOf in music.js)
+     leadB / bassB: a B section written out instead
+     bar: steps per bar (8; the aksak themes use 5–10)
+     drums: {kick,snare} positions in the bar → the kit in music.js
+     flute: the ney carries this tune
+   Some entries still carry fields only the retired 8-bit voices read
+   (pluck, plain, form, hat); they are harmless.
    ============================================================ */
-const MV=0.038;                                    // music voice volume (under SFX)
-let MUS={timer:null,next:0,step:0,track:"world",pending:null,xfTimer:null}, HAT=null;
+let MUS={timer:null,next:0,step:0,track:"world",pending:null,xfTimer:null};
 const midi = m => 440*Math.pow(2,(m-69)/12);       // fractions are fine: 70.5 = a quarter-tone
-function mnote(freq,start,dur,type,vol){
-  const o=AC.createOscillator(), g=quietGain();
-  o.type=type; o.frequency.setValueAtTime(freq,start);
-  g.gain.setValueAtTime(0.0001,start);
-  g.gain.exponentialRampToValueAtTime(vol,start+0.02);
-  g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
-  o.connect(g).connect(BUS.xf);
-  o.start(start); o.stop(start+dur+0.02);
-}
-// plucked double string: two slightly detuned saws through a closing filter
-function pluck(freq,start,dur,vol){
-  const g=quietGain(), f=AC.createBiquadFilter();
-  f.type="lowpass"; f.Q.value=2.5;
-  f.frequency.setValueAtTime(Math.min(6000,freq*7),start);
-  f.frequency.exponentialRampToValueAtTime(Math.max(300,freq*1.3),start+dur*0.7);
-  g.gain.setValueAtTime(0.0001,start);
-  g.gain.exponentialRampToValueAtTime(vol,start+0.004);
-  g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
-  for(const det of [0,9]){ const o=AC.createOscillator(); o.type="sawtooth";
-    o.frequency.setValueAtTime(freq,start); o.detune.value=det; o.connect(f); o.start(start); o.stop(start+dur+0.02); }
-  f.connect(g).connect(BUS.xf);
-}
-// blown reed (ney / kaval colour): a soft-attack triangle with a little vibrato and a breath of noise
-function flute(freq,start,dur,vol){
-  const g=quietGain(), o=AC.createOscillator(), l=AC.createOscillator(), lg=AC.createGain();
-  o.type="triangle"; o.frequency.setValueAtTime(freq,start);
-  l.frequency.value=5.5; lg.gain.value=freq*0.006; l.connect(lg).connect(o.frequency);
-  g.gain.setValueAtTime(0.0001,start);
-  g.gain.exponentialRampToValueAtTime(vol,start+0.045);
-  g.gain.setValueAtTime(vol,start+dur*0.65);
-  g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
-  o.connect(g).connect(BUS.xf);
-  o.start(start); o.stop(start+dur+0.02); l.start(start); l.stop(start+dur+0.02);
-  const s=AC.createBufferSource(), f=AC.createBiquadFilter(), bg=quietGain();   // the breath at the start of the note
-  s.buffer=noiseBuf(); f.type="bandpass"; f.frequency.value=Math.min(8000,freq*2); f.Q.value=3;
-  bg.gain.setValueAtTime(0.0001,start); bg.gain.exponentialRampToValueAtTime(vol*0.5,start+0.02);
-  bg.gain.exponentialRampToValueAtTime(0.0001,start+Math.min(dur,0.16));
-  s.connect(f).connect(bg).connect(BUS.xf); s.start(start); s.stop(start+Math.min(dur,0.16)+0.02);
-}
-function hat(start,vol){
-  if(!HAT || HAT.sampleRate!==AC.sampleRate){
-    HAT=AC.createBuffer(1,Math.floor(AC.sampleRate*0.2),AC.sampleRate);
-    const d=HAT.getChannelData(0);
-    for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
-  }
-  const s=AC.createBufferSource(), g=quietGain(), f=AC.createBiquadFilter();
-  s.buffer=HAT; f.type="highpass"; f.frequency.value=7000;
-  g.gain.setValueAtTime(vol,start); g.gain.exponentialRampToValueAtTime(0.0001,start+0.05);
-  s.connect(f).connect(g).connect(BUS.xf);
-  s.start(start); s.stop(start+0.07);
-}
-function kick(start,vol){                           // "düm"
-  const o=AC.createOscillator(), g=quietGain();
-  o.type="sine"; o.frequency.setValueAtTime(150,start); o.frequency.exponentialRampToValueAtTime(46,start+0.11);
-  g.gain.setValueAtTime(vol,start); g.gain.exponentialRampToValueAtTime(0.0001,start+0.16);
-  o.connect(g).connect(BUS.xf); o.start(start); o.stop(start+0.18);
-}
-function snare(start,vol){                          // "tek"
-  if(!HAT) hat(start,0.0001);
-  const s=AC.createBufferSource(), g=quietGain(), f=AC.createBiquadFilter();
-  s.buffer=HAT; f.type="bandpass"; f.frequency.value=1900; f.Q.value=0.8;
-  g.gain.setValueAtTime(vol,start); g.gain.exponentialRampToValueAtTime(0.0001,start+0.1);
-  s.connect(f).connect(g).connect(BUS.xf); s.start(start); s.stop(start+0.12);
-}
 
-/* Overworld/village themes: upbeat, bouncy, major-key chiptune — fast,
-   syncopated, bright square lead + oom-pah triangle bass. The A sections
+/* Overworld/village themes: upbeat, bouncy, major-key. The A sections
    below are the original v1.4 melodies, untouched. */
 const TRACKS={
   // main village — perky town march
@@ -354,20 +296,6 @@ const TRACKS={
     45, 0,52, 0, 41, 0,48, 0, 43, 0,50, 0, 45, 0, 0, 0],
     B:[[41,"M"],[48,"M"],[43,"M"],[45,"m"]] },
 };
-// variants of an existing theme: transposed and re-paced, so each kind of
-// fight is recognisable without a new melody
-function variant(base,tr,o){
-  const t=TRACKS[base], sh=a=>a.map(n=>n?n+tr:0);
-  return Object.assign({ lead:sh(t.lead), bass:sh(t.bass), B:t.B && t.B.map(([r,q])=>[r+tr,q]) }, o);
-}
-TRACKS.title  = variant("world",  0, {bpm:126, soft:true, drums:{kick:[0,4],snare:[],hat:"even"}});
-TRACKS.trainer= variant("battle", 2, {bpm:162, drive:true});
-TRACKS.rival  = variant("battle", 5, {bpm:170, drive:true});
-TRACKS.boss   = variant("battle",-3, {bpm:146, drive:true, heavy:true});
-TRACKS.final  = variant("battle", 3, {bpm:176, drive:true, heavy:true});     // the Defineci leader
-TRACKS.legend = variant("battle",-5, {bpm:134, drive:true, heavy:true});     // Battalruh
-TRACKS.saray  = variant("aslantepe",-5, {bpm:116, soft:true, drums:{kick:[0],snare:[],hat:"none"}});   // the palace under the mound
-
 /* ============================================================
    ANATOLIAN-TINT ARRANGEMENTS (SET.anadolu) — one per village.
    The player approved the Tohma trial (kanyon_a above), so every
@@ -465,59 +393,15 @@ const bars = (...b)=>b.join(" ");
                        "4 - - | 8 -", "1 - - | 5 -", "5 - - | 5 -", "1 - - | 1 -")) };
 })();
 
+// chord-tone shapes for a B section built from chords, and the default kit (both read by music.js)
 const B_TPL=[[5,0,3,1, 0,3,5,0],[1,3,5,8, 5,3,1,0],[8,0,5,3, 5,0,3,1],[5,5,0,8, 5,0,3,0]];
-// Flatten a track into the steps of its whole form (cached): lead, bass and
-// the bar's root (for the third voice).
-function fullTrack(tk){
-  if(tk._f) return tk._f;
-  const bar=tk.bar||8;
-  let A={lead:tk.lead, bass:tk.bass};
-  if(!tk.form && A.lead.length===16) A={lead:A.lead.concat(A.lead), bass:A.bass.concat(A.bass)};   // 2-bar tunes repeat
-  let Bs=null;
-  if(tk.leadB) Bs={lead:tk.leadB, bass:tk.bassB};
-  else if(tk.B){                                    // build B from chord tones
-    Bs={lead:[], bass:[]};
-    tk.B.forEach(([r,q],i)=>{
-      const tones={1:0, 3:q==="m"?3:4, 5:7, 8:12}, top=r+24+(r+24<66?12:0);
-      for(const d of B_TPL[i%B_TPL.length]) Bs.lead.push(d ? top+tones[d] : 0);
-      Bs.bass.push(r,0,r+7,0, r,0,r+7,0);
-    });
-  }
-  const form = Bs ? (tk.form||["A","A","B","A"]) : ["A"];
-  const lead=[], bass=[];
-  for(const s of form){ const sec=s==="B"?Bs:A; lead.push(...sec.lead); bass.push(...sec.bass); }
-  const root=bass.map((_,i)=>{ const b0=i-(i%bar); for(let j=b0;j<b0+bar && j<bass.length;j++) if(bass[j]) return bass[j]; return 0; });
-  return tk._f={lead, bass, root, bar};
-}
 const DRUM8={kick:[0,4], snare:[2,6], hat:"even"};
-/* One step of music at time t. env.night softens a village theme (triangle
-   lead, no snare, no third voice); env.tense tightens a fight when the
-   player's creature is nearly down (busier hats, a ping on each bar). */
-function schedStep(tk,i,t,sd,env){
-  const F=fullTrack(tk), k=i%F.lead.length, L=F.lead[k], B=F.bass[k], pos=k%F.bar;
-  const soft=env.night||tk.soft, lv=MV*(soft?0.72:1);
-  if(L){
-    if(tk.pluck){ pluck(midi(L),t,sd*1.9,lv*0.85); mnote(midi(L+12),t,sd*0.45,"square",lv*0.18); }   // string + a chip sparkle
-    else if(tk.flute){ flute(midi(L),t,sd*1.75,lv*0.6); mnote(midi(L+12),t,sd*0.4,"square",lv*0.12); }   // sustained, so much quieter per note
-    else mnote(midi(L),t,sd*0.92, soft?"triangle":(tk.wave||"square"), lv);
-  }
-  if(B) mnote(midi(B),t,sd*0.95,"triangle",MV*1.15);
-  if(!tk.plain && !soft && pos%2===1 && F.root[k])                       // third voice: octave / fifth pulses
-    mnote(midi(F.root[k]+(pos%4===1?12:19)),t,sd*0.5,"square",MV*0.3);
-  if(tk.nodrum) return;
-  const D=tk.drums||DRUM8;
-  if(D.kick.includes(pos) || (tk.heavy && pos%2===0)) kick(t, MV*(tk.heavy?2.6:2.1));
-  if(!env.night && D.snare.includes(pos)) snare(t, MV*0.85);
-  if(D.hat!=="none" && (D.hat==="all" || pos%2===0 || tk.drive || env.tense)) hat(t, env.night?0.006:0.011);
-  if(env.tense && pos===0) mnote(1318,t,sd*0.6,"sine",MV*0.55);          // low-health ping
-}
 const VILLAGE=new Set(["world","kanyon","nemrut","aslantepe","kar","yagmur","gunes","ruzgar"]);
 // the arrangement actually played: a village's Anatolian version when the setting is on
-function playingTrack(){ const a=MUS.track+"_a"; return SET.anadolu && TRACKS[a] ? a : MUS.track; }
-// what is played for a track name: the arranged song (music.js) unless the 8-bit voices are chosen
-const songFor = name => (!SET.chip && SONGS[name]) || null;
+function playingTrack(){ const a=MUS.track+"_a"; return SET.anadolu && SONGS[a] ? a : MUS.track; }
+// env.night softens a village theme; env.tense tightens a fight when the player's creature is nearly down
 function musicEnv(name){
-  const p=G.player, T=songFor(name)||TRACKS[name];
+  const p=G.player, T=SONGS[name];
   return { night: VILLAGE.has(name.replace(/_a$/,"")) && NIGHT>0.6,
            tense: G.screen==="battle" && !!T.drive && !!p && p.hp>0 && p.hp/p.maxHp<0.25 };
 }
@@ -526,22 +410,20 @@ function startSched(){
   MUS.next=AC.currentTime+0.06; MUS.step=0;
   MUS.timer=setInterval(()=>{
     if(!AC) return;
-    const name=playingTrack(), song=songFor(name), tk=song||TRACKS[name]; if(!tk) return;
+    const name=playingTrack(), song=SONGS[name]; if(!song) return;
     if(SET.muted){ MUS.next=AC.currentTime+0.06; return; }  // silent but stay in sync
-    const key=name+(song?"+":"");
-    if(MUS.playing!==key){ MUS.playing=key; MUS.step=0; }    // e.g. a music setting was flipped
+    if(MUS.playing!==name){ MUS.playing=name; MUS.step=0; }  // e.g. the Anatolian setting was flipped
     const env=musicEnv(name);
-    const sd=60/tk.bpm/2/(env.tense?1.1:1)/(env.night?0.88:1);   // eighth-note duration
+    const sd=60/song.bpm/2/(env.tense?1.1:1)/(env.night?0.88:1);   // eighth-note duration
     while(MUS.next < AC.currentTime+0.14){
-      if(song) songStep(song, MUS.step, MUS.next, sd, env);      // music.js
-      else schedStep(tk, MUS.step, MUS.next, sd, env);
+      songStep(song, MUS.step, MUS.next, sd, env);               // music.js
       MUS.step++; MUS.next+=sd;
     }
   },25);
 }
 // Track change = short crossfade: duck BUS.xf, swap the track, bring it back.
 function setMusic(name){
-  if(!name || !TRACKS[name]) return;
+  if(!name || !SONGS[name]) return;
   if((MUS.pending||MUS.track)===name){ if(AC) startSched(); return; }
   if(!AC){ MUS.track=name; return; }
   startSched();

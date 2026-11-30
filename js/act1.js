@@ -67,8 +67,13 @@ function showQuest(o){
   };
 }
 const shopTalk = (who, stock)=> async ()=>{
-  await say({who, text:"Hoş geldin! Ne lazımsa söyle."});
-  openShop(stock, who);
+  if(!SELLABLE.some(id=>G.bag[id]>0)){               // nothing a shop buys on you: straight to the shelves
+    await say({who, text:"Hoş geldin! Ne lazımsa söyle."});
+    openShop(stock, who); return;
+  }
+  const i=await ask({who, text:"Hoş geldin! Alışveriş mi, satış mı?"}, ["Alışveriş","Satış","Vazgeç"], {cancel:2});
+  if(i===0) openShop(stock, who);
+  else if(i===1) await sellTalk(who);                // yan.js: kayısı and gün kurusu
 };
 
 /* ---------- the opening ---------- */
@@ -183,7 +188,7 @@ NPCS.usta_ev=[
     talk:talk("Poyraz", ()=>"Önce Nine konuşsun, sonra sıra bende!") },
 ];
 NPCS.sifa_b  =[ { id:"sifaci_b", x:4,y:1, dir:"down", look:"sifaci", talk:()=>useHealer("Şifacı Hatice") } ];
-NPCS.dukkan_b=[ { id:"bakkal_b", x:4,y:1, dir:"down", look:"bakkal", talk:shopTalk("Bakkal Rıza", ["kup","kuru","pekmez"]) } ];
+NPCS.dukkan_b=[ { id:"bakkal_b", x:4,y:1, dir:"down", look:"bakkal", talk:shopTalk("Bakkal Rıza", ["kup","kuru","pekmez","fidan"]) } ];
 
 NPCS.kanyon=[
   { id:"sami",  x:9,y:7,   dir:"down", look:"balikci", sight:1, trainer:"balikci", talk:trainerTalk("balikci") },

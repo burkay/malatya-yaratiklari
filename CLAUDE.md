@@ -208,10 +208,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       darbuka strokes, a `drone`, a convolution reverb, one channel per
       instrument (`mixFor`). `SONGS[id]` = sections + an arrangement `arr`
       (a list of passes). New themes for `trainer`, `rival`, `boss`, `final`,
-      `legend`, `title`, `saray` (`compose`, scale degrees). `SET.chip`
-      (Ayarlar → "Müzik sesi": Çalgılar / 8-bit) keeps the old voices
-      (`schedStep`) for comparison — remove it, the old voices and the
-      `variant()` tracks once the user approves the sound outright.
+      `legend`, `title`, `saray` (`compose`, scale degrees). The 8-bit
+      voices stayed selectable for comparison until v2.6.
 - [x] v2.5.2 — **müzik, üçüncü geçiş** (user after v2.5.1: "better than
       8-bit, a retouch is enough — but oriental *and* modern; villages still
       monotonous, too crowded, the joy is gone"). ① two rules against
@@ -231,7 +229,24 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       quarter and a seventh, against figures derived from that version's
       notes); below 200 Hz about a third fuller than 8-bit. **Nothing was
       judged by ear** — whether it sounds better is the user's call.
-- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.5.2 done, next is v2.6** —
+- [x] v2.6 — **yan sistemler** (`js/yan.js`; neither gates the story).
+      ① the garden: four beds (`T_OCAK`, `PLOTS`) east of the Battalgazi
+      fountain; `G.garden` = `{plots:[null|{t,w,n}×4], rack:{n,t}}`, every
+      time in `G.play` seconds. Sapling (`fidan`: two from Dursun, more at
+      Rıza's) → optional watering (−90 s) → fruit after 300 s → 3 `kayisi`
+      per tree, the tree stays and fruits again → up to 12 on the trays
+      (`T_SERGI`) become `kuru` after 150 s → heal with it or sell it
+      (`sellTalk`, any shop; `ITEMS[id].sell`). ② fishing: the rod (`olta`)
+      from Balıkçı Sami (`TRAINERS.balikci.onWin`); face water + confirm →
+      `FISH` state machine (wait → bite → press within 0.9 s) → a wild fight
+      from `FISH_TBL[area]` (`beginBattle(…, {fished:true})`), sometimes a
+      find. `alapul` → `golaga` (Sv 20) come up only on a line; 30 species.
+      ③ the user approved the v2.5.2 sound, so `SET.chip`, the 8-bit music
+      voices, `schedStep` and the `variant()` tracks are gone: `TRACKS` is
+      melody data only and `setMusic` checks `SONGS`. Tested by driving it
+      from the console; times and prices were chosen by arithmetic, not
+      balanced by play.
+- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.6 done, next is v3.0** —
       see `PLAN.md` (Turkish) for every decision and the version order
       v2.0 → v3.0. Key rules that override older notes in this file:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
@@ -267,7 +282,7 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
     stage scaling/canvas (`W`,`H`,`ctx`,`DPR`,`TOUCH`,`fitStage`), draw
     helpers, day/night, particles.
   - `audio.js` — buses, SFX, cries, move sounds, jingles, `TRACKS` (the
-    melodies) + the 8-bit voices and the scheduler, ambience, footsteps.
+    melodies as data), the music scheduler, ambience, footsteps.
   - `music.js` — the instruments (plucked strings, ney, darbuka, the modern
     kit and synth bass, reverb, echo), `SONGS` (arrangements; the themes
     written since v2.5.1) and `songStep`. Loaded right after `audio.js`.
@@ -294,6 +309,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   - `act2.js` — Acts 2–3: `FACILITIES` (buildings, dolmuş stops, locks of
     the six later villages), their people and trainers, the guardians, the
     palace, the Battalruh fight and the ending. Loaded after `act1.js`.
+  - `yan.js` — side systems: the apricot garden and fishing (see v2.6).
+    Loaded after `act2.js`; it wraps two NPCs' `talk` from the act files.
   - `save.js` — slots, `normalizeSave`, migration, export/import.
   - `ui.js` — `show()`, `render()` + main loop, all menu screens, keyboard
     and touch input, boot (must stay last).
@@ -390,8 +407,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   it); `arr` is the list of passes (default `ARR.village` / `ARR.breeze` /
   `ARR.battle`; the fields are listed above `SONGS`). Keep to the two rules
   in the file header: one instrument on the tune, one extra per pass. A track name
-  that `setMusic` can ask for needs an entry in **both** `TRACKS` (8-bit
-  fallback, and `setMusic` checks it) and `SONGS`. A village needs a classic
+  that `setMusic` can ask for needs a `SONGS` entry (a tune kept as data in
+  `TRACKS` is turned into one in `music.js`). A village needs a classic
   theme and an `<id>_a` Anatolian one. Compose it yourself — never transcribe
   an existing tune, folk songs included. Keep it upbeat: a slow, moody pass
   was tried in v1.4 and rejected.
@@ -402,9 +419,16 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   (44.1 kHz), never at `AC.sampleRate`: devices run at 44.1, 48 or 96 kHz
   and a Karplus–Strong string changes tone with the rate. Say plainly that
   the result was measured, not listened to. Compare a new mix with the last
-  version the user accepted, not only with the 8-bit one. The harness hands
+  version the user accepted (v2.5.2; its figures are in `PLAN.md`). The harness hands
   the audio globals back before it awaits a render — keep it that way, or the
   game's own scheduler plays into the measurement.
+- **Side systems run on play time**: anything that grows, dries or respawns
+  stores a `G.play` second, never a wall-clock time. A new item goes in
+  `ITEMS`, `ITEM_ORDER` **and** `START_BAG` (the save keeps only what
+  `ITEM_ORDER` lists) and needs an icon in `ICONS` (fx.js); only kinds
+  `jar` / `heal` / `cure` show up in the battle bag. A `TILE_TALK` handler
+  gets the faced tile's `(x,y)`. A new fishing spot is a `FISH_TBL` entry
+  for an area that has water you can stand next to.
 - Starters begin at `LEVEL` (5); stats come from `calcStats()`.
 - After a battle/world change, check it in a real browser at desktop size
   and at a phone landscape size (touch pad overlaps the lower corners).

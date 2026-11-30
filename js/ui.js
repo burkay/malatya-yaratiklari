@@ -30,7 +30,7 @@ function show(name){
   // overworld screens use the current area's theme (Battalgazi → default "world")
   const home = (AREA && AREAS[AREA] && AREAS[AREA].parent) || AREA;   // a room plays its village's theme
   const own = AREA && AREAS[AREA] && AREAS[AREA].music;             // a place with a theme of its own (the palace)
-  const areaTrack = (own && TRACKS[own]) ? own : (home && TRACKS[home]) ? home : "world";
+  const areaTrack = (own && SONGS[own]) ? own : (home && SONGS[home]) ? home : "world";
   if(name==="battle") setMusic(G.legend ? "legend" : G.trainer ? (G.trainer.music||"trainer") : "battle");   // wild / trainer / rival / guardian / legend
   else if(name==="result") setMusic(G.resultMus||areaTrack);       // victory / defeat
   else if(WORLDISH.has(name)) setMusic(areaTrack);
@@ -439,9 +439,9 @@ function buildBag(){
   const ids=ITEM_ORDER.filter(id=>(G.bag[id]||0)>0);
   if(!ids.length){ const p=document.createElement("p"); p.textContent="Çantan boş."; wrap.appendChild(p); }
   for(const id of ids){
-    const it=ITEMS[id], usable=it.kind!=="jar";
+    const it=ITEMS[id], usable=it.kind==="heal"||it.kind==="cure";
     wrap.appendChild(bagRow(`${it.name} × ${G.bag[id]}`,
-      usable ? it.desc : it.desc+" · savaşta, vahşi yaratığa atılır",
+      it.kind==="jar" ? it.desc+" · savaşta, vahşi yaratığa atılır" : it.desc,
       usable ? "Kullan" : "", ()=>{ sfx("select"); bagPick=id; buildBag(); }, !G.party.length, id));
   }
 }
@@ -511,7 +511,6 @@ function syncSettingsUi(){
   segSync("#set-text", SET.text);
   segSync("#set-battle", SET.battle);
   segSync("#set-anadolu", SET.anadolu?1:0);
-  segSync("#set-chip", SET.chip?1:0);
   $("#set-full").classList.toggle("on", !!(document.fullscreenElement||document.webkitFullscreenElement));
 }
 function segBind(id, fn){
@@ -527,7 +526,6 @@ segBind("#set-mute",   v=>setMuted(!!v));
 segBind("#set-text",   v=>{ SET.text=v; });
 segBind("#set-battle", v=>{ SET.battle=v; });
 segBind("#set-anadolu",v=>{ SET.anadolu=!!v; });   // the scheduler picks the arrangement up on its next tick
-segBind("#set-chip",   v=>{ SET.chip=!!v; });      // instruments (music.js) or the old 8-bit voices
 function openSettings(){
   if(DLG.active || G.cut) return;
   G.back = G.screen==="world" ? "world" : "title";

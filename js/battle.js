@@ -318,8 +318,8 @@ function rootMenu(){
 // Bag in battle: jars (wild only) + healing items for the creature on the field.
 function itemMenu(){
   clearMenu();
-  const ids=ITEM_ORDER.filter(id=>(G.bag[id]||0)>0);
-  if(!ids.length) log("Çantan boş.", true);
+  const ids=ITEM_ORDER.filter(id=>(G.bag[id]||0)>0 && ["jar","heal","cure"].includes(ITEMS[id].kind));   // no saplings or rods here
+  if(!ids.length) log("Çantanda savaşta işe yarar bir şey yok.", true);
   for(const id of ids){
     const it=ITEMS[id], n=G.bag[id], jar=it.kind==="jar";
     btn(`${icon(id)} ${it.name}`, jar&&G.trainer ? "Eğitmen yaratığına atılmaz" : `Adet ${n} · ${it.desc}`,
@@ -762,7 +762,8 @@ async function grantExp(foe){
    TRAINERS entry or null. Trainer fights: no running, no catching, ×1.5 EXP,
    prize money; `trainer.soft` means a loss doesn't send you back to the healer.
    `opts.legend`: the one legendary fight — wild rules (it can be caught), but
-   no running, its own music, and a loss costs nothing. */
+   no running, its own music, and a loss costs nothing.
+   `opts.fished`: an ordinary wild fight that started on a fishing line (yan.js). */
 function beginBattle(foes, trainer, opts){
   // Build a combatant for every party member; the lead that can fight goes out.
   G.partyMon = G.party.map(id=>makeCombatant(id, G.roster[id]));
@@ -784,6 +785,8 @@ function beginBattle(foes, trainer, opts){
     ? `<b>${trainer.cls} ${trainer.name}</b> savaş istiyor! ${G.enemy.sp.name} (Sv ${G.enemy.level}) çıktı. Hadi, ${G.player.sp.name}!`
     : G.legend
     ? `<b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) uyandı! Hadi, ${G.player.sp.name}!`
+    : (opts && opts.fished)
+    ? `Oltanın ucunda vahşi bir <b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) çırpınıyor! Hadi, ${G.player.sp.name}!`
     : `Uzun otlardan vahşi <b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) çıktı! Hadi, ${G.player.sp.name}!`)
     + (note ? ` <span class="sys">${note}</span>` : ""));
   setTimeout(rootMenu, 300);

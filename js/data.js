@@ -4,9 +4,9 @@
    Pure content tables: types, moves, species, items.
    Plain <script> files, no build, no deps (see CLAUDE.md).
    ============================================================ */
-const VERSION="v2.5.2";                       // single source of truth — keep the ?v= in index.html in step
+const VERSION="v2.6";                       // single source of truth — keep the ?v= in index.html in step
 const LEVEL=5;                              // starter level
-const START_BAG={kup:0, bakir:0, altin:0, kuru:0, pestil:0, pekmez:0};  // the mentor hands out the first jars
+const START_BAG={kup:0, bakir:0, altin:0, kuru:0, pestil:0, pekmez:0, kayisi:0, fidan:0, olta:0};  // the mentor hands out the first jars
 const START_MONEY=100;
 
 /* ---------- Types & effectiveness chart ---------- */
@@ -205,6 +205,13 @@ const SPECIES = {
     blurb:"Rüzgâr köyünün yaprak ruhu. Eserken uçar.",
     learn:[[1,"toslama"],[4,"savrulus"],[6,"yaprakkeseri"],[9,"fotosentez"],[13,"dalkirbaci"],
            [17,"ruzgarburgusu"],[24,"tirmalama"],[30,"hasatfirtinasi"]] },
+  // ---- only ever on the end of a fishing line (yan.js) ----
+  alapul:{ name:"Alapul", types:["Su"], base:{hp:58,atk:44,def:48,spd:50}, color:"#6fb7a8", catch:120,
+    blurb:"Tohma'nın benekli alabalığı. Akıntıya karşı yüzer; ancak oltayla tutulur.", evo:{to:"golaga",lvl:20},
+    learn:[[1,"toslama"],[4,"pulzirhi"],[6,"susicramasi"],[9,"sisperdesi"],[13,"dereakini"],
+           [17,"burgac"],[23,"isirik"],[30,"selbaskini"]] },
+  golaga:{ name:"Gölağa", types:["Su"], base:{hp:88,atk:66,def:72,spd:62}, color:"#4f9a8c", catch:50, size:1.18,
+    blurb:"Gölün ağası. Sırtı yosun tutmuş kaya gibidir; kıpırdayınca göl dalgalanır.", learn:"alapul" },
   // ---- legendary ----
   // met once, in the palace under the mound (act2.js); never in the wild
   battalruh:{ name:"Battalruh", types:["Ruh"], base:{hp:84,atk:86,def:78,spd:84}, color:"#b07bff", catch:30, size:1.2,
@@ -215,18 +222,23 @@ const PLAYER_PICKS = ["kayisah","tohmakan","aslatas"];
 // order of the creature journal (Yaratık Defteri): evolution lines stay together
 const DEX_ORDER = ["kayisah","altinsah","hasatsah","tohmakan","caglakan","selkagan","aslatas","aslakaya","aslankale",
   "komes","orcikan","dutkus","pekmezkanat","sazkeler","sazejder","nemralev","nemrulkan","korbaykus","korpuhu",
-  "bozkurt","kartilki","tipitilki","yagkurba","bulutkurba","gunbas","kavurbas","yelyaprak","battalruh"];
+  "bozkurt","kartilki","tipitilki","yagkurba","bulutkurba","gunbas","kavurbas","yelyaprak","alapul","golaga","battalruh"];
 
 /* ---------- Items ----------
    kind "jar":  catch items — Gen-1 ball constants: gate = ceiling of the R0
                 break-free roll (lower = easier), bf = HP-factor divisor.
-   kind "heal": restores `heal` CP · kind "cure": clears status + confusion. */
+   kind "heal": restores `heal` CP · kind "cure": clears status + confusion.
+   kind "plant" / "key": the garden's sapling and the fishing rod (yan.js) — never used in battle.
+   sell: what any shop pays for one (only the garden's produce is bought). */
 const ITEMS={
   kup:   {name:"Kayısı Küpü", kind:"jar", gate:255, bf:12, icon:"🫙", price:150,  desc:"Standart küp"},
   bakir: {name:"Bakır Küp",   kind:"jar", gate:200, bf:8,  icon:"🥣", price:450,  desc:"Gelişmiş küp"},
   altin: {name:"Altın Küp",   kind:"jar", gate:150, bf:12, icon:"🏺", price:1200, desc:"Usta işi küp"},
-  kuru:  {name:"Gün Kurusu",  kind:"heal", heal:20, icon:"🍑", price:60,  desc:"20 CP yeniler"},
+  kuru:  {name:"Gün Kurusu",  kind:"heal", heal:20, icon:"🍑", price:60,  sell:25, desc:"20 CP yeniler"},
   pestil:{name:"Pestil",      kind:"heal", heal:50, icon:"🍬", price:160, desc:"50 CP yeniler"},
   pekmez:{name:"Dut Pekmezi", kind:"cure",          icon:"🍯", price:90,  desc:"Durumu iyileştirir"},
+  kayisi:{name:"Yaş Kayısı",  kind:"heal", heal:8,  icon:"🍑", sell:12,   desc:"8 CP yeniler · sergide kurutulur"},
+  fidan: {name:"Kayısı Fidanı", kind:"plant",       icon:"🌱", price:120, desc:"Bahçendeki boş ocağa dikilir"},
+  olta:  {name:"Olta",        kind:"key",           icon:"🎣",            desc:"Suya dön, onay tuşuna bas"},
 };
-const ITEM_ORDER=["kup","bakir","altin","kuru","pestil","pekmez"];
+const ITEM_ORDER=["kup","bakir","altin","kuru","pestil","pekmez","kayisi","fidan","olta"];

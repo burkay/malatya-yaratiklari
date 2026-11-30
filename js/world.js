@@ -12,14 +12,15 @@ const T_GRASS=0,T_TALL=1,T_PATH=2,T_WATER=3,T_TREE=4,T_ROCK=5,T_BLD=6,T_SIGN=7,T
       T_SERGI=24,T_CESME=25,T_CIT=26,        // village props: apricot trays, fountain, fence
       T_DOLMUS=27,                           // the dolmuş at a village stop (a prop; its driver is an NPC)
       T_SEAL=28,                             // the sealed door in the Höyük mound: a walkable exit
-      T_ALTAR=29;                            // the altar in the palace (indoors)
+      T_ALTAR=29,                            // the altar in the palace (indoors)
+      T_OCAK=30;                             // a bed in the player's garden (yan.js draws what grows in it)
 const BLOCKED=new Set([T_WATER,T_TREE,T_ROCK,T_BLD,T_SIGN,T_NPC,T_HEAL,
-                       T_WALL,T_TABLE,T_SHELF,T_BED,T_COUNTER,T_LAND,T_SERGI,T_CESME,T_CIT,T_DOLMUS,T_ALTAR]);   // gates, doors and mats are walkable exits
+                       T_WALL,T_TABLE,T_SHELF,T_BED,T_COUNTER,T_LAND,T_SERGI,T_CESME,T_CIT,T_DOLMUS,T_ALTAR,T_OCAK]);   // gates, doors and mats are walkable exits
 let MAP=null, AREA=null, EXITS={};
 const SIGN_TEXT={};
 const DIRV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const AREA_CACHE={};
-const TILE_TALK={};                          // tile → async script, run when the player faces that tile and presses A
+const TILE_TALK={};                          // tile → async script(x,y), run when the player faces that tile and presses A
 
 /* ---- climate palettes (visual + content; `weather` also leans on battle
    damage — see weatherMul in battle.js) ----
@@ -118,10 +119,11 @@ function buildBahce(){
   rect(8,2,10,3,T_LAND);                       // kervansaray (landmark)
   set(9,5,T_SERGI); set(10,5,T_SERGI);         // apricots drying in the sun
   set(13,8,T_CESME); rect(4,9,7,9,T_CIT);      // village fountain; orchard fence
+  rect(17,10,20,10,T_OCAK); set(16,10,T_CIT); set(21,10,T_CIT);   // the player's garden: four beds between two fence posts
   rect(14,2,18,4,T_TALL); rect(3,10,7,12,T_TALL); rect(15,11,19,13,T_TALL);
   rect(9,9,15,10,T_WATER); set(12,9,T_BRIDGE); set(12,10,T_BRIDGE);
   rect(8,12,10,13,T_ROCK); rect(20,12,21,13,T_FLOW);
-  set(5,6,T_SIGN); set(17,6,T_SIGN); set(19,6,T_SIGN); set(3,9,T_SIGN);
+  set(5,6,T_SIGN); set(17,6,T_SIGN); set(19,6,T_SIGN); set(3,9,T_SIGN); set(21,9,T_SIGN);
   set(22,7,T_GATE); set(12,14,T_GATE);
   return { grid:g, safe:[15,7], start:[4,6],          // safe = in front of the healer
     exits:{ "22,7":{to:"kanyon",tx:2,ty:8,dir:"right",
@@ -133,7 +135,8 @@ function buildBahce(){
             "20,6":{to:"dukkan_b",tx:4,ty:5,dir:"up"} },
     signs:{ "5,6":"Battalgazi Köyü. Doğu → Tohma Köyü (Sv 5–10). Güney → Höyük Köyü (Sv 10 ve üstü).",
             "17,6":"← Şifahane. Yaratıklarının canını ve durumunu ücretsiz yeniler.",
-            "19,6":"Bakkal →. Küp, gün kurusu, pekmez.",
+            "19,6":"Bakkal →. Küp, gün kurusu, pekmez, fidan.",
+            "21,9":"Bahçe. Fidanı boş ocağa dik, çeşmeden sula, meyveyi topla, sergide kurut.",
             "3,9":"Kayısı otlarında Dutkuş ve Kömeş saklanır. Dikkatli yürü!" } };
 }
 // ---- Tohma Kanyonu (water + rock, mid level) ----
@@ -409,6 +412,7 @@ function updateWorld(dt){
   if(w.camX==null) snapCam(w);
   else { const [cx,cy]=camTarget(w), k=1-Math.exp(-dt*5);
          w.camX+=(cx-w.camX)*k; w.camY+=(cy-w.camY)*k; }
+  updateFish(dt);                                    // yan.js: a line in the water keeps going through the cutscene lock
   if(w.lock || DLG.active || G.cut) return;
   if(w.moving){
     w.t += dt/0.16;                                  // ~160 ms per tile
@@ -427,7 +431,9 @@ function updateWorld(dt){
 // Talk to / read whatever is on the tile the player faces. All text goes
 // through the dialogue box (story.js), which pauses movement while open.
 function interact(){
-  const w=G.world; if(!w||w.moving||w.lock||DLG.active||G.cut) return;
+  const w=G.world; if(!w) return;
+  if(FISH.on){ fishPress(); return; }                // yan.js: the line is out — this press pulls it in
+  if(w.moving||w.lock||DLG.active||G.cut) return;
   const [dx,dy]=DIRV[w.dir];
   const inb=(x,y)=>x>=0&&x<MAPW&&y>=0&&y<MAPH;
   let nx=w.tx+dx, ny=w.ty+dy;
@@ -436,7 +442,7 @@ function interact(){
   const n=npcAt(nx,ny);
   if(n){ talkTo(n); return; }
   const tt=TILE_TALK[MAP[ny][nx]];
-  if(tt){ sfx("select"); runScript(tt); return; }
+  if(tt){ sfx("select"); runScript(()=>tt(nx,ny)); return; }
   if(MAP[ny][nx]===T_SIGN){ sfx("select"); say({who:"Tabela", text:SIGN_TEXT[nx+","+ny] || "…"}); }
 }
 // Healer: full HP + status cure for the whole party, free. The village of the

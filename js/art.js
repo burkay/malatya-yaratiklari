@@ -184,6 +184,19 @@ function drawCreature(id, cx, cy, scale, facing){
     ctx.strokeStyle="#5c3a1f"; ctx.lineWidth=3;           // stem
     ctx.beginPath(); ctx.moveTo(-2,40); ctx.lineTo(-2,48); ctx.stroke();
     eye(-7,-2); eye(7,-2);
+  } else if(id==="alapul"){                             // speckled trout
+    ctx.fillStyle=shade(col,-34);
+    ctx.save(); ctx.translate(-28,2); ctx.rotate(Math.sin(CLOCK*5)*0.22);                    // the tail beats
+    ctx.beginPath(); ctx.moveTo(4,0); ctx.lineTo(-20,-16); ctx.lineTo(-13,0); ctx.lineTo(-20,16); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(-10,-13); ctx.lineTo(0,-30); ctx.lineTo(14,-14); ctx.closePath(); ctx.fill();   // dorsal fin
+    ctx.fillStyle=bodyGrad(2,0,36); ctx.beginPath(); ctx.ellipse(2,2,34,19,0,0,7); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=shade(col,62); ctx.beginPath(); ctx.ellipse(4,10,24,9,0,0,Math.PI); ctx.fill();   // pale belly
+    ctx.fillStyle="#e0532f";                              // the red spots of a mountain trout
+    for(const [x,y] of [[-16,-4],[-6,-8],[5,-4],[-9,3],[1,4],[13,-9]]){ ctx.beginPath(); ctx.arc(x,y,2.1,0,7); ctx.fill(); }
+    ctx.fillStyle=shade(col,-34); ctx.beginPath(); ctx.ellipse(8,13,9,5,0.5+Math.sin(CLOCK*6)*0.2,0,7); ctx.fill();   // pectoral fin
+    eye(24,-3);
+    ctx.strokeStyle="#11161f"; ctx.lineWidth=1.6; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(30,7); ctx.lineTo(35,5); ctx.stroke();
   } else {                                              // komeş blob
     ctx.fillStyle=bodyGrad(0,4,30); ctx.beginPath(); ctx.ellipse(0,4,30,26,0,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();

@@ -208,4 +208,16 @@ const ART2={
     for(const [x,y] of [[-24,2],[-34,5],[-43,11]]){ ctx.beginPath(); ctx.moveTo(x-4,y+2); ctx.lineTo(x,y-9); ctx.lineTo(x+4,y+2); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle="#fff1a8"; ctx.beginPath(); ctx.moveTo(30,-12); ctx.lineTo(40,-22); ctx.lineTo(35,-8); ctx.closePath(); ctx.fill();  // horn
   },
+  golaga(h){ const {col,shade}=h;                      // the lord of the pond: stones and moss along the back, barbels
+    ctx.strokeStyle="rgba(255,255,255,.26)"; ctx.lineWidth=2.5; ctx.lineCap="round";
+    ctx.beginPath(); ctx.arc(-4,30,34,Math.PI*1.15,Math.PI*1.85); ctx.stroke();
+    h.paint("alapul");
+    ctx.fillStyle="#7d8694";
+    for(const [x,y,r] of [[-17,-15,8],[-3,-18,10],[12,-15,8]]){ ctx.beginPath(); ctx.arc(x,y,r,Math.PI,0); ctx.fill(); }
+    ctx.fillStyle="#4f8a52";
+    for(const [x,y] of [[-19,-20],[-4,-26],[11,-20],[4,-22],[-11,-22]]){ ctx.beginPath(); ctx.arc(x,y,3,0,7); ctx.fill(); }
+    ctx.strokeStyle=shade(col,-55); ctx.lineWidth=2; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(33,8); ctx.quadraticCurveTo(43,12,45,22+Math.sin(CLOCK*3)*2);
+    ctx.moveTo(30,10); ctx.quadraticCurveTo(35,18,34,27+Math.sin(CLOCK*3+1)*2); ctx.stroke();
+  },
 };

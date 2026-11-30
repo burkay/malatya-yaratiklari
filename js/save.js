@@ -12,7 +12,7 @@ function snapshot(){
   const w=G.world;
   return { game:"malatya-yaratiklari", v:4, ts:Date.now(), play:Math.floor(G.play||0),
            name:G.name, look:G.look, dex:G.dex,
-           party:G.party, roster:G.roster, bag:G.bag, money:G.money, flags:G.flags,
+           party:G.party, roster:G.roster, bag:G.bag, money:G.money, flags:G.flags, garden:G.garden,
            area:AREA, clock:Math.floor(CLOCK%DAYLEN),
            world: w ? {tx:w.tx,ty:w.ty,dir:w.dir} : null };
 }
@@ -54,11 +54,17 @@ function normalizeSave(d){
   const dex={};                                    // journal: keep what was recorded, and you own what you carry
   if(d.dex && typeof d.dex==="object") for(const id of DEX_ORDER){ const v=int(d.dex[id],0,2,0); if(v) dex[id]=v; }
   for(const id of Object.keys(roster)) dex[id]=2;
+  const garden=newGarden(), gs=d.garden;           // v2.6; an older save simply has an empty garden
+  if(gs && typeof gs==="object"){
+    if(Array.isArray(gs.plots)) gs.plots.slice(0,garden.plots.length).forEach((p,i)=>{
+      if(p && typeof p==="object") garden.plots[i]={ t:int(p.t,0,2e9,0), w:int(p.w,0,1,0), n:int(p.n,0,99999,0) }; });
+    if(gs.rack && typeof gs.rack==="object") garden.rack={ n:int(gs.rack.n,0,12,0), t:int(gs.rack.t,0,2e9,0) };
+  }
   const name=(typeof d.name==="string" ? d.name : "").replace(/[<>&{}]/g,"").trim().slice(0,12);
   return { game:"malatya-yaratiklari", v:4, ts:int(d.ts,0,1e15,0), play:int(d.play,0,1e9,0),
            name, look:PLAYER_LOOKS.includes(d.look) ? d.look : "p1", dex,
            party, roster, bag, money:int(d.money,0,9999999,START_MONEY),
-           flags,
+           flags, garden,
            area:AREAS[d.area] ? d.area : "bahce", clock:int(d.clock,0,DAYLEN,0),
            world:(w && Number.isInteger(w.tx) && Number.isInteger(w.ty))
                    ? {tx:w.tx, ty:w.ty, dir:DIRV[w.dir] ? w.dir : "down"} : null };
@@ -82,7 +88,7 @@ function loadSlot(n){
   if(!d) return false;
   G.slot=n; SET.slot=n; saveSettings();
   G.roster=d.roster; G.party=d.party; syncLead();
-  G.bag=d.bag; G.money=d.money; G.flags=d.flags; G.play=d.play;
+  G.bag=d.bag; G.money=d.money; G.flags=d.flags; G.play=d.play; G.garden=d.garden;
   G.name=d.name; G.look=d.look; G.dex=d.dex; G.evo=null; G.cut=false;
   G.player=null; G.enemy=null; G.partyMon=null; G.trainer=null; G.battleDone=null;
   G.busy=false; G.over=false;
