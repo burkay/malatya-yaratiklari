@@ -11,6 +11,11 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
 
 ## Run
 - Double-click `index.html`, or open it in any modern browser. No server needed.
+- For a browser-pane preview: `python -m http.server 8765 --bind 127.0.0.1`
+  in the repo, then open `http://localhost:8765/index.html`. Saves there are
+  separate from the `file://` and Render saves (`localStorage` is per-origin).
+- Top-level functions are global, so a battle can be forced from the console
+  with `startWildBattle()` when checking visuals.
 
 ## Repo & git
 - GitHub: `burkay/malatya-yaratiklari` — **private**, default branch `main`
@@ -183,6 +188,17 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       creature breathing (subtle y-scale in the `drawCreature` transform —
       no per-species edits). Optional later: per-part motion (wings/tails),
       night-only encounter tables.
+- [ ] **v2 improvement plan — agreed 2026-11-30, not started** — see `PLAN.md`
+      (Turkish) for every decision and the version order v2.0 → v3.0. Key
+      rules that override older notes in this file:
+      - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
+        version only after the user approves it. Stop after each version.
+      - Single-file rule is lifted for v2: no build, no deps, but plain
+        `<script>` files next to `index.html` (must still run by double-click).
+      - Music stays upbeat chiptune; an Anatolian tint (aksak rhythm,
+        bağlama-like timbre) is trialled on **one** track first.
+      - Gen-1 formulas stay as they are; new features are added on top.
+      Tick versions off here as they ship.
 - [ ] Save/load: localStorage done; optionally import legacy `.srm` data (user has one)
 - [ ] Next ideas (Tier 3): dual-typing, evolutions, trainer NPCs (1.5× EXP),
       an area-boss/champion goal, more creatures/areas

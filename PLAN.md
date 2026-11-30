@@ -1,0 +1,143 @@
+# Malatya Yaratıkları — v2 İyileştirme Planı
+
+> Durum: **kararlar alındı (2026-11-30), uygulama başlamadı.**
+> Temel alınan sürüm: v1.9 (`b4f86ed`).
+
+## Çalışma şekli
+
+- Geliştirme `v2` dalında yapılır. `main`'e her push Render'da yayına çıktığı için, bir sürüm ancak onaylanınca `main`'e birleştirilir.
+- Her sürüm kendi başına oynanabilir ve ayrı commit olur.
+- Her sürümden sonra durulur; oynayıp geri bildirim verilir, sonra sıradakine geçilir.
+
+## Şu an elimizde ne var (v1.9)
+
+- Tek dosya (`index.html`, ~2.600 satır), HTML5 Canvas 2D + Web Audio + `localStorage`. Bağımlılık ve build yok.
+- 14 yaratık, 5 tür, 8 iklimli köy (her biri 24×16 karo), Gen-1 formülleriyle savaş, yakalama, 6'lı takım, dükkân, şifacı.
+- Gece-gündüz, hava efektleri, parçacıklar, cam görünümlü savaş arayüzü.
+
+Giderilecek dört büyük eksik:
+
+1. **Amaç yok.** Hikâye, diyalog, rakip, son yok.
+2. **Telefonda oynanmıyor.** Hareket yalnızca klavyeyle.
+3. **Büyüme sığ.** 4 sabit hamle, evrim yok; başlangıç Sv 12 iken ilk bölge Sv 6–10.
+4. **Ses ince.** 2 ses + zil, kısa döngüler; seviye ayarı, ortam ve yaratık sesi yok.
+
+## 1. Teknik temel
+
+| Konu | Karar |
+|---|---|
+| Dosya yapısı | Build'siz, bağımlılıksız birkaç dosya: `index.html` + düz `<script>` ile `data.js`, `audio.js`, `world.js`, `battle.js`, `story.js`, `ui.js`. Çift tıklayınca çalışmaya devam eder. |
+| Sahne | 16:9, pencereye sığan, tam ekran düğmeli. Savaş ve dünya yerleşimi yeniden ayarlanır. |
+| Dokunmatik | v2.0'da: ekranda yön tuşları + A/B, yalnızca dokunmatik cihazda görünür. |
+| PWA | En sonda (v3.0): ana ekrana kurulum, çevrimdışı çalışma. |
+| Kayıt | Sürüm v3, 3 kayıt yuvası, JSON olarak dışa/içe aktarma. v2 kayıtları taşınır. |
+| Ayarlar ekranı | Müzik ve efekt seviyesi, yazı hızı, savaş hızı. |
+| Oyun kolu | Kapsam dışı. |
+
+## 2. Görsel
+
+**Tarz:** Mevcut yumuşak vektör + gradyan çizgi korunur ve zenginleştirilir. Resim dosyası yok; her şey kodla çizilir.
+Dört alanın hepsi tam derinlikte işlenecek.
+
+**Köyler ve yapılar**
+- Kenar geçişli karolar (çimen↔yol, su kıyısı), gölgeler, çeşitli ağaçlar.
+- Yöresel yapılar: düz damlı taş/kerpiç evler, kayısı sergileri, bakırcı tezgâhı, çeşme, çit.
+- Her köye bir simge yapı: Aslantepe aslanlı kapısı, Battalgazi kervansarayı ve surları, Tohma kanyon duvarları ve şelale, Nemrut taş başları, Beydağı zirvesi.
+- Derinlik: oyuncu ağaç tepelerinin ve çatıların arkasından geçer. Gezen NPC'ler.
+- **İç mekân:** yalnızca önemli yapılar girilebilir (dükkân, şifacı, usta evi, bekçi yapıları). Sıradan evler dekor.
+
+**Savaş sahnesi ve efektler**
+- İklime göre katmanlı (paralaks) manzara, köyün simge yapısının silüeti.
+- Hamleye özel efekt: çekirdek atışı, su jeti, alev topu, kaya yağmuru, ruh kılıcı.
+- Giriş ve bayılma animasyonu, vuruş parlaması.
+
+**Yaratık animasyonları**
+- Parça hareketi (kuyruk, kanat, kulak), saldırı pozları.
+
+**Arayüz**
+- Portreli diyalog kutusu, logolu başlık ekranı, bölge haritası, Yaratık Defteri, çanta ekranı.
+- Beyaz flaş yerine geçiş efektleri (perde/iris).
+- Emoji yerine çizilmiş tür ve eşya ikonları.
+
+## 3. Hikâye — "Kırık Mühür"
+
+- **Kanca:** Aslantepe'nin beş kil mührü, Malatya'nın beş doğasını (Meyve, Su, Ateş, Taş, Ruh) dengede tutar. Hasat şenliğinden önceki gece mühürler kaybolur; kayısılar çiçek açmaz, yaratıklar huysuzlaşır.
+- **Oyuncu:** Battalgazi'de bahçede büyümüş bir genç. Oyun başında **isim yazılır ve 3–4 hazır görünümden biri seçilir.** İlk yoldaşı köyün Kayısı Ustası verir.
+- **Hedef:** Beş mührü köy bekçilerinden toplayıp Aslantepe sarayının kapısını açmak.
+- **Rakip:** Aynı köyden, iyi huylu ama iddiacı bir arkadaş; her perdede bir karşılaşma.
+- **Karşı taraf:** Defineciler. Mühürleri söküp satan, sonunda Battalruh'u uyandırmaya kalkan bir ekip. Hem komik hem tehditli.
+- **Final:** Aslantepe sarayı → Defineci başı → uyanan Battalruh'u yatıştırmak. Şenlik yapılır, kayısılar açar.
+- **Oyun sonu:** Nemrut'ta gün doğumu karşılaşması, arena, defteri tamamlama.
+
+| Perde | Yol | Mühür |
+|---|---|---|
+| 1 | Battalgazi → Tohma | Su (Tohma) |
+| 2a (güney) | Höyük → Günova → Rüzgârtepe | Taş (Höyük), Meyve (Rüzgârtepe) |
+| 2b (doğu) | Köz → Beydağı → Sürgü | Ateş (Köz), Ruh (Sürgü) |
+| 3 | Aslantepe sarayı (yeni iç bölge) | Final |
+
+**Metin:** Kısa ve esprili. Diyaloglar 2–4 satır, yöresel deyişli. Her köyde 3–5 konuşan karakter ve birer yan görev.
+
+**Sistemler:** diyalog kutusu (yazı akışı, basit seçimler), hikâye bayrakları, görev günlüğü.
+
+İsimler (rakip, usta, bekçiler, Defineci başı) henüz taslak; Perde 1 yazılırken önerilecek.
+
+## 4. Ses
+
+**Motor (v2.0)**
+- Ana kanal + müzik/efekt/ortam alt kanalları, sınırlayıcı, ayrı seviyeler.
+- Parça değişiminde geçişli karışım; sekme arka plana geçince duraklatma.
+
+**Müzik yönü:** Neşeli chiptune çizgisi kalır; parçalar uzar (16–32 ölçü, A-B bölümlü), 3. ses ve davul eklenir.
+Üstüne **hafif Anadolu rengi**: aksak ritimler (9/8, 7/8) ve bağlama benzeri tını.
+Önce **tek parçada denenir**; onaylanırsa yayılır. Yavaş/dramatik tarza dönülmez. Tüm besteler özgün.
+
+**Uyarlanır müzik**
+- Gece olunca köy teması sakinleşir.
+- Savaşta can azalınca müzik sıkılaşır.
+- Ayrı temalar: başlık, eğitmen, bekçi, rakip, efsanevi, final; şifacı ve evrim jingle'ları.
+
+**Ses öğeleri (hepsi)**
+- Ortam: kanyonda su, yağmur, rüzgâr, gece cırcır böceği, sabah kuş, Köz'de çıtırtı.
+- Her yaratığa özgü ses (savaşa girerken, bayılırken).
+- Türe göre hamle sesleri.
+- Menü sesleri (seç/onay/iptal/hata), diyalog tıkırtısı, düşük can uyarısı.
+
+## 5. Oynanış
+
+**Zorluk: Orta.** Vahşi savaşlar rahat; bekçi ve rakip savaşları tür avantajı ve takım kurmayı gerektirir. Kaybedince şifacıda uyanılır, ilerleme silinmez.
+
+**İlerleme**
+- Başlangıç Sv 5; bölge seviyeleri yeniden dizilir. Kapılar mühür/hikâye bayrağıyla açılır.
+- Eğitmen savaşları: yollarda eğitmenler, rakip, 5 köy bekçisi. Kaçmak ve yakalamak yok; EXP ×1,5 + para.
+
+**Yaratık büyümesi**
+- Seviyeyle hamle öğrenme: tür başına 6–8 hamlelik havuz, 4 yuva.
+- Evrim: 3 başlangıç yaratığı 3 aşamalı, köy yaratıkları 2 aşamalı. **14 → yaklaşık 28 yaratık.**
+- Çift tür (5 türlük çizelge aynı kalır).
+
+**Formüller:** Gen-1 hasar, stat ve yakalama hesabı aynen kalır (1/256 ıskalama dahil). Yeni özellikler üstüne eklenir.
+
+**Eşya ve ekonomi**
+- İyileştirme ve durum eşyaları (gün kurusu, pestil, pekmez vb.), savaşta eşya kullanımı, çanta ekranı.
+- Köye göre değişen dükkân stoğu, saklı eşyalar.
+
+**Dünya ve yan sistemler (dördü de var)**
+- **Hava ve gece etkisi:** yağmurda Su, güneşte Ateş güçlenir; bazı yaratıklar yalnızca gece çıkar.
+- **Dolmuş:** gidilmiş köyler arasında hızlı yolculuk.
+- **Kayısı yetiştirme:** fidan dik → hasat et → kurut → eşya ya da para.
+- **Balık tutma:** Tohma ve göletlerde oltayla Su yaratıkları.
+- Yaratık Defteri (görülen/yakalanan), görev günlüğü.
+
+## 6. Sürüm sırası
+
+| Sürüm | İçerik |
+|---|---|
+| **v2.0 Temel** | Dosya bölme; 16:9 ölçeklenen sahne + tam ekran; dokunmatik kontroller; ses kanalları; ayarlar ekranı (ses, yazı hızı, savaş hızı); diyalog sistemi; kayıt v3 + 3 yuva + dışa/içe aktarma; Sv 5 dengesi |
+| **v2.1 Perde 1** | İsim + görünüm seçimi, giriş, usta, NPC'ler, rakip, eğitmen savaşı, Tohma bekçisi, eşyalar + çanta, iç mekân altyapısı ve ilk iki köyün önemli yapıları |
+| **v2.2 Büyüme** | Hamle öğrenme, evrim, 14 yeni yaratık, çift tür, Yaratık Defteri |
+| **v2.3 Görsel dünya** | Karolar, yöresel ve simge yapılar, kalan iç mekânlar, savaş manzaraları, hamle efektleri, yaratık parça animasyonu, harita, ikonlar, geçişler |
+| **v2.4 Ses** | Anadolu rengi denemesi (tek parça) → onay → yeni müzik seti, uyarlanır müzik, ortam, yaratık, hamle ve menü sesleri |
+| **v2.5 Perde 2–3** | Kalan 4 mühür, Defineciler, final, hava/gece mekaniği, dolmuş |
+| **v2.6 Yan sistemler** | Kayısı yetiştirme, balık tutma |
+| **v3.0** | Oyun sonu içeriği, PWA, son cila |
