@@ -227,8 +227,9 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       darbuka-only turn with a singing ney → home. ④ the calm C sections of
       v2.5.1 were replaced by a rhythmic riff per village (rests are `.` in
       `mel()` = −1). ⑤ measured: RMS as before; 2.5–5 kHz is 17 % (Battalgazi)
-      and 5 % (wild battle) under the 8-bit mix but about a quarter above
-      v2.5.1; below 200 Hz about a third fuller than 8-bit. **Nothing was
+      and 5 % (wild battle) under the 8-bit mix but above v2.5.1 (about a
+      quarter and a seventh, against figures derived from that version's
+      notes); below 200 Hz about a third fuller than 8-bit. **Nothing was
       judged by ear** — whether it sounds better is the user's call.
 - [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.5.2 done, next is v2.6** —
       see `PLAN.md` (Turkish) for every decision and the version order

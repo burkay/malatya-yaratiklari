@@ -33,9 +33,12 @@ köyler hâlâ tekdüze, fazla kalabalık, neşesi kaybolmuş.
   Başlık müziği artık ney ve dem yerine saz ve ritimle açılıyor, biraz da hızlandı (122 → 126).
 - **Ölçüm sonuçları:** Genel ses düzeyi 8-bit ile aynı (Battalgazi 21,7'ye karşı 22,8). Kulağı yoran 2,5–5 kHz bölgesi
   8-bit'e göre Battalgazi'de %17, vahşi savaşta %5 daha düşük; 5 kHz üstü %23 ve %73 daha düşük.
-  **v2.5.1'e göre ise bu bölge yaklaşık dörtte bir daha yüksek** (alkış, hi-hat ve tek başına çalan saz yüzünden);
-  saz tınısının kendisi v2.5.1 ile aynı. Bas bölgesi 8-bit'ten yaklaşık üçte bir daha dolu (kick ve synth bas).
+  **v2.5.1'e göre ise bu bölge daha yüksek:** Battalgazi'de yaklaşık dörtte bir, vahşi savaşta yaklaşık yedide bir
+  (alkış, hi-hat ve tek başına çalan saz yüzünden; v2.5.1 değerlerini o sürümde yazdığım yüzdelerden hesapladım,
+  yeniden ölçmedim). Saz tınısının ayarı v2.5.1 ile aynı. Bas bölgesi 8-bit'ten yaklaşık üçte bir daha dolu (kick ve synth bas).
   Rüzgârtepe yine istisna: eski flütü çok kısık olduğu için 2,5–5 kHz'de iki katından fazla.
+- **Ölçüm aracında bir hata bulup düzelttim:** Sayfada ses açıldıktan sonra oyunun kendi müziği ölçülen kayda
+  karışabiliyordu. Bu sürümün sayıları düzeltilmiş araçla alındı; 8-bit karşılaştırma değerleri yeniden ölçüldüğünde aynı çıktı.
 - **Denenenler:** 26 parçanın tamamı baştan sona işlendi (hata yok, sessiz kalan saniye yok); gece ve "can azaldı"
   halleri; oyunun canlı zamanlayıcısında parça geçişleri, 8-bit/Çalgılar ve Klasik/Anadolu anahtarları, şifa ve evrim ezgileri.
 - **Denenmeyenler:** Kulakla hiçbir şey. Telefon hoparlöründe kick ve bas büyük ölçüde duyulmaz (içlerine bunun için
