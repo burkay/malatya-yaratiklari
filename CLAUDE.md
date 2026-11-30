@@ -20,18 +20,32 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   with `startWildBattle()` when checking visuals.
 
 ## Repo & git
-- GitHub: `burkay/malatya-yaratiklari` — **private**, default branch `main`
-  (https://github.com/burkay/malatya-yaratiklari).
+- GitHub: `burkay/malatya-yaratiklari` — **public** since 2026-11-30, default
+  branch `main` (https://github.com/burkay/malatya-yaratiklari). Everything
+  committed here is world-readable, docs included.
+- The repo was re-created on 2026-11-30 with its history re-authored to the
+  owner's GitHub noreply address. The earlier private repo lives on as
+  `burkay/malatya-yaratiklari-eski` (backup, different commit hashes; local
+  remote `eski`). Never push `eski/*` or `refs/original/*` to `origin`.
+- Commit with the repo's configured identity (the noreply address); GitHub
+  rejects pushes that would expose a private email.
 - `.gitignore` excludes personal saves (`*.srm`/`*.sav`), `.claude/`, temp
   files. **Never commit save data** (see Legal/IP).
 - `gh` CLI is installed but **not on the Git Bash PATH**; full path is
   `/c/Program Files/GitHub CLI/gh.exe`. For commits/pushes just use git:
   `git -C "<repo>" add -A && git -C "<repo>" commit -m "…" && git -C "<repo>" push`.
-- Make public later: `gh repo edit burkay/malatya-yaratiklari --visibility public`.
 
 ## Deploy
-- Hosted as a **Render Static Site** (free) via `render.yaml` Blueprint:
+- **GitHub Pages** (primary): https://burkay.github.io/malatya-yaratiklari/ —
+  branch source, root, no build (`.nojekyll`). It currently serves branch
+  **`v2`** so the owner can play-test on a phone; switch the Pages source to
+  `main` once v2 is merged
+  (`gh api -X PUT repos/burkay/malatya-yaratiklari/pages -f 'source[branch]=main' -f 'source[path]=/'`).
+  Every push to the served branch redeploys in about a minute.
+- **Render Static Site** (older, optional) via `render.yaml` Blueprint:
   no build step, `staticPublishPath: .` serves `index.html`, branch `main`.
+  If a Render service exists it was linked to the old repo (`…-eski`) and
+  must be re-linked to follow this one.
 - Render dashboard → New + → Blueprint → pick the repo → Apply. Every push
   to `main` auto-redeploys. HTTPS is automatic → `localStorage` saves and
   Web Audio work normally (audio starts on first user gesture).
@@ -219,6 +233,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
         version only after the user approves it. Stop after each version.
       - Single-file rule is lifted for v2: no build, no deps, but plain
         `<script>` files next to `index.html` (must still run by double-click).
+        All asset paths stay **relative** (the site lives under a sub-path on
+        GitHub Pages).
       - Music stays upbeat chiptune; an Anatolian tint (aksak rhythm,
         bağlama-like timbre) is trialled on **one** track first.
       - Gen-1 formulas stay as they are; new features are added on top.

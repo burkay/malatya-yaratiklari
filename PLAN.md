@@ -1,7 +1,8 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
 > Durum: **v2.0 Temel tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
-> Sıradaki: v2.1 Perde 1. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9 (`b4f86ed`).
+> Sıradaki: v2.1 Perde 1. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
+> Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
 
 ## v2.0'da plana ek olarak yapılanlar
 
@@ -14,7 +15,8 @@
 
 ## Çalışma şekli
 
-- Geliştirme `v2` dalında yapılır. `main`'e her push Render'da yayına çıktığı için, bir sürüm ancak onaylanınca `main`'e birleştirilir.
+- Geliştirme `v2` dalında yapılır; bir sürüm ancak onaylanınca `main`'e birleştirilir.
+- GitHub Pages deneme için `v2` dalını yayınlar. v2 `main`'e birleşince yayın kaynağı `main`'e çevrilir.
 - Her sürüm kendi başına oynanabilir ve ayrı commit olur.
 - Her sürümden sonra durulur; oynayıp geri bildirim verilir, sonra sıradakine geçilir.
 

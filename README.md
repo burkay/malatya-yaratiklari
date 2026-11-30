@@ -11,12 +11,13 @@ Turkish.
 
 ## Play
 
+- **Online:** <https://burkay.github.io/malatya-yaratiklari/>
+- **Phone / tablet:** open the link above and hold the device sideways. An
+  on-screen pad appears on touch devices.
 - **Locally:** open `index.html` in any modern browser (double-click). No
   server needed. Keep the `css/` and `js/` folders next to it.
-- **Hosted:** deployable as a free **Render Static Site** via the included
-  `render.yaml` (Render → New + → Blueprint → pick this repo → Apply).
-- **Phone / tablet:** open the hosted page and hold the device sideways. An
-  on-screen pad appears on touch devices.
+- **Self-hosting:** it is a plain static site; any static host works. A
+  Render Blueprint (`render.yaml`) is included.
 
 Progress autosaves to one of **3 save slots** in the browser. Saves are tied
 to the address the game is opened from, so use *Kayıtlar → Dışa aktar / İçe
