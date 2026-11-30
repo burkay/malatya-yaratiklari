@@ -32,6 +32,7 @@ device.
 | Talk, read signs, advance dialogue | **Space** / **Enter** / **Z** | **A** |
 | Party & collection (Yaratıklarım) | **C** | **B** or 👥 |
 | Bag (items) | **I** | 🎒 |
+| Creature journal (Yaratık Defteri) | **K** | 📖 |
 | Settings (volume, text and battle speed) | **Esc** | ⚙️ |
 | Close a menu / cancel | **Esc** / **X** | **B** or the button |
 | Fullscreen | **F** | Settings → Tam ekran |
@@ -44,6 +45,9 @@ device.
   companion from Zeliha Nine, face your rival, travel to Tohma and earn the
   Su Mührü from its guardian. NPCs, trainers who challenge on sight, houses
   you can enter, side quests.
+- **28 creatures** in 14 lines: creatures learn moves as they level up (you
+  choose what to forget) and **evolve**; some evolved forms have two types.
+  A journal tracks what you have seen and owned.
 - Turn-based battles with **authentic Gen-1 mechanics** (DV stat formula,
   nested-floor damage, base-Speed crits, ±6 stat stages, `n³` EXP), status
   conditions, speed-based run, capture math.

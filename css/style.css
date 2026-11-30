@@ -282,3 +282,10 @@ button.cmd .meta{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow
 }
 .look.on{border-color:var(--accent);background:var(--panel2)}
 .look canvas{display:block}
+
+/* ---------- v2.2: creature journal, move lists ---------- */
+.choice .mv{margin-top:3px;font-size:10.5px;color:#c9d6ef;line-height:1.35}
+.choice.dex .no{font-size:10px;color:var(--muted);text-align:left;letter-spacing:.4px}
+.choice.dex.own{border-color:rgba(107,224,122,.45)}
+.choice.dex.unknown{opacity:.55}
+.choice.dex .q{height:84px;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;color:var(--line)}

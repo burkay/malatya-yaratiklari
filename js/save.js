@@ -11,7 +11,7 @@ const OLD_KEY="malatya-yaratiklari-save";            // pre-v2.0 single save
 function snapshot(){
   const w=G.world;
   return { game:"malatya-yaratiklari", v:4, ts:Date.now(), play:Math.floor(G.play||0),
-           name:G.name, look:G.look,
+           name:G.name, look:G.look, dex:G.dex,
            party:G.party, roster:G.roster, bag:G.bag, money:G.money, flags:G.flags,
            area:AREA, clock:Math.floor(CLOCK%DAYLEN),
            world: w ? {tx:w.tx,ty:w.ty,dir:w.dir} : null };
@@ -37,6 +37,8 @@ function normalizeSave(d){
               dv:{ hp:int(dvIn.hp,0,15,8), atk:int(dvIn.atk,0,15,8), def:int(dvIn.def,0,15,8), spd:int(dvIn.spd,0,15,8) },
               st: ST[r.st] ? r.st : null };
     if(typeof r.hp==="number" && Number.isFinite(r.hp)) e.hp=Math.max(0,r.hp);
+    const mv=Array.isArray(r.moves) ? [...new Set(r.moves)].filter(m=>MOVES[m]).slice(0,4) : [];
+    if(mv.length) e.moves=mv;                      // absent → the level's default set
     roster[id]=e;
   }
   let party = Array.isArray(d.party) ? d.party : (d.activeId ? [d.activeId] : []);   // v1 had activeId only
@@ -49,9 +51,12 @@ function normalizeSave(d){
   const flags=(d.flags && typeof d.flags==="object" && !Array.isArray(d.flags)) ? Object.assign({},d.flags) : {};
   // Saves from before the story (v ≤ 3) already have a team: skip the opening for them.
   if(int(d.v,0,99,0)<4){ flags.starter=true; flags.rival1=true; }
+  const dex={};                                    // journal: keep what was recorded, and you own what you carry
+  if(d.dex && typeof d.dex==="object") for(const id of DEX_ORDER){ const v=int(d.dex[id],0,2,0); if(v) dex[id]=v; }
+  for(const id of Object.keys(roster)) dex[id]=2;
   const name=(typeof d.name==="string" ? d.name : "").replace(/[<>&{}]/g,"").trim().slice(0,12);
   return { game:"malatya-yaratiklari", v:4, ts:int(d.ts,0,1e15,0), play:int(d.play,0,1e9,0),
-           name, look:PLAYER_LOOKS.includes(d.look) ? d.look : "p1",
+           name, look:PLAYER_LOOKS.includes(d.look) ? d.look : "p1", dex,
            party, roster, bag, money:int(d.money,0,9999999,START_MONEY),
            flags,
            area:AREAS[d.area] ? d.area : "bahce", clock:int(d.clock,0,DAYLEN,0),
@@ -78,7 +83,7 @@ function loadSlot(n){
   G.slot=n; SET.slot=n; saveSettings();
   G.roster=d.roster; G.party=d.party; syncLead();
   G.bag=d.bag; G.money=d.money; G.flags=d.flags; G.play=d.play;
-  G.name=d.name; G.look=d.look; G.cut=false;
+  G.name=d.name; G.look=d.look; G.dex=d.dex; G.evo=null; G.cut=false;
   G.player=null; G.enemy=null; G.partyMon=null; G.trainer=null; G.battleDone=null;
   G.busy=false; G.over=false;
   CLOCK=d.clock;                                     // resume at the saved time of day

@@ -1,8 +1,37 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel ve v2.1 Perde 1 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
-> Sıradaki: v2.2 Büyüme. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
+> Durum: **v2.0 Temel, v2.1 Perde 1 ve v2.2 Büyüme tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Sıradaki: v2.3 Görsel dünya. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v2.2'de yapılanlar
+
+- **Hamle havuzları:** Her evrim hattının 6–9 hamlelik bir havuzu var; yaratık seviye atladıkça yeni hamle
+  öğreniyor. Dört hamlesi doluysa hangisini unutacağını sen seçiyorsun (ya da öğrenmesin diyorsun).
+  Mevcut 56 hamlenin adı korundu, 10 yeni hamle eklendi.
+- **Evrim:** 14 yeni yaratık, toplam 28. Savaş bitince seviyesi gelen yaratık evriliyor.
+
+| Hat | 1. aşama | 2. aşama | 3. aşama |
+|---|---|---|---|
+| Meyve başlangıç | Kayışah | Altınşah (Sv 16) | Hasatşah (Sv 30, Meyve/Ruh) |
+| Su başlangıç | Tohmakan | Çağlakan (Sv 16) | Selkağan (Sv 30) |
+| Taş başlangıç | Aslataş | Aslakaya (Sv 16) | Aslankale (Sv 30, Taş/Ruh) |
+| Köme | Kömeş | Orcikan (Sv 12, Meyve/Taş) | |
+| Dut kuşu | Dutkuş | Pekmezkanat (Sv 16) | |
+| Saz keleri | Sazkeler | Sazejder (Sv 18) | |
+| Köz ruhu | Nemralev | Nemrulkan (Sv 20, Ateş/Taş) | |
+| Köz baykuşu | Korbaykuş | Korpuhu (Sv 20, Ateş/Ruh) | |
+| Kar tilkisi | Kartilki | Tipitilki (Sv 22, Su/Ruh) | |
+| Yağmur kurbağası | Yağkurba | Bulutkurba (Sv 22) | |
+| Güneş keleri | Günbaş | Kavurbaş (Sv 20) | |
+
+  Bozkurt, Yelyaprak ve Battalruh tek aşamalı. Yeni isimler de taslak; değiştirebiliriz.
+- **Çift tür:** Altı evrilmiş yaratık iki türlü. Tür çizelgesi aynı; çarpanlar art arda uygulanıyor.
+- **Başlangıç üçlüsü sorusu çözüldü:** Üçlüyü değiştirmedim. Son aşamalarda Hasatşah Meyve/Ruh, Aslankale
+  Taş/Ruh olduğu için denge kendiliğinden üçgene dönüyor: Meyve Su'yu, Su Taş'ı, Taş (Ruh hamlesiyle) Meyve'yi yener.
+- **Yaratık Defteri** (K tuşu ya da 📖): görülen ve sahip olunan yaratıklar, evrim bilgisi.
+- **Bilerek sonraya bırakılanlar:** evrimi iptal etme, Battalruh'un efsanevi güce çıkarılması ve yabandan
+  kaldırılması (finalle birlikte, v2.5), bir türden birden çok yaratık taşıma.
 
 ## v2.1'de yapılanlar ve taslak isimler
 
@@ -38,8 +67,7 @@ doğasının köyüne düşüyor. Parçayı o köyün bekçisi saklıyor ve anca
 **Bilerek sonraya bırakılanlar:** rakibin Tohma'daki ikinci karşılaşması, görev günlüğü ekranı
 (şimdilik tek satırlık hedef var), portreli diyalog (v2.3), eğitmen ve bekçi müzikleri (v2.4).
 
-**Açık soru:** Başlangıç üçlüsü Meyve / Su / Taş. Klasik "taş-kâğıt-makas" dengesi için üçüncüyü
-Ateş (Nemralev) yapmak ya da tür çizelgesini düzeltmek istersen v2.2'de ele alabiliriz.
+Başlangıç üçlüsünün dengesi v2.2'de çift türlerle çözüldü (yukarıya bak).
 
 ## v2.0'da plana ek olarak yapılanlar
 

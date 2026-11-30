@@ -18,9 +18,11 @@ const screens = {
   settings: $("#screen-settings"),
   name:     $("#screen-name"),
   bag:      $("#screen-bag"),
+  dex:      $("#screen-dex"),
+  evo:      $("#screen-evo"),
 };
-const WORLDISH = new Set(["world","party","shop","bag"]);
-const INGAME   = new Set(["world","party","shop","bag","battle","result","select"]);
+const WORLDISH = new Set(["world","party","shop","bag","dex"]);
+const INGAME   = new Set(["world","party","shop","bag","dex","evo","battle","result","select"]);
 function show(name){
   for(const k in screens) screens[k].classList.toggle("hidden", k!==name);
   G.screen = name;
@@ -31,6 +33,7 @@ function show(name){
   else if(name==="result") setMusic(G.resultMus||areaTrack);       // victory / defeat
   else if(WORLDISH.has(name)) setMusic(areaTrack);
   else if(name==="title"||name==="name") setMusic("world");
+  else if(name==="evo") setMusic("victory");
   // settings / slots keep whatever is already playing
   syncTouch();
 }
@@ -83,6 +86,7 @@ function sceneKind(){
 }
 function render(){
   ctx.clearRect(0,0,W,H);
+  if(G.screen==="evo"){ drawEvo(); return; }         // grow.js
   const k=sceneKind();
   if(k==="world"){ drawWorld(); return; }
   if(k==="battle"){ drawBattle(); return; }
@@ -182,7 +186,7 @@ function buildSelect(){
     const card=document.createElement("div"); card.className="choice";
     const c=previewCanvas(120,104);
     card.appendChild(c);
-    withCtx(c.getContext("2d"), ()=>drawCreature(id,60,56,1.0,1));   // mascot preview
+    withCtx(c.getContext("2d"), ()=>drawCreature(id,60,56,1.0/(sp.size||1),1));   // mascot preview
     const nm=document.createElement("div"); nm.className="nm"; nm.textContent=sp.name;
     const ty=document.createElement("div"); ty.className="ty";
     ty.textContent=sp.types.join("/")+" türü";
@@ -223,13 +227,15 @@ function partyCard(id, inParty){
   if(fainted) card.style.opacity="0.55";
   const c=previewCanvas(96,84);
   card.appendChild(c);
-  withCtx(c.getContext("2d"), ()=>drawCreature(id,48,45,0.8,1));
+  withCtx(c.getContext("2d"), ()=>drawCreature(id,48,45,0.8/(sp.size||1),1));
   const nm=document.createElement("div"); nm.className="nm"; nm.textContent=sp.name;
   const ty=document.createElement("div"); ty.className="ty"; ty.textContent=sp.types.join("/")+" türü";
   const st=document.createElement("div"); st.className="st";
   const stTag = r.st && ST[r.st] ? ` · <b style="color:${ST[r.st].col}">${ST[r.st].tag}</b>` : "";
   st.innerHTML=`Sv ${r.level} · CP ${Math.ceil(hp)}/${mx}`+
     (id===G.activeId?` · <b>lider</b>`:"")+(fainted?` · <b>bayılmış</b>`:stTag);
+  const mv=document.createElement("div"); mv.className="st mv";
+  mv.textContent=(r.moves && r.moves.length ? r.moves : defaultMoves(id,r.level)).map(m=>MOVES[m].name).join(" · ");
   const row=document.createElement("div"); row.className="mini-row";
   const act=fn=>()=>{ sfx("select"); fn(); updateWorldHud(); saveGame(); buildParty(); };
   if(inParty){
@@ -238,7 +244,7 @@ function partyCard(id, inParty){
   } else {
     row.appendChild(miniBtn("👥 Takıma al", act(()=>addToParty(id)), {disabled:G.party.length>=PARTY_MAX}));
   }
-  card.append(nm,ty,st,row);
+  card.append(nm,ty,st,mv,row);
   return card;
 }
 function buildParty(){
@@ -257,6 +263,51 @@ function openParty(){
   sfx("select"); pressed.clear(); buildParty(); show("party");
 }
 function closeParty(){ sfx("cancel"); pressed.clear(); show("world"); }
+
+/* ============================================================
+   CREATURE JOURNAL (Yaratık Defteri): every species, grouped by
+   evolution line. Unseen = "?", seen = picture + name, owned = details.
+   ============================================================ */
+function dexCard(id, n){
+  const sp=SPECIES[id], state=G.dex[id]||0;
+  const card=document.createElement("div"); card.className="choice dex"+(state?"":" unknown")+(state===2?" own":"");
+  const no=document.createElement("div"); no.className="no"; no.textContent="No "+String(n).padStart(2,"0")+(state===2?" ✔":"");
+  card.appendChild(no);
+  if(!state){
+    const q=document.createElement("div"); q.className="q"; q.textContent="?";
+    const nm=document.createElement("div"); nm.className="nm"; nm.textContent="???";
+    card.append(q,nm);
+    return card;
+  }
+  const c=previewCanvas(96,84);
+  card.appendChild(c);
+  withCtx(c.getContext("2d"), ()=>drawCreature(id,48,45,0.8/(sp.size||1),1));
+  const nm=document.createElement("div"); nm.className="nm"; nm.textContent=sp.name;
+  const ty=document.createElement("div"); ty.className="ty"; ty.textContent=sp.types.join(" / ");
+  card.append(nm,ty);
+  if(state===2){                                     // details only for creatures you have owned
+    const st=document.createElement("div"); st.className="st";
+    st.textContent=sp.blurb;
+    card.appendChild(st);
+    if(sp.evo){
+      const ev=document.createElement("div"); ev.className="st mv";
+      ev.textContent=`Sv ${sp.evo.lvl}'de evrilir`+((G.dex[sp.evo.to]||0)?` → ${SPECIES[sp.evo.to].name}`:"");
+      card.appendChild(ev);
+    }
+  }
+  return card;
+}
+function buildDex(){
+  const k=dexCounts();
+  $("#dex-count").textContent=`Görülen ${k.seen} · Sahip olunan ${k.own} · Toplam ${k.total}`;
+  const wrap=$("#dex-list"); wrap.innerHTML="";
+  DEX_ORDER.forEach((id,i)=>wrap.appendChild(dexCard(id,i+1)));
+}
+function openDex(){
+  if(G.screen!=="world" || DLG.active || G.cut) return;
+  sfx("select"); pressed.clear(); buildDex(); show("dex");
+}
+function closeDex(){ sfx("cancel"); pressed.clear(); show("world"); }
 
 /* ============================================================
    SHOP (gezgin tüccar)
@@ -478,6 +529,7 @@ document.addEventListener("keydown",e=>{
     case "world":
       if(k==="c"||k==="C"){ openParty(); e.preventDefault(); }
       else if(k==="i"||k==="I"||k==="ı"||k==="İ"){ openBag(); e.preventDefault(); }   // TR keyboards send ı / İ
+      else if(k==="k"||k==="K"){ openDex(); e.preventDefault(); }
       else if(k==="Escape"){ openSettings(); e.preventDefault(); }
       else if(KEYMAP[k]){ pressed.add(KEYMAP[k]); e.preventDefault(); }
       else if(isConfirm(k)){ if(!e.repeat){ ensureAudio(); interact(); } e.preventDefault(); }
@@ -487,6 +539,7 @@ document.addEventListener("keydown",e=>{
       break;
     case "shop":     if(isCancel(k)){ closeShop(); e.preventDefault(); } break;
     case "bag":      if(isCancel(k)||k==="i"||k==="I"||k==="ı"||k==="İ"){ closeBag(); e.preventDefault(); } break;
+    case "dex":      if(isCancel(k)||k==="k"||k==="K"){ closeDex(); e.preventDefault(); } break;
     case "name":     if(k==="Escape"){ sfx("cancel"); goTitle(); e.preventDefault(); } break;
     case "settings": if(isCancel(k)){ closeSettings(); e.preventDefault(); } break;
     case "slots":    if(isCancel(k)){ sfx("cancel"); goTitle(); e.preventDefault(); } break;
@@ -561,6 +614,8 @@ $("#btn-slots-close").addEventListener("click",()=>{ sfx("cancel"); goTitle(); }
 $("#teamBtn").addEventListener("click",()=>{ ensureAudio(); openParty(); });
 $("#bagBtn").addEventListener("click",()=>{ ensureAudio(); openBag(); });
 $("#btn-bag-close").addEventListener("click",()=>closeBag());
+$("#dexBtn").addEventListener("click",()=>{ ensureAudio(); openDex(); });
+$("#btn-dex-close").addEventListener("click",()=>closeDex());
 $("#btn-name-back").addEventListener("click",()=>{ sfx("cancel"); goTitle(); });
 $("#btn-name-ok").addEventListener("click",()=>{ ensureAudio(); confirmName(); });
 $("#setBtn").addEventListener("click",()=>{ ensureAudio(); openSettings(); });

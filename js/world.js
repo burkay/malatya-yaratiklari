@@ -273,11 +273,11 @@ const AREAS={
   kar:      { name:"Beydağı Köyü", climate:"karli", build:buildKar,
     enc:[ {id:"kartilki",w:5,lo:14,hi:17}, {id:"tohmakan",w:3,lo:14,hi:17}, {id:"battalruh",w:2,lo:16,hi:18}, {id:"aslatas",w:2,lo:13,hi:16} ] },
   yagmur:   { name:"Sürgü Köyü", climate:"yagmurli", build:buildYagmur,
-    enc:[ {id:"yagkurba",w:5,lo:18,hi:21}, {id:"tohmakan",w:3,lo:18,hi:21}, {id:"sazkeler",w:3,lo:17,hi:20}, {id:"battalruh",w:1,lo:20,hi:22} ] },
+    enc:[ {id:"yagkurba",w:5,lo:18,hi:21}, {id:"caglakan",w:3,lo:18,hi:21}, {id:"sazejder",w:3,lo:18,hi:20}, {id:"battalruh",w:1,lo:20,hi:22} ] },
   gunes:    { name:"Günova Köyü", climate:"sicak", build:buildGunes,
-    enc:[ {id:"gunbas",w:5,lo:14,hi:17}, {id:"nemralev",w:3,lo:14,hi:17}, {id:"korbaykus",w:2,lo:14,hi:17}, {id:"aslatas",w:2,lo:13,hi:16} ] },
+    enc:[ {id:"gunbas",w:5,lo:14,hi:17}, {id:"nemralev",w:3,lo:14,hi:17}, {id:"korbaykus",w:2,lo:14,hi:17}, {id:"orcikan",w:2,lo:13,hi:16} ] },
   ruzgar:   { name:"Rüzgârtepe Köyü", climate:"ruzgarli", build:buildRuzgar,
-    enc:[ {id:"yelyaprak",w:5,lo:18,hi:21}, {id:"dutkus",w:3,lo:17,hi:20}, {id:"kayisah",w:2,lo:18,hi:21}, {id:"battalruh",w:1,lo:20,hi:22} ] },
+    enc:[ {id:"yelyaprak",w:5,lo:18,hi:21}, {id:"pekmezkanat",w:3,lo:17,hi:20}, {id:"altinsah",w:2,lo:18,hi:21}, {id:"battalruh",w:1,lo:20,hi:22} ] },
   // ---- interiors (v2.1): only the buildings that matter can be entered ----
   usta_ev:  { name:"Zeliha Nine'nin Evi", interior:true, parent:"bahce", climate:"ic", enc:[],
     build:buildRoom(9,7,{to:"bahce",tx:6,ty:6,dir:"down"}, (set,rect)=>{
@@ -787,8 +787,8 @@ function pickStarter(){
 }
 function chooseStarter(id){
   ensureAudio(); sfx("select");
-  G.roster[id]={level:LEVEL,exp:xpForLevel(LEVEL),dv:randDV()};
-  G.party=[id]; syncLead();
+  G.roster[id]={level:LEVEL,exp:xpForLevel(LEVEL),dv:randDV(),moves:defaultMoves(id,LEVEL)};
+  G.party=[id]; syncLead(); dexMark(id,2);
   updateWorldHud(); saveGame(); show("world");
   const r=starterDone; starterDone=null;
   if(r) r(id);

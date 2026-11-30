@@ -26,21 +26,8 @@ const xpForLevel = n => n*n*n;
 // Gen-1 base EXP yield, derived from this species' own base stats (original)
 function baseExpYield(b){ return Math.round((b.hp+b.atk+b.def+b.spd)/2); }
 
-/* Interim move unlocks (real per-species movepools arrive in v2.2).
-   Every species lists [typed attack, strong typed attack, support, support];
-   slot i opens at MOVE_LV[i]. Until Sv 10 a creature also knows the typeless
-   Toslama, so early fights don't hinge on the type chart. Max 4 moves always. */
-const MOVE_LV=[6,10,4,8];
-function movesAt(sp,lvl){
-  const m=sp.moves.filter((_,i)=>lvl>=MOVE_LV[i]);
-  return lvl<10 ? [TACKLE, ...m] : m;
-}
-// moves that open when levelling from `from` to `to`
-function movesLearned(sp,from,to){
-  const had=new Set(movesAt(sp,from).map(m=>m.name));
-  return movesAt(sp,to).filter(m=>!had.has(m.name));
-}
-
+// Moves: see grow.js (learnsets, defaultMoves, teachMove). A combatant carries
+// moveIds (what is saved) and moves (full copies used during the fight).
 function makeCombatant(id, opts){
   opts = opts||{};
   const sp  = SPECIES[id];
@@ -51,6 +38,8 @@ function makeCombatant(id, opts){
   // Persisted HP/status (player only — enemies pass neither → full & clean).
   const hp = opts.hp!=null ? Math.max(0, Math.min(s.maxHp, opts.hp)) : s.maxHp;
   const st = (opts.hp===0) ? null : (opts.st || null);  // fainted carries no status
+  let moveIds = Array.isArray(opts.moves) ? opts.moves.filter(m=>MOVES[m]).slice(0,4) : [];
+  if(!moveIds.length) moveIds = defaultMoves(id, lvl);   // wild / trainer / old saves: by level
   return {
     id, sp, level:lvl, dv,
     maxHp:s.maxHp, hp, dispHp:hp,
@@ -60,7 +49,7 @@ function makeCombatant(id, opts){
     status:st, slpTurns: st==="slp" ? 1+Math.floor(Math.random()*7) : 0,
     volat:{conf:0,flinch:false},                    // volatile: never persisted
     exp, expCur:xpForLevel(lvl), expNext:xpForLevel(lvl+1),
-    moves: movesAt(sp,lvl).map(m=>Object.assign({},m)),
+    moveIds, moves: buildMoves(moveIds),
     types: sp.types,
     shakeT:0, flashT:0, faintT:0,
   };
@@ -426,7 +415,8 @@ async function throwJar(itemId){
     log(`<b>${e.sp.name} yakalandı!</b>`);
     const prev=G.roster[e.id];
     if(!prev || e.level>prev.level)
-      G.roster[e.id]={level:e.level, exp:xpForLevel(e.level), dv:e.dv};
+      G.roster[e.id]={level:e.level, exp:xpForLevel(e.level), dv:e.dv, moves:e.moveIds.slice()};
+    dexMark(e.id,2);
     const joined = addToParty(e.id);                 // → party if room, else box
     await sleep(950);
     G.over=true;
@@ -700,7 +690,7 @@ async function knockout(loser){
   if(loser===G.enemy){
     await grantExp(loser);                            // Gen-1: EXP is paid per fainted foe
     if(G.fIndex < G.foes.length-1){                   // trainer sends the next creature
-      G.fIndex++; G.enemy=G.foes[G.fIndex];
+      G.fIndex++; G.enemy=G.foes[G.fIndex]; dexMark(G.enemy.id,1);
       G.participated=new Set([G.pIndex]);
       log(`${G.trainer.name}, <b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) gönderdi!`);
       await sleep(1000);
@@ -774,12 +764,10 @@ async function grantExp(foe){
     if(r.leveled){
       sfx("level"); G.sum.lv[mon.sp.name]=r.to;
       log(`⭐ ${mon.sp.name} <b>Sv ${r.to}</b> oldu!`); await sleep(950);
-      const nm=movesLearned(mon.sp, r.from, r.to);
-      if(nm.length){
-        mon.moves=movesAt(mon.sp, mon.level).map(m=>Object.assign({},m));   // usable right away
-        G.sum.learned.push(`${mon.sp.name}: ${nm.map(m=>m.name).join(", ")}`);
-        log(`📖 ${mon.sp.name}, <b>${nm.map(m=>m.name).join(", ")}</b> öğrendi!`); await sleep(1050);
-      }
+      for(let L=r.from+1; L<=r.to; L++)                 // every level passed can teach something
+        for(const mid of movesLearnedAt(mon.id, L))
+          if(await teachMove(mon, mon.sp.name, mid, async t=>{ log(t); await sleep(1050); }))
+            G.sum.learned.push(`${mon.sp.name}: ${MOVES[mid].name}`);
     }
   }
 }
@@ -796,6 +784,7 @@ function beginBattle(foes, trainer){
   G.player = G.partyMon[G.pIndex];
   G.participated = new Set([G.pIndex]);              // for the Gen-1 EXP split
   G.trainer=trainer||null; G.foes=foes; G.fIndex=0; G.enemy=foes[0];
+  dexMark(G.enemy.id,1);                             // seen → the journal
   G.sum={exp:{}, lv:{}, learned:[]};                 // shown on the result screen
   G.busy=false; G.over=false; G.runs=0;
   FLOATERS.length=0; HITSTOP=0; SHAKE.t=0; PARTS.length=0;  // no leftover juice/VFX
@@ -852,7 +841,7 @@ function endBattle(playerWon, ran, caught, joined){
   G.partyMon.forEach((c,i)=>{
     const id=G.party[i]; if(!id) return;
     G.roster[id] = {
-      level:c.level, exp:c.exp, dv:c.dv,
+      level:c.level, exp:c.exp, dv:c.dv, moves:c.moveIds,
       hp: lost ? undefined : c.hp,
       st: lost ? null : (c.hp<=0 ? null : c.status)
     };
@@ -869,7 +858,8 @@ function endBattle(playerWon, ran, caught, joined){
     again.onclick=null;
     const done=G.battleDone; G.battleDone=null; G.trainer=null;
     if(whiteout) enterWorld(true); else resumeWorld();
-    if(done) done({won:!!playerWon});                 // let the story script continue
+    // anyone who reached their level evolves now; then the story script (if any) continues
+    runEvolutions().then(()=>{ if(done) done({won:!!playerWon}); });
   };
   setTimeout(()=>show("result"), 700);
 }

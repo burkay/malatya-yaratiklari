@@ -250,7 +250,26 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       `seal_su`, 2 "show me a creature" side quests, objective line in the
       HUD. Save format v4 (name, look); older saves get `starter`+`rival1`
       set so they skip the opening.
-- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.1 done, next is v2.2** —
+- [x] v2.2 — **büyüme** (v2 plan, step 3; branch `v2`): ① **moves are data**:
+      one `MOVES` table (66 moves) and a per-line `learn` learnset in
+      `SPECIES`; a creature stores its own ≤4 `moves` in the roster.
+      `defaultMoves(id,lvl)` (last four learned) covers wild creatures,
+      trainers and old saves. The interim `MOVE_LV`/`TACKLE` hack is gone.
+      ② **learning**: `grantExp` walks every level gained and calls
+      `teachMove` (grow.js); with four moves known the player picks one to
+      forget through `ask()` — also mid-battle. ③ **evolution**: 14 new
+      species (28 total). Starters have 3 stages (Sv 16 / 30), eight others
+      2 stages; `SPECIES[id].evo = {to,lvl}`; `runEvolutions()` runs after
+      every battle's result screen (`evolveScene`, screen `evo`,
+      `drawEvo`), renaming the roster key via `applyEvolution`. ④ **dual
+      types** on six evolved forms (the chart is unchanged; multipliers
+      chain). The final starters form a real triangle: Hasatşah Meyve/Ruh,
+      Selkağan Su, Aslankale Taş/Ruh. ⑤ **art**: `drawCreature` wraps the
+      base drawings in `paint(id)`; evolved forms are `ART2[id](h)` in
+      `art2.js`, usually `h.paint(base)` plus new parts; `size` scales a
+      species. ⑥ **Yaratık Defteri** (K / 📖): `G.dex` (1 seen, 2 owned),
+      `DEX_ORDER`, screen `dex`. Saves keep `moves` per creature and `dex`.
+- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.2 done, next is v2.3** —
       see `PLAN.md` (Turkish) for every decision and the version order
       v2.0 → v3.0. Key rules that override older notes in this file:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
@@ -280,16 +299,19 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   overlay), the touch pad, and the `<script>` tags in load order.
 - `css/style.css` — all styles, in **stage pixels** (800×450).
 - `js/` — classic scripts sharing one global scope, loaded in this order:
-  - `data.js` — `VERSION`, `LEVEL`, start kit, `TYPES`/`CHART`, `SPECIES`,
-    `TACKLE`, `ITEMS`.
+  - `data.js` — `VERSION`, `LEVEL`, start kit, `TYPES`/`CHART`, `MOVES`,
+    `SPECIES` (+ learnsets, evolutions), `DEX_ORDER`, `ITEMS`.
   - `core.js` — `SET` (settings), `G` (state), party helpers, `sleep`,
     stage scaling/canvas (`W`,`H`,`ctx`,`DPR`,`TOUCH`,`fitStage`), draw
     helpers, day/night, particles.
   - `audio.js` — buses, SFX, `TRACKS` + scheduler, footsteps.
-  - `art.js` — `drawCreature` (one branch per species).
+  - `art.js` — `drawCreature` + the base forms' drawings (`paint`).
+  - `art2.js` — `ART2`: drawings of the evolved forms.
   - `story.js` — dialogue box (`say`/`ask`), story flags.
   - `battle.js` — Gen-1 math, arena (`BT`,`bg`,`drawBattle`), HUD sync,
     menus, AI, turn flow, capture, EXP, `endBattle`.
+  - `grow.js` — learnsets (`defaultMoves`, `teachMove`), evolution
+    (`runEvolutions`, `evolveScene`, `drawEvo`), journal state (`dexMark`).
   - `world.js` — tiles, `CLIMATES`, area + room builders, `AREAS`, movement,
     exits/locks, encounters, healer, tile/avatar/world rendering.
   - `npcs.js` — `LOOKS`, NPC/trainer engine (see v2.1), registries
@@ -305,12 +327,18 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
 
 ## Conventions
 - Code comments in English; all player-facing UI text in Turkish.
-- New creatures: add to `SPECIES` (base stats hp/atk/def/spd, types, color, moves);
-  add a branch in `drawCreature()` for its mascot art — give it a distinct
-  silhouette and use the in-scope `bodyGrad(x,y,r)` for the main mass +
-  `shade(col,±f)` for parts, then a `dark` rim stroke (don't fall back to the
-  flat-`col` blob). **`types` must be from the existing 5**
-  (`Meyve/Su/Ateş/Taş/Ruh`) or `CHART`/STAB break.
+- New creatures: add to `SPECIES` in `data.js` (base stats hp/atk/def/spd,
+  `types` — one or two of the 5 in `TYPES`, `color`, `catch`, `blurb`,
+  `learn`, optional `evo`/`size`) **and** to `DEX_ORDER`. A base form needs a
+  branch inside `paint` in `art.js`; an evolved form needs an `ART2` entry in
+  `art2.js` (prefer `h.paint(base)` + new parts so the line stays
+  recognisable; use `h.bodyGrad`/`h.shade`, keep within about ±60 px).
+  Check dual types against the chart: Meyve/Taş has no weakness at all.
+- New moves: add to `MOVES` (id → `mkMove(...)`), then reference the id in a
+  learnset. A line shares one learnset (evolved forms use `learn:"<base>"`);
+  keep it at 6–9 entries, level 1 first, and make sure the last four at any
+  level include an attack (`defaultMoves` patches it otherwise). Renaming a
+  move id breaks saved move lists — add a new id instead.
 - Areas/villages: each `AREAS[id]` has `climate` → `CLIMATES[...]`. To add a
   climate, add a palette entry (`grassA/B`, `tall`, `tree*`, `rock`, `water`,
   `accent`, `flora`, plus battle-backdrop `sky:[top,mid,horizon]`/`mtn`/`gnd`
@@ -324,7 +352,7 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   player; `sun` is a static screen-space glow. Add new weather as a branch
   in `drawWeather` (reuse the wrap pattern) — don't make it screen-locked.
 - Types live in `TYPES`; effectiveness in `CHART[attacker][defender]` (0.5 / 1 / 2).
-- Moves via `mkMove(name,type,power,acc,kind,opt)`. `kind`: damage / buff /
+- Moves are built with `mkMove(name,type,power,acc,kind,opt)`. `kind`: damage / buff /
   debuff / heal / `status`. Status opts: damage moves take a secondary
   `{status,chance}` (`status` ∈ slp/frz/par/brn/psn/`confuse`) or `{flinch:p}`;
   `kind:"status"` is a pure-status move (`{status}`, no power). Status logic

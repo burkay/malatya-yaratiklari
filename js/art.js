@@ -4,6 +4,7 @@
    ============================================================ */
 /* --- creature art: simple programmatic mascots --- */
 function drawCreature(id, cx, cy, scale, facing){
+  scale*=(SPECIES[id].size||1);                    // evolved forms are bigger
   ctx.save();
   // soft contact shadow — grounded (does not bob with the idle sway)
   ctx.fillStyle="rgba(0,0,0,.20)";
@@ -26,6 +27,9 @@ function drawCreature(id, cx, cy, scale, facing){
     ctx.fillStyle="#11161f"; ctx.beginPath(); ctx.arc(x,y,3.4,0,7); ctx.fill();
     ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(x-1,y-1,1.2,0,7); ctx.fill(); };
   ctx.lineJoin="round";
+  // paint(id): the body of a base form, in the current colour. Evolved forms
+  // (art2.js) call it and add their own parts around it.
+  const paint=id=>{
   if(id==="kayisah"){                                   // apricot dragon
     ctx.fillStyle="#2f6b2f";                            // leaf
     ctx.beginPath(); ctx.ellipse(-6,-44,12,7,-0.5,0,7); ctx.fill();
@@ -185,5 +189,8 @@ function drawCreature(id, cx, cy, scale, facing){
     ctx.fillStyle="rgba(255,255,255,.14)"; ctx.beginPath(); ctx.arc(-10,-6,9,0,7); ctx.fill();
     eye(-9,0); eye(9,0);
   }
+  };
+  const evolved=ART2[id];
+  if(evolved) evolved({col,dark,shade,bodyGrad,eye,blink,paint}); else paint(id);
   ctx.restore();
 }

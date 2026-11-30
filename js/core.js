@@ -31,6 +31,7 @@ const G = { screen:"title", player:null, enemy:null, busy:false, over:false,
             roster:{}, party:[], activeId:null,
             bag:Object.assign({},START_BAG), money:START_MONEY,
             name:"", look:"p1",  // the player's name + appearance (LOOKS in npcs.js)
+            dex:{},              // creature journal: species id → 1 seen / 2 owned (grow.js)
             flags:{},            // story flags (see act1.js for the list)
             play:0,              // seconds played in this save
             slot:1,              // active save slot (save.js)
@@ -40,7 +41,7 @@ const G = { screen:"title", player:null, enemy:null, busy:false, over:false,
 function resetGame(slot){
   G.roster={}; G.party=[]; G.activeId=null;
   G.bag=Object.assign({},START_BAG); G.money=START_MONEY;
-  G.name=""; G.look="p1";
+  G.name=""; G.look="p1"; G.dex={}; G.evo=null;
   G.flags={}; G.play=0; G.slot=slot; G.world=null; G.cut=false;
   G.player=null; G.enemy=null; G.partyMon=null; G.trainer=null; G.battleDone=null;
   G.busy=false; G.over=false;
