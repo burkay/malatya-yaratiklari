@@ -201,6 +201,23 @@ function pluck(freq,start,dur,vol){
     o.frequency.setValueAtTime(freq,start); o.detune.value=det; o.connect(f); o.start(start); o.stop(start+dur+0.02); }
   f.connect(g).connect(BUS.xf);
 }
+// blown reed (ney / kaval colour): a soft-attack triangle with a little vibrato and a breath of noise
+function flute(freq,start,dur,vol){
+  const g=quietGain(), o=AC.createOscillator(), l=AC.createOscillator(), lg=AC.createGain();
+  o.type="triangle"; o.frequency.setValueAtTime(freq,start);
+  l.frequency.value=5.5; lg.gain.value=freq*0.006; l.connect(lg).connect(o.frequency);
+  g.gain.setValueAtTime(0.0001,start);
+  g.gain.exponentialRampToValueAtTime(vol,start+0.045);
+  g.gain.setValueAtTime(vol,start+dur*0.65);
+  g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+  o.connect(g).connect(BUS.xf);
+  o.start(start); o.stop(start+dur+0.02); l.start(start); l.stop(start+dur+0.02);
+  const s=AC.createBufferSource(), f=AC.createBiquadFilter(), bg=quietGain();   // the breath at the start of the note
+  s.buffer=noiseBuf(); f.type="bandpass"; f.frequency.value=Math.min(8000,freq*2); f.Q.value=3;
+  bg.gain.setValueAtTime(0.0001,start); bg.gain.exponentialRampToValueAtTime(vol*0.5,start+0.02);
+  bg.gain.exponentialRampToValueAtTime(0.0001,start+Math.min(dur,0.16));
+  s.connect(f).connect(bg).connect(BUS.xf); s.start(start); s.stop(start+Math.min(dur,0.16)+0.02);
+}
 function hat(start,vol){
   if(!HAT || HAT.sampleRate!==AC.sampleRate){
     HAT=AC.createBuffer(1,Math.floor(AC.sampleRate*0.2),AC.sampleRate);
@@ -265,7 +282,8 @@ const TRACKS={
     43, 0,50, 0, 43, 0,50, 0, 47, 0,54, 0, 47, 0,54, 0,
     45, 0,52, 0, 45, 0,52, 0, 43, 0,50, 0, 43, 0, 0, 0],
     B:[[40,"m"],[48,"M"],[43,"M"],[50,"M"]] },
-  /* Tohma Kanyonu, Anatolian-tint TRIAL (SET.anadolu): 9/8 aksak (2+2+2+3),
+  /* Tohma Kanyonu, Anatolian-tint arrangement — the first one, tried on its own and
+     approved; the other villages' versions follow below. 9/8 aksak (2+2+2+3),
      Hüseyni colour on A — the B is a quarter-tone flat (70.5) — plucked lead
      over an A–E drone, düm on 1 and the long beat, tek between. Original. */
   kanyon_a:{ bpm:150, bar:9, pluck:true, plain:true,
@@ -344,6 +362,100 @@ TRACKS.trainer= variant("battle", 2, {bpm:162, drive:true});
 TRACKS.rival  = variant("battle", 5, {bpm:170, drive:true});
 TRACKS.boss   = variant("battle",-3, {bpm:146, drive:true, heavy:true});
 
+/* ============================================================
+   ANATOLIAN-TINT ARRANGEMENTS (SET.anadolu) — one per village.
+   The player approved the Tohma trial (kanyon_a above), so every
+   village has an "<id>_a" theme: an aksak metre, a makam colour
+   (quarter-tones where the makam has them), a plucked or blown
+   lead over a tonic–fifth drone, düm/tek drums. All original.
+   Melodies are written in scale degrees so the makam stays visible:
+     1..7 degrees, 8 = the octave, ' = an octave up, , = an octave
+     down, - = rest; | only separates the beat groups for the eye.
+   ============================================================ */
+function mel(sc, s){
+  return s.split(/\s+/).filter(x=>x && x!=="|").map(tok=>{
+    if(tok==="-") return 0;
+    const d=+tok[0];
+    let n = d===8 ? sc[0]+12 : sc[d-1];
+    for(const ch of tok.slice(1)) n += ch==="'" ? 12 : ch==="," ? -12 : 0;
+    return n;
+  });
+}
+const low = sc=>sc.map(n=>n-24);                    // the same makam two octaves down, for the drone
+const bars = (...b)=>b.join(" ");
+(()=>{
+  const A="A", B="B", form=[A,A,B,A];
+  // ---- Battalgazi: Rast on G, 7/8 (3+2+2) — bright, a little festive ----
+  let sc=[67,69,70.5,72,74,76,78], dr=low(sc);
+  TRACKS.world_a={ bpm:160, bar:7, pluck:true, plain:true, form, drums:{kick:[0],snare:[3,5],hat:"none"},
+    lead:mel(sc, bars("1 2 3 | 4 3 | 2 1", "2 3 4 | 5 5 | 4 3", "5 6 5 | 4 3 | 4 5", "4 3 2 | 1 - | 1 -")),
+    bass:mel(dr, bars("1 - - | 5 - | 1 -", "1 - - | 5 - | 1 -", "5 - - | 5 - | 5 -", "1 - - | 5 - | 1 -")),
+    leadB:mel(sc, bars("5 5 6 | 7 8 | 7 6", "5 6 7 | 8 - | 8 7", "6 5 4 | 5 4 | 3 2", "3 2 1 | 2 1 | 1 -")),
+    bassB:mel(dr, bars("5 - - | 5 - | 5 -", "1 - - | 5 - | 1 -", "4 - - | 8 - | 4 -", "1 - - | 5 - | 1 -")) };
+  // ---- Köz: Hicaz on A, 5/8 (2+3) — the augmented second gives it heat ----
+  sc=[69,70,73,74,76,77,79]; dr=low(sc);
+  TRACKS.nemrut_a={ bpm:170, bar:5, pluck:true, plain:true, form, drums:{kick:[0],snare:[2,4],hat:"none"},
+    lead:mel(sc, bars("1 1 | 2 3 2", "1 - | 1 2 3", "4 4 | 3 2 3", "2 1 | 1 - -",
+                      "5 5 | 6 5 4", "5 - | 4 3 2", "3 4 | 3 2 1", "2 1 | 1 - -")),
+    bass:mel(dr, bars("1 - | 5 - -", "1 - | 5 - -", "4 - | 4 - -", "1 - | 5 - -",
+                      "5 - | 5 - -", "5 - | 5 - -", "1 - | 5 - -", "1 - | 1 - -")),
+    leadB:mel(sc, bars("5 5 | 6 7 8", "8 - | 7 6 5", "6 6 | 5 4 5", "5 - | 5 - -",
+                       "8 7 | 6 5 6", "5 4 | 3 4 3", "2 3 | 2 1 2", "1 - | 1 - -")),
+    bassB:mel(dr, bars("5 - | 5 - -", "5 - | 5 - -", "4 - | 4 - -", "5 - | 5 - -",
+                       "1 - | 5 - -", "4 - | 4 - -", "1 - | 5 - -", "1 - | 1 - -")) };
+  // ---- Höyük: Uşşak on A, 10/8 curcuna (3+2+2+3) — the region's own limp ----
+  sc=[69,70.5,72,74,76,77,79]; dr=low(sc);
+  TRACKS.aslantepe_a={ bpm:150, bar:10, pluck:true, plain:true, form, drums:{kick:[0,5],snare:[3,7,9],hat:"none"},
+    lead:mel(sc, bars("1 2 3 | 4 4 | 3 2 | 3 2 1", "3 4 5 | 4 3 | 4 3 | 2 1 -",
+                      "4 5 6 | 5 4 | 5 4 | 3 4 3", "2 3 2 | 1 7, | 1 2 | 1 - -")),
+    bass:mel(dr, bars("1 - - | 5 - | 1 - | 5 - -", "1 - - | 5 - | 1 - | 5 - -",
+                      "4 - - | 8 - | 4 - | 8 - -", "1 - - | 5 - | 1 - | 1 - -")),
+    leadB:mel(sc, bars("5 5 6 | 7 8 | 7 6 | 5 6 5", "4 5 6 | 5 4 | 3 4 | 5 - 5",
+                       "6 5 4 | 5 4 | 3 2 | 3 4 3", "2 3 2 | 1 7, | 1 2 | 1 - -")),
+    bassB:mel(dr, bars("5 - - | 5 - | 5 - | 5 - -", "4 - - | 8 - | 4 - | 5 - -",
+                       "4 - - | 8 - | 1 - | 5 - -", "1 - - | 5 - | 1 - | 1 - -")) };
+  // ---- Beydağı: Hüseyni on B, 7/8 (2+2+3) — high and glinting ----
+  sc=[71,72.5,74,76,78,80,81]; dr=low(sc);
+  TRACKS.kar_a={ bpm:156, bar:7, pluck:true, plain:true, form, drums:{kick:[0],snare:[2,4],hat:"none"},
+    lead:mel(sc, bars("5 5 | 4 5 | 6 5 4", "3 4 | 5 4 | 3 2 1", "2 3 | 4 3 | 2 3 2", "1 - | 1 2 | 1 - -",
+                      "5 6 | 7 8 | 7 6 5", "6 5 | 4 5 | 4 3 2", "3 2 | 1 2 | 3 4 3", "2 1 | 1 - | 1 - -")),
+    bass:mel(dr, bars("1 - | 5 - | 1 - -", "1 - | 5 - | 1 - -", "4 - | 8 - | 4 - -", "1 - | 5 - | 1 - -",
+                      "5 - | 5 - | 5 - -", "5 - | 5 - | 5 - -", "1 - | 5 - | 1 - -", "1 - | 5 - | 1 - -")),
+    leadB:mel(sc, bars("8 8 | 7 8 | 7 6 5", "6 7 | 8 7 | 6 5 4", "5 4 | 3 4 | 5 6 5", "4 3 | 2 3 | 2 - -",
+                       "3 3 | 4 5 | 4 3 2", "3 4 | 5 4 | 3 2 1", "2 1 | 7, 1 | 2 3 2", "1 - | 1 - | 1 - -")),
+    bassB:mel(dr, bars("1 - | 5 - | 1 - -", "4 - | 8 - | 4 - -", "1 - | 5 - | 1 - -", "5 - | 5 - | 5 - -",
+                       "1 - | 5 - | 1 - -", "4 - | 8 - | 4 - -", "5 - | 5 - | 5 - -", "1 - | 5 - | 1 - -")) };
+  // ---- Sürgü: Kürdi on D, 6/8 (3+3) — it falls like the rain it lives under ----
+  sc=[74,75,77,79,81,82,84]; dr=low(sc);
+  TRACKS.yagmur_a={ bpm:150, bar:6, pluck:true, plain:true, form, drums:{kick:[0],snare:[3],hat:"even"},
+    lead:mel(sc, bars("5 4 3 | 4 3 2", "3 2 1 | 2 1 -", "1 2 3 | 4 5 4", "3 2 3 | 1 - -",
+                      "5 5 6 | 5 4 3", "4 4 5 | 4 3 2", "3 2 1 | 7, 1 2", "1 - - | 1 - -")),
+    bass:mel(dr, bars("1 - - | 5 - -", "1 - - | 5 - -", "4 - - | 8 - -", "1 - - | 5 - -",
+                      "4 - - | 8 - -", "7, - - | 4 - -", "1 - - | 5 - -", "1 - - | 1 - -")),
+    leadB:mel(sc, bars("8 7 6 | 5 6 5", "4 5 6 | 5 - 5", "6 5 4 | 3 4 3", "2 3 4 | 3 - -",
+                       "5 4 3 | 2 3 2", "1 2 3 | 2 1 7,", "1 2 1 | 7, 6, 7,", "1 - - | 1 - -")),
+    bassB:mel(dr, bars("1 - - | 5 - -", "4 - - | 8 - -", "4 - - | 8 - -", "7, - - | 4 - -",
+                       "1 - - | 5 - -", "1 - - | 5 - -", "5 - - | 5 - -", "1 - - | 1 - -")) };
+  // ---- Günova: Mahur on G, a quick halay — the sunniest of them ----
+  sc=[67,69,71,72,74,76,78]; dr=low(sc);
+  TRACKS.gunes_a={ bpm:172, bar:8, pluck:true, plain:true, form, drums:{kick:[0,4,5],snare:[2,6,7],hat:"none"},
+    lead:mel(sc, bars("1 1 3 5 | 5 6 5 3", "4 4 6 5 | 4 3 2 -", "3 3 5 8 | 8 7 6 5", "6 5 4 3 | 2 1 1 -")),
+    bass:mel(dr, bars("1 - 5 - | 1 - 5 -", "4 - 8 - | 4 - 8 -", "1 - 5 - | 1 - 5 -", "5 - 5 - | 1 - 1 -")),
+    leadB:mel(sc, bars("8 8 7 6 | 5 6 7 8", "8 2' 8 7 | 6 5 6 -", "5 5 6 7 | 8 7 6 5", "4 3 2 3 | 1 - 1 -")),
+    bassB:mel(dr, bars("1 - 5 - | 1 - 5 -", "5 - 2' - | 5 - 2' -", "4 - 8 - | 1 - 5 -", "5 - 5 - | 1 - 1 -")) };
+  // ---- Rüzgârtepe: Hüseyni on A, 5/8 (3+2), a blown reed instead of strings ----
+  sc=[69,70.5,72,74,76,78,79]; dr=low(sc);
+  TRACKS.ruzgar_a={ bpm:160, bar:5, flute:true, plain:true, form, drums:{kick:[0],snare:[3],hat:"none"},
+    lead:mel(sc, bars("5 6 5 | 4 5", "6 5 4 | 3 4", "5 4 3 | 2 3", "2 1 - | 1 -",
+                      "3 4 5 | 6 7", "8 7 6 | 5 6", "5 4 3 | 2 1", "2 1 - | 1 -")),
+    bass:mel(dr, bars("1 - - | 5 -", "1 - - | 5 -", "4 - - | 8 -", "1 - - | 5 -",
+                      "1 - - | 5 -", "5 - - | 5 -", "1 - - | 5 -", "1 - - | 1 -")),
+    leadB:mel(sc, bars("8 8 7 | 8 2'", "8 7 6 | 7 6", "5 6 7 | 6 5", "4 5 - | 5 -",
+                       "6 5 4 | 5 4", "3 4 5 | 4 3", "2 3 2 | 1 7,", "1 - - | 1 -")),
+    bassB:mel(dr, bars("1 - - | 5 -", "5 - - | 5 -", "5 - - | 5 -", "4 - - | 8 -",
+                       "4 - - | 8 -", "1 - - | 5 -", "5 - - | 5 -", "1 - - | 1 -")) };
+})();
+
 const B_TPL=[[5,0,3,1, 0,3,5,0],[1,3,5,8, 5,3,1,0],[8,0,5,3, 5,0,3,1],[5,5,0,8, 5,0,3,0]];
 // Flatten a track into the steps of its whole form (cached): lead, bass and
 // the bar's root (for the third voice).
@@ -377,6 +489,7 @@ function schedStep(tk,i,t,sd,env){
   const soft=env.night||tk.soft, lv=MV*(soft?0.72:1);
   if(L){
     if(tk.pluck){ pluck(midi(L),t,sd*1.9,lv*0.85); mnote(midi(L+12),t,sd*0.45,"square",lv*0.18); }   // string + a chip sparkle
+    else if(tk.flute){ flute(midi(L),t,sd*1.75,lv*0.6); mnote(midi(L+12),t,sd*0.4,"square",lv*0.12); }   // sustained, so much quieter per note
     else mnote(midi(L),t,sd*0.92, soft?"triangle":(tk.wave||"square"), lv);
   }
   if(B) mnote(midi(B),t,sd*0.95,"triangle",MV*1.15);
@@ -389,11 +502,12 @@ function schedStep(tk,i,t,sd,env){
   if(D.hat!=="none" && (D.hat==="all" || pos%2===0 || tk.drive || env.tense)) hat(t, env.night?0.006:0.011);
   if(env.tense && pos===0) mnote(1318,t,sd*0.6,"sine",MV*0.55);          // low-health ping
 }
-const VILLAGE=new Set(["world","kanyon","kanyon_a","nemrut","aslantepe","kar","yagmur","gunes","ruzgar"]);
-function playingTrack(){ return MUS.track==="kanyon" && SET.anadolu ? "kanyon_a" : MUS.track; }
+const VILLAGE=new Set(["world","kanyon","nemrut","aslantepe","kar","yagmur","gunes","ruzgar"]);
+// the arrangement actually played: a village's Anatolian version when the setting is on
+function playingTrack(){ const a=MUS.track+"_a"; return SET.anadolu && TRACKS[a] ? a : MUS.track; }
 function musicEnv(name){
   const p=G.player;
-  return { night: VILLAGE.has(name) && NIGHT>0.6,
+  return { night: VILLAGE.has(name.replace(/_a$/,"")) && NIGHT>0.6,
            tense: G.screen==="battle" && !!TRACKS[name].drive && !!p && p.hp>0 && p.hp/p.maxHp<0.25 };
 }
 function startSched(){

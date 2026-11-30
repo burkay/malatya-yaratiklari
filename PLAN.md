@@ -9,9 +9,21 @@
 **Önemli:** Sesleri kulakla dinleyemiyorum. Hatasız çaldıklarını ve seviyelerinin dengeli olduğunu ölçerek doğruladım,
 ama kulağa hoş gelip gelmediğine sen karar vereceksin.
 
-- **Anadolu rengi denemesi (karar senin):** Yalnızca **Tohma Köyü**'nün müziği yeni düzenlemeyle çalıyor: 9/8 aksak ritim,
-  çeyrek ses içeren Hüseyni rengi, bağlama benzeri tını, düm-tek davul. **Ayarlar → Tohma müziği**'nden "Klasik" ile
-  eski düzenlemeye geçip karşılaştırabilirsin. Beğenirsen öbür köylere yayarım; beğenmezsen kaldırırım.
+- **Anadolu rengi (onaylandı, v2.4.1'de yayıldı):** Tohma'daki denemeyi onayladın; artık sekiz köyün de kendi
+  Anadolu düzenlemesi var. **Ayarlar → Köy müzikleri**'nden "Klasik" ile eski temalara dönebilirsin.
+  Savaş, eğitmen ve başlık temaları chiptune kaldı.
+
+  | Köy | Usul | Makam rengi | Çalgı |
+  |---|---|---|---|
+  | Battalgazi | 7/8 (3+2+2) | Rast | bağlama benzeri |
+  | Tohma | 9/8 (2+2+2+3) | Hüseyni | bağlama benzeri |
+  | Köz | 5/8 (2+3) | Hicaz | bağlama benzeri |
+  | Höyük | 10/8 curcuna (3+2+2+3) | Uşşak | bağlama benzeri |
+  | Beydağı | 7/8 (2+2+3) | Hüseyni (tiz) | bağlama benzeri |
+  | Sürgü | 6/8 (3+3) | Kürdi | bağlama benzeri |
+  | Günova | halay | Mahur | bağlama benzeri |
+  | Rüzgârtepe | 5/8 (3+2) | Hüseyni | ney/kaval benzeri |
+
 - **Parçalar uzadı:** Her tema artık 16 ölçülük A-A-B-A. A bölümleri eski melodilerin aynısı; B bölümleri yeni.
   Üçüncü ses ve davul eklendi.
 - **Yeni temalar:** Başlık, eğitmen savaşı, rakip, bekçi. Hepsi mevcut temaların farklı perde ve tempodaki çeşitlemeleri.

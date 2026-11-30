@@ -9,7 +9,7 @@ const $ = s=>document.querySelector(s);
 const SET_KEY="malatya-yaratiklari-settings";
 // music/sfx: 0..1 sliders · text: 0 slow / 1 normal / 2 fast / 3 instant
 // battle: 0 normal / 1 fast / 2 very fast · slot: last used save slot
-// anadolu: Tohma's theme plays in its Anatolian-tint arrangement (v2.4 trial)
+// anadolu: village themes play in their Anatolian-tint arrangements ("<id>_a" tracks)
 const SET={ music:0.7, sfx:0.8, muted:false, text:1, battle:0, slot:1, anadolu:true };
 function loadSettings(){
   try{

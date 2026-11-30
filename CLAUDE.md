@@ -301,11 +301,15 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       existing ones: `title`, `trainer`, `rival`, `boss` (a trainer picks one
       with `TRAINERS[id].music`). ③ adaptive: `musicEnv` → `night` softens a
       village theme, `tense` tightens a fight when the player's creature is
-      under 25% HP. ④ **Anatolian-tint trial** — `kanyon_a` (Tohma): 9/8
-      aksak, a quarter-tone B (midi 70.5), plucked lead (`pluck`), düm/tek
-      drums. `SET.anadolu` (settings row) switches it against the classic
-      `kanyon`; **do not spread it to other villages until the user has
-      listened and said yes**. ⑤ ambience: three looping noise beds
+      under 25% HP. ④ **Anatolian-tint arrangements** — the Tohma trial (`kanyon_a`)
+      was approved by the user on 2026-11-30 and spread in v2.4.1: every
+      village has an `<id>_a` track (aksak metre, a makam colour with
+      quarter-tones as fractional midi, plucked `pluck` or blown `flute`
+      lead over a tonic–fifth drone, düm/tek drums), written in scale
+      degrees with `mel(scale, "5 5 | 4 5 | …")`. `SET.anadolu` (settings:
+      "Köy müzikleri") switches all of them against the classic themes;
+      `playingTrack()` picks. Battle, trainer and title themes stay
+      chiptune. ⑤ ambience: three looping noise beds
       (water/rain/wind) follow the climate (`ambTargets`), plus crickets,
       birds and embers (`updateAmbience`). ⑥ `cry(id)` (voice derived from
       stats/type/name), `moveSound(move)` per type, `jingle("heal"|"evo")`,
@@ -445,7 +449,9 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   first event → clicks).
 - **New music**: add a `TRACKS` entry (`bpm`, `lead`, `bass` in eighth-note
   steps, equal length, whole bars) and optionally `B` chords; or derive one
-  with `variant(base, semitones, opts)`. Compose it yourself — never
+  with `variant(base, semitones, opts)`. A new village needs both a classic
+  theme and an `<id>_a` Anatolian one (own metre via `bar`, own makam; end
+  each section on the tonic). Compose it yourself — never
   transcribe an existing tune, folk songs included. Sound can't be heard in
   the tool sandbox: check levels with an `OfflineAudioContext` render (swap
   `AC`/`BUS`, call `schedStep`, measure peak/RMS) and say plainly that it
