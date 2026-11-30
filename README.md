@@ -30,7 +30,8 @@ device.
 | --- | --- | --- |
 | Move | Arrow keys / **WASD** | D-pad |
 | Talk, read signs, advance dialogue | **Space** / **Enter** / **Z** | **A** |
-| Party & collection (Yaratıklarım) | **C** | **B** or 🎒 |
+| Party & collection (Yaratıklarım) | **C** | **B** or 👥 |
+| Bag (items) | **I** | 🎒 |
 | Settings (volume, text and battle speed) | **Esc** | ⚙️ |
 | Close a menu / cancel | **Esc** / **X** | **B** or the button |
 | Fullscreen | **F** | Settings → Tam ekran |
@@ -39,11 +40,15 @@ device.
 
 ## Features
 
+- **Story, Act 1 of "Kırık Mühür"**: pick a name and a look, get your first
+  companion from Zeliha Nine, face your rival, travel to Tohma and earn the
+  Su Mührü from its guardian. NPCs, trainers who challenge on sight, houses
+  you can enter, side quests.
 - Turn-based battles with **authentic Gen-1 mechanics** (DV stat formula,
   nested-floor damage, base-Speed crits, ±6 stat stages, `n³` EXP), status
   conditions, speed-based run, capture math.
 - **Party of up to 6** with mid-battle switching and Gen-1 EXP split; free
-  village healer; jars/economy & shop.
+  village healers; jars, healing items, shops and a bag.
 - **Overworld of 8 climate/weather villages** (temperate, river-canyon,
   volcanic, steppe, snowy, rainy, sunny, windy) with per-climate palettes,
   vegetation, fauna, **animated weather** and a day/night cycle.

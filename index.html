@@ -18,7 +18,7 @@
   <!-- battle info panels (synced each frame by syncBattleHud) -->
   <div id="battle-hud" class="hidden">
     <div class="bhud" id="bhud-e">
-      <div class="brow"><span class="nm"></span><span class="lv"></span></div>
+      <div class="brow"><span class="nm"></span><span class="pips"></span><span class="lv"></span></div>
       <div class="bar"><i></i></div>
       <div class="brow2"><span class="chips"></span><span class="hpnum"></span></div>
     </div>
@@ -32,8 +32,10 @@
   <!-- Overworld chrome -->
   <div id="screen-world" class="hidden">
     <div id="world-party"></div>
+    <div id="world-quest"></div>
     <div id="world-btns">
-      <button id="bagBtn" title="Yaratıklarım (C)">🎒</button>
+      <button id="teamBtn" title="Yaratıklarım (C)">👥</button>
+      <button id="bagBtn" title="Çanta (I)">🎒</button>
       <button id="setBtn" title="Ayarlar (Esc)">⚙️</button>
     </div>
     <div id="world-toast"></div>
@@ -59,12 +61,25 @@
     <div class="corner right tag"></div>
   </div>
 
-  <!-- Starter select -->
+  <!-- Who are you? (new game) -->
+  <div id="screen-name" class="screen dim hidden">
+    <div class="panel narrow">
+      <h2>Sen kimsin?</h2>
+      <p>Adını yaz, görünümünü seç.</p>
+      <input type="text" id="name-input" maxlength="12" placeholder="Adın" autocomplete="off" spellcheck="false">
+      <div id="look-list"></div>
+      <div class="btn-row">
+        <button class="btn-ghost" id="btn-name-back">← Geri</button>
+        <button class="btn-primary" id="btn-name-ok">Başla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Starter select (opened by the story) -->
   <div id="screen-select" class="screen dim hidden">
     <h2>Yoldaşını Seç</h2>
-    <p>İlk yoldaşını seç, sonra Malatya'yı keşfetmeye başla. Uzun otlarda vahşi yaratıklar saklanır.</p>
+    <p>Üçü de seninle gelmeye hazır. Hangisini seçersen seç, yolda başkalarını da yoldaş edebilirsin.</p>
     <div class="choices" id="choices"></div>
-    <button class="btn-ghost" id="btn-select-back">← Geri</button>
   </div>
 
   <!-- Battle command panel -->
@@ -96,11 +111,22 @@
 
   <!-- Shop -->
   <div id="screen-shop" class="screen dim hidden">
-    <div class="panel narrow">
-      <h2>Gezgin Tüccar</h2>
+    <div class="panel">
+      <h2 id="shop-title">Bakkal</h2>
       <p>Altının: <b id="shop-money">0</b> 🪙</p>
       <div id="shop-list"></div>
       <button class="btn-primary" id="btn-shop-close">Çık</button>
+    </div>
+  </div>
+
+  <!-- Bag -->
+  <div id="screen-bag" class="screen dim hidden">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 id="bag-title">Çanta</h2>
+        <button class="btn-ghost" id="btn-bag-close">Kapat</button>
+      </div>
+      <div id="bag-list"></div>
     </div>
   </div>
 
@@ -165,6 +191,8 @@
 <script src="js/story.js"></script>
 <script src="js/battle.js"></script>
 <script src="js/world.js"></script>
+<script src="js/npcs.js"></script>
+<script src="js/act1.js"></script>
 <script src="js/save.js"></script>
 <script src="js/ui.js"></script>
 </body>

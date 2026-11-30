@@ -30,16 +30,20 @@ loadSettings();
 const G = { screen:"title", player:null, enemy:null, busy:false, over:false,
             roster:{}, party:[], activeId:null,
             bag:Object.assign({},START_BAG), money:START_MONEY,
-            flags:{},            // story flags (story.js)
+            name:"", look:"p1",  // the player's name + appearance (LOOKS in npcs.js)
+            flags:{},            // story flags (see act1.js for the list)
             play:0,              // seconds played in this save
             slot:1,              // active save slot (save.js)
+            cut:false,           // a cutscene script is running (npcs.js runScript)
             world:null, back:null };
 // wipe everything a save owns — used when a new game starts in a slot
 function resetGame(slot){
   G.roster={}; G.party=[]; G.activeId=null;
   G.bag=Object.assign({},START_BAG); G.money=START_MONEY;
-  G.flags={}; G.play=0; G.slot=slot; G.world=null;
-  G.player=null; G.enemy=null; G.partyMon=null; G.busy=false; G.over=false;
+  G.name=""; G.look="p1";
+  G.flags={}; G.play=0; G.slot=slot; G.world=null; G.cut=false;
+  G.player=null; G.enemy=null; G.partyMon=null; G.trainer=null; G.battleDone=null;
+  G.busy=false; G.over=false;
 }
 
 /* ---------- Party helpers (party = ordered ids ≤6; box = roster − party) ----- */

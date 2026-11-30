@@ -4,14 +4,15 @@
    Pure content tables: types, moves, species, starting kit.
    Plain <script> files, no build, no deps (see CLAUDE.md).
    ============================================================ */
-const VERSION="v2.0";                       // single source of truth — stamped into the title screen
+const VERSION="v2.1";                       // single source of truth — stamped into the title screen
 const LEVEL=5;                              // starter level
-const START_BAG={kup:5, bakir:1, altin:0};  // jars a new game begins with
+const START_BAG={kup:0, bakir:0, altin:0, kuru:0, pestil:0, pekmez:0};  // the mentor hands out the first jars
 const START_MONEY=100;
 
 /* ---------- Types & effectiveness chart ---------- */
 const TYPES = ["Meyve","Su","Ateş","Taş","Ruh"];
-const TYPE_COLOR = {Meyve:"#f3a23a",Su:"#4ea8ff",Ateş:"#ff6b4a",Taş:"#b6a98c",Ruh:"#b07bff"};
+const TYPE_COLOR = {Meyve:"#f3a23a",Su:"#4ea8ff",Ateş:"#ff6b4a",Taş:"#b6a98c",Ruh:"#b07bff",
+                    "Yalın":"#cfd6e4"};   // Yalın = typeless moves only (not in CHART → always ×1, never STAB)
 // chart[attacker][defender] = multiplier
 const CHART = {
   Meyve:{Meyve:.5, Su:2,   Ateş:.5, Taş:2,   Ruh:.5},
@@ -32,8 +33,8 @@ const SPECIES = {
     moves:[
       mkMove("Çekirdek Atışı","Meyve",45,100,"damage"),
       mkMove("Kayısı Bombası","Meyve",70,85,"damage",{status:"confuse",chance:.10}),
-      mkMove("Uyku Poleni","Meyve",0,75,"status",{status:"slp"}),
       mkMove("Şifa Özü","Meyve",0,100,"heal",{ratio:.5}),
+      mkMove("Uyku Poleni","Meyve",0,75,"status",{status:"slp"}),
     ]},
   tohmakan:{ name:"Tohmakan", types:["Su"], base:{hp:45,atk:48,def:44,spd:62}, color:"#4ea8ff", catch:75,
     blurb:"Tohma kanyonunun hızlı su yılanı.",
@@ -142,3 +143,19 @@ const SPECIES = {
     ]},
 };
 const PLAYER_PICKS = ["kayisah","tohmakan","aslatas"];
+// every creature's first move: typeless, so the opening hours are fair for any starter
+const TACKLE = mkMove("Toslama","Yalın",35,95,"damage");
+
+/* ---------- Items ----------
+   kind "jar":  catch items — Gen-1 ball constants: gate = ceiling of the R0
+                break-free roll (lower = easier), bf = HP-factor divisor.
+   kind "heal": restores `heal` CP · kind "cure": clears status + confusion. */
+const ITEMS={
+  kup:   {name:"Kayısı Küpü", kind:"jar", gate:255, bf:12, icon:"🫙", price:150,  desc:"Standart küp"},
+  bakir: {name:"Bakır Küp",   kind:"jar", gate:200, bf:8,  icon:"🥣", price:450,  desc:"Gelişmiş küp"},
+  altin: {name:"Altın Küp",   kind:"jar", gate:150, bf:12, icon:"🏺", price:1200, desc:"Usta işi küp"},
+  kuru:  {name:"Gün Kurusu",  kind:"heal", heal:20, icon:"🍑", price:60,  desc:"20 CP yeniler"},
+  pestil:{name:"Pestil",      kind:"heal", heal:50, icon:"🍬", price:160, desc:"50 CP yeniler"},
+  pekmez:{name:"Dut Pekmezi", kind:"cure",          icon:"🍯", price:90,  desc:"Durumu iyileştirir"},
+};
+const ITEM_ORDER=["kup","bakir","altin","kuru","pestil","pekmez"];

@@ -226,7 +226,31 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       slot unlocks `MOVE_LV=[1,10,4,7]` (`movesAt`) so low-level creatures
       don't open with their 70-power move — replace with real per-species
       movepools in v2.2.
-- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0 done, next is v2.1** —
+- [x] v2.1 — **Perde 1** (v2 plan, step 2; branch `v2`): the story opens.
+      ① new game → name + look screen (`G.name`, `G.look`, `LOOKS`) →
+      `startStory()`; the starter is handed out in a scene (`pickStarter()`),
+      not on a menu. ② **NPC engine** (`npcs.js`): `NPCS[area]`, `talkTo`,
+      `runScript` + `G.cut` (cutscene lock), `AREA_ENTER` hooks, trainers'
+      line of sight (`spotCheck`), `drawActors` (y-sorted with the player).
+      ③ **trainer battles**: `trainerBattle(tr)` → Promise<{won}>;
+      `beginBattle(foes, trainer)`; multi-creature foes (`G.foes`/`G.fIndex`),
+      no run / no catch, EXP ×1.5 paid per fainted foe (`grantExp`), prize
+      money, `soft` trainers don't whiteout. ④ **interiors**: per-area map
+      size (`MAPW`/`MAPH` are `let`), `buildRoom()`, `T_DOOR`/`T_MAT` exits,
+      indoor tiles (`drawIndoor`), `AREAS[id].interior/parent`; music and
+      battle backdrop follow the parent village. ⑤ story-locked exits
+      (`exits[k].lock = {flag, who, text}`). ⑥ **items**: `ITEMS` now in
+      `data.js` with `kind` jar/heal/cure; battle "Çanta" menu (`useItem`),
+      world bag screen (I), per-shop stock (`openShop(stock, who)`).
+      ⑦ healers set `G.flags.respawn`; a whiteout wakes you there.
+      ⑧ balance: typeless `TACKLE` ("Toslama") is everyone's first move,
+      `MOVE_LV=[6,10,4,8]` (still interim until v2.2), Kayışah's sleep move
+      moved to its last slot. ⑨ Act 1 content in `act1.js`: Zeliha Nine,
+      rival Poyraz, 3 route trainers, a Defineci, Su Bekçisi Irmak → flag
+      `seal_su`, 2 "show me a creature" side quests, objective line in the
+      HUD. Save format v4 (name, look); older saves get `starter`+`rival1`
+      set so they skip the opening.
+- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.1 done, next is v2.2** —
       see `PLAN.md` (Turkish) for every decision and the version order
       v2.0 → v3.0. Key rules that override older notes in this file:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
@@ -256,7 +280,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   overlay), the touch pad, and the `<script>` tags in load order.
 - `css/style.css` — all styles, in **stage pixels** (800×450).
 - `js/` — classic scripts sharing one global scope, loaded in this order:
-  - `data.js` — `VERSION`, `LEVEL`, start kit, `TYPES`/`CHART`, `SPECIES`.
+  - `data.js` — `VERSION`, `LEVEL`, start kit, `TYPES`/`CHART`, `SPECIES`,
+    `TACKLE`, `ITEMS`.
   - `core.js` — `SET` (settings), `G` (state), party helpers, `sleep`,
     stage scaling/canvas (`W`,`H`,`ctx`,`DPR`,`TOUCH`,`fitStage`), draw
     helpers, day/night, particles.
@@ -265,8 +290,12 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   - `story.js` — dialogue box (`say`/`ask`), story flags.
   - `battle.js` — Gen-1 math, arena (`BT`,`bg`,`drawBattle`), HUD sync,
     menus, AI, turn flow, capture, EXP, `endBattle`.
-  - `world.js` — tiles, `CLIMATES`, area builders, `AREAS`, movement,
-    encounters, interactions, world rendering.
+  - `world.js` — tiles, `CLIMATES`, area + room builders, `AREAS`, movement,
+    exits/locks, encounters, healer, tile/avatar/world rendering.
+  - `npcs.js` — `LOOKS`, NPC/trainer engine (see v2.1), registries
+    `NPCS` / `AREA_ENTER` / `TRAINERS`.
+  - `act1.js` — Act 1 cast, trainer teams, scripts, `objective()`,
+    `startStory()`. Later acts get their own file loaded after it.
   - `save.js` — slots, `normalizeSave`, migration, export/import.
   - `ui.js` — `show()`, `render()` + main loop, all menu screens, keyboard
     and touch input, boot (must stay last).
@@ -304,7 +333,22 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
 - Layout is in stage px: draw with `W`/`H`, never `window` sizes; put new UI
   inside `#stage` so it scales. Battle positions come from `BT`.
 - Player-facing text that should block goes through `say()`/`ask()`;
-  `toast()` is only for short non-blocking notes (area names).
+  `toast()` is only for short non-blocking notes (area names). `{ad}` in a
+  line becomes the player's name.
+- **Adding story content** (all in the act file): an NPC = an entry in
+  `NPCS[areaId]` (`x,y,dir,look,talk`); a trainer = `TRAINERS[id]` + an NPC
+  with `trainer:id, sight:n, talk:trainerTalk(id)` (beaten → flag `t_<id>`);
+  a scene = an async function run through `runScript`, started from `talk`
+  or `AREA_ENTER[areaId]`; a gate = `lock:{flag,…}` on the exit. Scripts must
+  be re-enterable: decide what to do from flags, because a save can resume
+  mid-scene. Give rewards in the same statement group as the flag that
+  records them.
+- **Adding a building**: `rect(…,T_BLD)` + one `T_DOOR` on its bottom row,
+  an exit on the door to an `AREAS` entry built with `buildRoom(w,h,out)`
+  (`interior:true, parent, climate:"ic"`). NPCs behind a `T_COUNTER` can be
+  talked to across it. Never put an NPC on a 1-tile-wide path.
+- The roster is keyed by species id: one creature per species (a second
+  catch only replaces a weaker one).
 - New persistent state: add it to `snapshot()` **and** `normalizeSave()` in
   `save.js` (and `resetGame()` in `core.js`); global prefs go in `SET`.
 - All sound must connect to a `BUS` node, never `AC.destination`.

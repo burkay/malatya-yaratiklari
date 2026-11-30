@@ -136,6 +136,7 @@ button{font:inherit;color:inherit}
 }
 #log .sys{color:var(--muted)}
 .menu{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px;min-height:0}
+.menu.three{grid-template-columns:1fr 1fr 1fr}
 button.cmd{
   appearance:none;cursor:pointer;min-height:0;min-width:0;overflow:hidden;
   background:var(--glass);border:1px solid var(--glassBrd);border-radius:10px;
@@ -175,7 +176,9 @@ button.cmd .meta{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow
 }
 
 /* ---------- shop / slots / settings rows ---------- */
-#shop-list,#slot-list{display:flex;flex-direction:column;gap:8px;width:100%}
+#slot-list{display:flex;flex-direction:column;gap:8px;width:100%}
+#shop-list,#bag-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}   /* two columns: up to ~8 rows fit */
+#bag-list > p{grid-column:1/-1}
 .shop-row,.slot-row{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   background:var(--glass2);border:1px solid var(--glassBrd);border-radius:12px;padding:9px 13px;
@@ -257,3 +260,25 @@ button.cmd .meta{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow
   font-size:13px;color:var(--muted);pointer-events:none;
 }
 @media (orientation:portrait){ body.touch #rotate-hint{display:block} }
+
+/* ---------- v2.1: quest line, name screen ---------- */
+#world-quest{
+  position:absolute;left:10px;top:44px;max-width:62%;padding:3px 11px;border-radius:999px;
+  font-size:12px;color:#e7ecf8;background:rgba(15,23,42,.5);border:1px solid var(--glassBrd);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#world-toast{top:76px}
+#name-input{
+  width:220px;padding:9px 12px;border-radius:10px;text-align:center;
+  font:inherit;font-size:16px;font-weight:600;color:var(--ink);
+  background:rgba(8,12,22,.7);border:1px solid var(--line);outline:none;
+  -webkit-user-select:text;user-select:text;
+}
+#name-input:focus{border-color:var(--accent)}
+#look-list{display:flex;gap:8px;justify-content:center}
+.look{
+  cursor:pointer;padding:4px;border-radius:12px;line-height:0;
+  background:var(--glass2);border:2px solid var(--glassBrd);
+}
+.look.on{border-color:var(--accent);background:var(--panel2)}
+.look canvas{display:block}

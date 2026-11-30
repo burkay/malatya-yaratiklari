@@ -1,8 +1,45 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
-> Sıradaki: v2.1 Perde 1. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
+> Durum: **v2.0 Temel ve v2.1 Perde 1 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Sıradaki: v2.2 Büyüme. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v2.1'de yapılanlar ve taslak isimler
+
+Perde 1 baştan sona oynanıyor: isim ve görünüm seçimi → Zeliha Nine'nin evi → yoldaş seçimi →
+rakiple ilk savaş → Battalgazi → Tohma → Defineci → Su Bekçisi → Su Mührü.
+
+**İsimler taslaktır, istediğini değiştirebiliriz:**
+
+| Rol | İsim |
+|---|---|
+| Kayısı Ustası (akıl hocası) | Zeliha Nine |
+| Rakip | Poyraz |
+| Su Bekçisi (Tohma) | Irmak |
+| Defineci (Tohma'daki) | Kürek; başlarındaki kişiden şimdilik yalnızca "Reis" diye söz ediliyor |
+| Yol eğitmenleri | Çırak Kerem, Balıkçı Sami, Sazcı Derya |
+| Köylüler | Bahçıvan Dursun, Elif, Hasan Dede, Nuri Amca, Gülsüm |
+| Şifacılar ve bakkallar | Hatice, Zehra; Rıza, Cemal |
+
+**Hikâyede netleşen ayrıntı:** Defineciler mührü sökerken mühür beşe bölünüyor ve her parça kendi
+doğasının köyüne düşüyor. Parçayı o köyün bekçisi saklıyor ve ancak kendini kanıtlayana veriyor.
+
+**Plana ek olarak yapılanlar:**
+
+- **Yalın ilk hamle ("Toslama"):** Tür çizelgesinde başlangıç üçlüsü dengeli bir üçgen değil
+  (Meyve hem Su'yu hem Taş'ı yeniyor). İlk saatler hangi yoldaş seçilirse seçilsin adil olsun diye
+  her yaratık Sv 10'a kadar türsüz Toslama'yı biliyor; türlü hamleler Sv 6'dan itibaren açılıyor.
+  v2.2'deki gerçek hamle havuzlarının ilk adımı.
+- **Kayışah'ın Uyku Poleni** son sıraya (Sv 8) alındı; Sv 4'te uyutmak ilk savaşları bozuyordu.
+- **Bayılınca** artık son uğradığın şifahanenin köyünde uyanıyorsun.
+- **Başlangıç çantası** boş; ilk küpleri ve gün kurularını Zeliha Nine veriyor.
+- Bir türden yalnızca bir yaratık taşınabiliyor (eskiden de böyleydi); yakalama mesajı artık bunu söylüyor.
+
+**Bilerek sonraya bırakılanlar:** rakibin Tohma'daki ikinci karşılaşması, görev günlüğü ekranı
+(şimdilik tek satırlık hedef var), portreli diyalog (v2.3), eğitmen ve bekçi müzikleri (v2.4).
+
+**Açık soru:** Başlangıç üçlüsü Meyve / Su / Taş. Klasik "taş-kâğıt-makas" dengesi için üçüncüyü
+Ateş (Nemralev) yapmak ya da tür çizelgesini düzeltmek istersen v2.2'de ele alabiliriz.
 
 ## v2.0'da plana ek olarak yapılanlar
 

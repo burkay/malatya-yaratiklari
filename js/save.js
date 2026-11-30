@@ -1,6 +1,6 @@
 "use strict";
 /* ============================================================
-   save — 3 localStorage slots (format v3), autosave, migration
+   save — 3 localStorage slots (format v4), autosave, migration
    of the old single v1/v2 save, JSON export / import.
    Settings live separately (core.js) and are shared by all slots.
    ============================================================ */
@@ -10,7 +10,8 @@ const OLD_KEY="malatya-yaratiklari-save";            // pre-v2.0 single save
 
 function snapshot(){
   const w=G.world;
-  return { game:"malatya-yaratiklari", v:3, ts:Date.now(), play:Math.floor(G.play||0),
+  return { game:"malatya-yaratiklari", v:4, ts:Date.now(), play:Math.floor(G.play||0),
+           name:G.name, look:G.look,
            party:G.party, roster:G.roster, bag:G.bag, money:G.money, flags:G.flags,
            area:AREA, clock:Math.floor(CLOCK%DAYLEN),
            world: w ? {tx:w.tx,ty:w.ty,dir:w.dir} : null };
@@ -45,9 +46,14 @@ function normalizeSave(d){
   const bag={};
   for(const id of ITEM_ORDER) bag[id]=int(d.bag && d.bag[id],0,999,0);
   const w=d.world;
-  return { game:"malatya-yaratiklari", v:3, ts:int(d.ts,0,1e15,0), play:int(d.play,0,1e9,0),
+  const flags=(d.flags && typeof d.flags==="object" && !Array.isArray(d.flags)) ? Object.assign({},d.flags) : {};
+  // Saves from before the story (v ≤ 3) already have a team: skip the opening for them.
+  if(int(d.v,0,99,0)<4){ flags.starter=true; flags.rival1=true; }
+  const name=(typeof d.name==="string" ? d.name : "").replace(/[<>&{}]/g,"").trim().slice(0,12);
+  return { game:"malatya-yaratiklari", v:4, ts:int(d.ts,0,1e15,0), play:int(d.play,0,1e9,0),
+           name, look:PLAYER_LOOKS.includes(d.look) ? d.look : "p1",
            party, roster, bag, money:int(d.money,0,9999999,START_MONEY),
-           flags:(d.flags && typeof d.flags==="object" && !Array.isArray(d.flags)) ? d.flags : {},
+           flags,
            area:AREAS[d.area] ? d.area : "bahce", clock:int(d.clock,0,DAYLEN,0),
            world:(w && Number.isInteger(w.tx) && Number.isInteger(w.ty))
                    ? {tx:w.tx, ty:w.ty, dir:DIRV[w.dir] ? w.dir : "down"} : null };
@@ -72,7 +78,9 @@ function loadSlot(n){
   G.slot=n; SET.slot=n; saveSettings();
   G.roster=d.roster; G.party=d.party; syncLead();
   G.bag=d.bag; G.money=d.money; G.flags=d.flags; G.play=d.play;
-  G.player=null; G.enemy=null; G.partyMon=null; G.busy=false; G.over=false;
+  G.name=d.name; G.look=d.look; G.cut=false;
+  G.player=null; G.enemy=null; G.partyMon=null; G.trainer=null; G.battleDone=null;
+  G.busy=false; G.over=false;
   CLOCK=d.clock;                                     // resume at the saved time of day
   const a=loadArea(d.area);
   const ok = d.world && walkable(d.world.tx,d.world.ty)

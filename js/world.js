@@ -3,9 +3,13 @@
    world — OVERWORLD: hand-built tile maps of Malatya, climates,
    grid movement, encounters, tile/avatar/weather rendering.
    ============================================================ */
-const TILE=40, MAPW=24, MAPH=16;
-const T_GRASS=0,T_TALL=1,T_PATH=2,T_WATER=3,T_TREE=4,T_ROCK=5,T_BLD=6,T_SIGN=7,T_FLOW=8,T_BRIDGE=9,T_GATE=10,T_NPC=11,T_HEAL=12,T_SNOW=13;
-const BLOCKED=new Set([T_WATER,T_TREE,T_ROCK,T_BLD,T_SIGN,T_NPC,T_HEAL]); // T_GATE is walkable
+const TILE=40;
+let MAPW=24, MAPH=16;                        // size of the loaded area (set by loadArea)
+const T_GRASS=0,T_TALL=1,T_PATH=2,T_WATER=3,T_TREE=4,T_ROCK=5,T_BLD=6,T_SIGN=7,T_FLOW=8,T_BRIDGE=9,T_GATE=10,T_NPC=11,T_HEAL=12,T_SNOW=13,
+      T_DOOR=14,                             // building door (outdoors): walkable, leads inside
+      T_FLOOR=15,T_WALL=16,T_MAT=17,T_TABLE=18,T_SHELF=19,T_RUG=20,T_BED=21,T_COUNTER=22;  // interiors
+const BLOCKED=new Set([T_WATER,T_TREE,T_ROCK,T_BLD,T_SIGN,T_NPC,T_HEAL,
+                       T_WALL,T_TABLE,T_SHELF,T_BED,T_COUNTER]);   // gates, doors and mats are walkable exits
 let MAP=null, AREA=null, EXITS={};
 const SIGN_TEXT={};
 const DIRV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
@@ -56,18 +60,36 @@ const CLIMATES={
     treeTrunk:"#6b5340", treeA:"#4f8a52", treeB:"#6fae6a",
     rock:"#aab0a6", water:"#4f9ec0", accent:"#e6d27a", flora:"apricot",
     sky:["#27466a","#4a7a9e","#bcd6a8"], mtn:"#3e5a52", gnd:"#6e8a50" },
+  // indoors: interior tiles read these; the battle backdrop borrows the parent village's palette
+  ic:      { name:"İç mekân", indoor:true,
+    floorA:"#b99262", floorB:"#b0895a", wall:"#8a6f58", wallTop:"#5c4a3c",
+    grassA:"#b99262", grassB:"#b0895a", tall:"#8a6f58", accent:"#f3a23a" },
 };
 let CLIM=CLIMATES.iliman;
 
 // grid builder with set/rect/border helpers — keeps each area builder short
-function newGrid(){
-  const g=Array.from({length:MAPH},()=>Array(MAPW).fill(T_GRASS));
-  const inb=(x,y)=>x>=0&&x<MAPW&&y>=0&&y<MAPH;
+function newGrid(w,h){
+  w=w||24; h=h||16;
+  const g=Array.from({length:h},()=>Array(w).fill(T_GRASS));
+  const inb=(x,y)=>x>=0&&x<w&&y>=0&&y<h;
   const set=(x,y,t)=>{ if(inb(x,y)) g[y][x]=t; };
   const rect=(x0,y0,x1,y1,t)=>{ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)set(x,y,t); };
-  const border=()=>{ for(let x=0;x<MAPW;x++){set(x,0,T_TREE);set(x,MAPH-1,T_TREE);}
-                      for(let y=0;y<MAPH;y++){set(0,y,T_TREE);set(MAPW-1,y,T_TREE);} };
+  const border=()=>{ for(let x=0;x<w;x++){set(x,0,T_TREE);set(x,h-1,T_TREE);}
+                      for(let y=0;y<h;y++){set(0,y,T_TREE);set(w-1,y,T_TREE);} };
   return {g,set,rect,border};
+}
+// Interior room: walls all round, a door mat bottom-centre that leads back
+// out (`out` = the exit, usually the tile below the building's door).
+// You arrive on the tile above the mat: (floor(w/2), h-2).
+function buildRoom(w,h,out,decor){
+  return ()=>{
+    const {g,set,rect}=newGrid(w,h);
+    rect(0,0,w-1,h-1,T_WALL); rect(1,1,w-2,h-2,T_FLOOR);
+    const cx=Math.floor(w/2);
+    set(cx,h-1,T_MAT);
+    if(decor) decor(set,rect,cx);
+    return { grid:g, safe:[cx,h-2], exits:{ [cx+","+(h-1)]:out }, signs:{} };
+  };
 }
 
 // ---- Kayısı Bahçeleri (start: Battalgazi köyü + orchards + Tohma) ----
@@ -77,19 +99,26 @@ function buildBahce(){
   rect(1,1,4,2,T_ROCK); set(5,1,T_ROCK); set(1,3,T_ROCK);
   rect(2,7,22,7,T_PATH);                       // E-W path → east gate
   rect(12,1,12,14,T_PATH);                     // N-S path → south gate
-  rect(3,4,4,5,T_BLD); rect(6,4,7,5,T_BLD);    // köy evleri
-  rect(14,2,18,5,T_TALL); rect(3,10,7,12,T_TALL); rect(15,11,19,13,T_TALL);
+  rect(3,4,4,5,T_BLD);                         // the player's home (decor)
+  rect(6,4,7,5,T_BLD);   set(6,5,T_DOOR);      // Zeliha Nine'nin evi
+  rect(15,5,16,6,T_BLD); set(15,6,T_DOOR);     // şifahane
+  rect(20,5,21,6,T_BLD); set(20,6,T_DOOR);     // bakkal
+  rect(14,2,18,4,T_TALL); rect(3,10,7,12,T_TALL); rect(15,11,19,13,T_TALL);
   rect(9,9,15,10,T_WATER); set(12,9,T_BRIDGE); set(12,10,T_BRIDGE);
   rect(8,12,10,13,T_ROCK); rect(20,12,21,13,T_FLOW);
-  set(5,6,T_SIGN); set(18,6,T_SIGN); set(3,9,T_SIGN);
-  set(5,8,T_NPC);                              // gezgin tüccar (shop)
-  set(18,8,T_HEAL);                            // şifacı (heal + cure)
+  set(5,6,T_SIGN); set(17,6,T_SIGN); set(19,6,T_SIGN); set(3,9,T_SIGN);
   set(22,7,T_GATE); set(12,14,T_GATE);
-  return { grid:g, safe:[2,7],
-    exits:{ "22,7":{to:"kanyon",tx:2,ty:8,dir:"right"},
-            "12,14":{to:"aslantepe",tx:12,ty:2,dir:"down"} },
-    signs:{ "5,6":"Battalgazi Köyü — ılıman bahçe iklimi. Doğu → Tohma Köyü (Sv 5–10). Güney → Höyük Köyü (Sv 10 ve üstü, hazırlıklı git).",
-            "18,6":"Şifacının kulübesi ↓ — canını ve durumunu ücretsiz yeniler.",
+  return { grid:g, safe:[15,7], start:[4,6],          // safe = in front of the healer
+    exits:{ "22,7":{to:"kanyon",tx:2,ty:8,dir:"right",
+              lock:{flag:"rival1", text:"Yoldaşsız yola çıkılmaz. Önce Zeliha Nine'ye uğra; evi seninkinin hemen sağında."}},
+            "12,14":{to:"aslantepe",tx:12,ty:2,dir:"down",
+              lock:{flag:"seal_su", who:"Köy Nöbetçisi", text:"Höyük yolu kapalı. Defineciler yüzünden, Su Mührü'nü görmeden kimseyi geçirmiyoruz."}},
+            "6,5":{to:"usta_ev",tx:4,ty:5,dir:"up"},
+            "15,6":{to:"sifa_b",tx:4,ty:5,dir:"up"},
+            "20,6":{to:"dukkan_b",tx:4,ty:5,dir:"up"} },
+    signs:{ "5,6":"Battalgazi Köyü. Doğu → Tohma Köyü (Sv 5–10). Güney → Höyük Köyü (Sv 10 ve üstü).",
+            "17,6":"← Şifahane. Yaratıklarının canını ve durumunu ücretsiz yeniler.",
+            "19,6":"Bakkal →. Küp, gün kurusu, pekmez.",
             "3,9":"Kayısı otlarında Dutkuş ve Kömeş saklanır. Dikkatli yürü!" } };
 }
 // ---- Tohma Kanyonu (water + rock, mid level) ----
@@ -99,16 +128,24 @@ function buildKanyon(){
   rect(1,1,22,3,T_ROCK); rect(1,12,22,14,T_ROCK);   // canyon walls
   rect(1,8,22,8,T_PATH);                            // through-path
   rect(3,5,8,7,T_WATER); rect(15,9,20,11,T_WATER);  // Tohma river pools
-  rect(10,5,13,7,T_TALL); rect(9,9,13,11,T_TALL); rect(17,5,20,7,T_TALL);
+  rect(10,5,12,7,T_TALL); rect(9,9,13,11,T_TALL); rect(18,5,19,7,T_TALL);
   rect(2,9,3,11,T_FLOW);
-  rect(6,4,7,4,T_BLD); rect(18,4,19,4,T_BLD);        // Tohma köyü evleri
-  set(5,4,T_SIGN); set(16,4,T_SIGN);                 // off the through-path (row 8)
+  rect(6,4,7,4,T_BLD);                               // a village house (decor)
+  rect(14,5,16,6,T_BLD); set(15,6,T_DOOR);           // Su Bekçisi'nin konağı
+  rect(21,5,22,6,T_BLD); set(21,6,T_DOOR);           // bakkal
+  rect(5,9,6,10,T_BLD);  set(5,10,T_DOOR);           // şifahane
+  set(5,4,T_SIGN); set(13,7,T_SIGN); set(7,11,T_SIGN);
   set(1,8,T_GATE); set(22,8,T_GATE);
-  return { grid:g, safe:[2,8],
+  return { grid:g, safe:[5,11],
     exits:{ "1,8":{to:"bahce",tx:21,ty:7,dir:"left"},
-            "22,8":{to:"nemrut",tx:2,ty:8,dir:"right"} },
-    signs:{ "5,4":"Tohma Köyü — serin kanyon iklimi. Sazlık ve nehir kıyısı.",
-            "16,4":"Sazlıklarda Sazkeler ve Tohmakan yüzer. Doğu → Köz Köyü, Batı → Battalgazi." } };
+            "22,8":{to:"nemrut",tx:2,ty:8,dir:"right",
+              lock:{flag:"seal_su", who:"Kanyon Nöbetçisi", text:"Köz yolu, Su Mührü'nü taşıyana açılır. Önce Bekçi Irmak'la görüş."}},
+            "15,6":{to:"bekci_t",tx:5,ty:6,dir:"up"},
+            "21,6":{to:"dukkan_t",tx:4,ty:5,dir:"up"},
+            "5,10":{to:"sifa_t",tx:4,ty:5,dir:"up"} },
+    signs:{ "5,4":"Tohma Köyü. Serin kanyon, sazlık ve nehir. Doğu → Köz Köyü, Batı → Battalgazi.",
+            "13,7":"Su Bekçisi'nin Konağı →",
+            "7,11":"← Şifahane" } };
 }
 // ---- Nemrut Tepeleri (rocky, fiery, high level) ----
 function buildNemrut(){
@@ -241,12 +278,32 @@ const AREAS={
     enc:[ {id:"gunbas",w:5,lo:14,hi:17}, {id:"nemralev",w:3,lo:14,hi:17}, {id:"korbaykus",w:2,lo:14,hi:17}, {id:"aslatas",w:2,lo:13,hi:16} ] },
   ruzgar:   { name:"Rüzgârtepe Köyü", climate:"ruzgarli", build:buildRuzgar,
     enc:[ {id:"yelyaprak",w:5,lo:18,hi:21}, {id:"dutkus",w:3,lo:17,hi:20}, {id:"kayisah",w:2,lo:18,hi:21}, {id:"battalruh",w:1,lo:20,hi:22} ] },
+  // ---- interiors (v2.1): only the buildings that matter can be entered ----
+  usta_ev:  { name:"Zeliha Nine'nin Evi", interior:true, parent:"bahce", climate:"ic", enc:[],
+    build:buildRoom(9,7,{to:"bahce",tx:6,ty:6,dir:"down"}, (set,rect)=>{
+      rect(1,1,2,1,T_SHELF); set(7,1,T_BED); rect(3,3,5,4,T_RUG); set(1,4,T_TABLE); }) },
+  sifa_b:   { name:"Battalgazi Şifahanesi", interior:true, parent:"bahce", climate:"ic", enc:[],
+    build:buildRoom(9,7,{to:"bahce",tx:15,ty:7,dir:"down"}, (set,rect)=>{
+      rect(3,2,5,2,T_COUNTER); set(1,1,T_SHELF); rect(6,1,7,1,T_BED); }) },
+  dukkan_b: { name:"Battalgazi Bakkalı", interior:true, parent:"bahce", climate:"ic", enc:[],
+    build:buildRoom(9,7,{to:"bahce",tx:20,ty:7,dir:"down"}, (set,rect)=>{
+      rect(3,2,5,2,T_COUNTER); rect(1,1,2,1,T_SHELF); rect(6,1,7,1,T_SHELF); set(1,4,T_TABLE); }) },
+  bekci_t:  { name:"Su Bekçisi'nin Konağı", interior:true, parent:"kanyon", climate:"ic", enc:[],
+    build:buildRoom(11,8,{to:"kanyon",tx:15,ty:7,dir:"down"}, (set,rect)=>{
+      rect(4,2,6,5,T_RUG); set(1,1,T_SHELF); set(9,1,T_SHELF); set(1,5,T_TABLE); set(9,5,T_TABLE); }) },
+  sifa_t:   { name:"Tohma Şifahanesi", interior:true, parent:"kanyon", climate:"ic", enc:[],
+    build:buildRoom(9,7,{to:"kanyon",tx:5,ty:11,dir:"down"}, (set,rect)=>{
+      rect(3,2,5,2,T_COUNTER); set(7,1,T_SHELF); rect(1,1,2,1,T_BED); }) },
+  dukkan_t: { name:"Tohma Bakkalı", interior:true, parent:"kanyon", climate:"ic", enc:[],
+    build:buildRoom(9,7,{to:"kanyon",tx:21,ty:7,dir:"down"}, (set,rect)=>{
+      rect(3,2,5,2,T_COUNTER); rect(1,1,2,1,T_SHELF); rect(6,1,7,1,T_SHELF); set(7,4,T_TABLE); }) },
 };
 function loadArea(id){
   if(!AREAS[id]) id="bahce";
   let a=AREA_CACHE[id];
   if(!a){ a=AREAS[id].build(); AREA_CACHE[id]=a; }
   AREA=id; MAP=a.grid; EXITS=a.exits||{};
+  MAPH=MAP.length; MAPW=MAP[0].length;
   CLIM=CLIMATES[AREAS[id].climate]||CLIMATES.iliman;   // visual palette per köy
   for(const k in SIGN_TEXT) delete SIGN_TEXT[k];
   Object.assign(SIGN_TEXT, a.signs||{});
@@ -262,15 +319,21 @@ function curDir(){
   return null;
 }
 function walkable(x,y){
-  return x>=0&&x<MAPW&&y>=0&&y<MAPH && !BLOCKED.has(MAP[y][x]);
+  return x>=0&&x<MAPW&&y>=0&&y<MAPH && !BLOCKED.has(MAP[y][x]) && !npcAt(x,y);
 }
 function tryStep(dir){
   const w=G.world; w.dir=dir;
   const [dx,dy]=DIRV[dir], nx=w.tx+dx, ny=w.ty+dy;
   if(!walkable(nx,ny)) return;                       // bump → just turn to face
+  const ex=EXITS[nx+","+ny];
+  if(ex && ex.lock && !flag(ex.lock.flag)){          // story-locked exit: explain instead of moving
+    pressed.clear(); sfx("cancel");
+    say({who:ex.lock.who||"", text:ex.lock.text}); return;
+  }
   w.moving=true; w.t=0; w.fromX=w.tx; w.fromY=w.ty; w.toX=nx; w.toY=ny;
 }
 function goArea(ex){
+  const from=AREA;
   loadArea(ex.to);
   const w=G.world;
   w.tx=ex.tx; w.ty=ex.ty; w.px=ex.tx*TILE; w.py=ex.ty*TILE;
@@ -279,7 +342,8 @@ function goArea(ex){
   w.encCD=4; w.stepsSince=0; w.lock=false;
   snapCam(w);                                 // no cross-map camera swoosh
   updateWorldHud(); saveGame(); show("world");
-  toast(`${AREAS[ex.to].name} bölgesine girdin.`);
+  if(!AREAS[ex.to].interior && !(AREAS[from]||{}).interior) toast(AREAS[ex.to].name);
+  areaEntered();                              // npcs.js: story triggers for this area
 }
 function onStep(){
   const w=G.world, tile=MAP[w.ty][w.tx];
@@ -297,6 +361,8 @@ function onStep(){
   const ex=EXITS[w.tx+","+w.ty];
   if(ex){ w.lock=true; sfx("select"); flashTo(()=>goArea(ex)); return; }  // area transition
   saveGame();
+  if(!G.party.length) return;                 // no creature yet: nobody challenges, nothing jumps out
+  if(spotCheck()) return;                     // walked into a trainer's line of sight
   if(w.encCD>0){ w.encCD--; w.stepsSince=0; return; }
   if(MAP[w.ty][w.tx]!==T_TALL){ w.stepsSince=0; return; }
   // fair pacing: a few safe steps, then a ramping chance — caps at ~30%
@@ -315,7 +381,8 @@ function onStep(){
 function camTarget(w){
   const [dx,dy]=DIRV[w.dir]||[0,0];
   const tx=w.px+TILE/2-W/2+dx*28, ty=w.py+TILE/2-H/2+dy*22;
-  return [Math.max(0,Math.min(MAPW*TILE-W,tx)), Math.max(0,Math.min(MAPH*TILE-H,ty))];
+  const mx=MAPW*TILE-W, my=MAPH*TILE-H;       // ≤0 → the room is smaller than the stage: centre it
+  return [mx<=0 ? mx/2 : Math.max(0,Math.min(mx,tx)), my<=0 ? my/2 : Math.max(0,Math.min(my,ty))];
 }
 function snapCam(w){ const [x,y]=camTarget(w); w.camX=x; w.camY=y; }
 function updateWorld(dt){
@@ -323,7 +390,7 @@ function updateWorld(dt){
   if(w.camX==null) snapCam(w);
   else { const [cx,cy]=camTarget(w), k=1-Math.exp(-dt*5);
          w.camX+=(cx-w.camX)*k; w.camY+=(cy-w.camY)*k; }
-  if(w.lock || DLG.active) return;
+  if(w.lock || DLG.active || G.cut) return;
   if(w.moving){
     w.t += dt/0.16;                                  // ~160 ms per tile
     if(w.t>=1){
@@ -341,35 +408,44 @@ function updateWorld(dt){
 // Talk to / read whatever is on the tile the player faces. All text goes
 // through the dialogue box (story.js), which pauses movement while open.
 function interact(){
-  const w=G.world; if(!w||w.moving||w.lock||DLG.active) return;
-  const [dx,dy]=DIRV[w.dir], nx=w.tx+dx, ny=w.ty+dy;
-  if(nx<0||nx>=MAPW||ny<0||ny>=MAPH) return;
-  const tt=MAP[ny][nx];
-  if(tt===T_SIGN){ sfx("select"); say({who:"Tabela", text:SIGN_TEXT[nx+","+ny] || "…"}); }
-  else if(tt===T_NPC){ sfx("select");
-    say({who:"Gezgin Tüccar", text:"Hoş geldin! En sağlam küpler bende. Bir bak istersen."}).then(openShop); }
-  else if(tt===T_HEAL) useHealer();
+  const w=G.world; if(!w||w.moving||w.lock||DLG.active||G.cut) return;
+  const [dx,dy]=DIRV[w.dir];
+  const inb=(x,y)=>x>=0&&x<MAPW&&y>=0&&y<MAPH;
+  let nx=w.tx+dx, ny=w.ty+dy;
+  if(!inb(nx,ny)) return;
+  if(MAP[ny][nx]===T_COUNTER && inb(nx+dx,ny+dy)){ nx+=dx; ny+=dy; }   // talk across a counter
+  const n=npcAt(nx,ny);
+  if(n){ talkTo(n); return; }
+  if(MAP[ny][nx]===T_SIGN){ sfx("select"); say({who:"Tabela", text:SIGN_TEXT[nx+","+ny] || "…"}); }
 }
-// Village healer: full HP + cure status for the whole party, free.
-async function useHealer(){
-  if(G.screen!=="world") return;
-  const hurt=G.party.some(id=>{ const r=G.roster[id]; return r && (r.hp!=null || r.st); });
-  if(!hurt){
-    await say({who:"Şifacı", text:"Takımın zaten turp gibi. Yine de iyi şanslar!"});
+// Healer: full HP + status cure for the whole party, free. The village of the
+// last healer you visited is where you wake up after a lost battle.
+async function useHealer(who){
+  who=who||"Şifacı";
+  const home=AREAS[AREA].parent||AREA;
+  if(G.flags.respawn!==home){ G.flags.respawn=home; saveGame(); }
+  if(!G.party.length){
+    await say({who, text:"Yoldaşın olunca gel; onu burada dinlendiririz."});
     return;
   }
-  await say({who:"Şifacı", text:"Yaratıkların yorulmuş. Dur, şöyle bir el atayım…"});
+  const hurt=G.party.some(id=>{ const r=G.roster[id]; return r && (r.hp!=null || r.st); });
+  if(!hurt){
+    await say({who, text:"Takımın zaten turp gibi. Yine de iyi şanslar!"});
+    return;
+  }
+  await say({who, text:"Yaratıkların yorulmuş. Dur, şöyle bir el atayım…"});
   for(const id of G.party){
     const r=G.roster[id]; if(!r) continue;
     delete r.hp;                              // absent → restored at full HP
     r.st=null;                                // cure non-volatile status
   }
   sfx("heal"); saveGame(); updateWorldHud();
-  await say({who:"Şifacı", text:"Oldu bu iş! Tüm takımının canı ve durumu yenilendi. ✨"});
+  await say({who, text:"Oldu bu iş! Tüm takımının canı ve durumu yenilendi. ✨"});
 }
 
 /* --- world rendering --- */
 function drawTile(t,sx,sy,gx,gy){
+  if(t>=T_FLOOR){ drawIndoor(t,sx,sy,gx,gy); return; }
   if(t===T_WATER){
     ctx.fillStyle=CLIM.water; ctx.fillRect(sx,sy,TILE,TILE);
     ctx.strokeStyle="rgba(255,255,255,.22)"; ctx.lineWidth=2;
@@ -427,6 +503,16 @@ function drawTile(t,sx,sy,gx,gy){
       ctx.globalAlpha=NIGHT*0.22; ctx.fillStyle="#ffcb6b";
       ctx.beginPath(); ctx.arc(sx+14,sy+14,17,0,7); ctx.fill();
       ctx.restore();
+    }
+  } else if(t===T_DOOR){                          // a building you can enter
+    ctx.fillStyle="#9a5b4a"; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.strokeStyle="rgba(0,0,0,.22)"; ctx.lineWidth=2; ctx.strokeRect(sx+2,sy+2,TILE-4,TILE-4);
+    ctx.fillStyle="#4a2e1c"; roundRect(sx+10,sy+7,20,TILE-7,5); ctx.fill();      // door
+    ctx.fillStyle="#6b4428"; roundRect(sx+12,sy+9,16,TILE-9,4); ctx.fill();
+    ctx.fillStyle="#f3c23a"; ctx.beginPath(); ctx.arc(sx+25,sy+25,1.8,0,7); ctx.fill();   // knob
+    if(NIGHT>0){                                   // lantern over the door after dark
+      ctx.save(); ctx.globalAlpha=NIGHT*0.3; ctx.fillStyle="#ffcb6b";
+      ctx.beginPath(); ctx.arc(sx+TILE/2,sy+8,16,0,7); ctx.fill(); ctx.restore();
     }
   } else if(t===T_SIGN){
     ctx.fillStyle="#6b4a2a"; ctx.fillRect(sx+TILE/2-2,sy+20,4,16);
@@ -495,14 +581,64 @@ function drawTile(t,sx,sy,gx,gy){
     ctx.beginPath(); ctx.arc(sx+12,sy+27,2,0,7); ctx.arc(sx+29,sy+12,1.7,0,7); ctx.fill();
   }
 }
-function drawAvatar(px,py,dir,moving,t){
+// Interior tiles (wooden floor, walls, furniture) — drawn from CLIMATES.ic.
+function drawIndoor(t,sx,sy,gx,gy){
+  const C=CLIMATES.ic;
+  if(t===T_WALL){
+    ctx.fillStyle=C.wallTop; ctx.fillRect(sx,sy,TILE,TILE);
+    if(gy===0){                                    // the wall you face: show its front
+      ctx.fillStyle=C.wall; ctx.fillRect(sx,sy+10,TILE,TILE-10);
+      ctx.fillStyle="rgba(0,0,0,.2)"; ctx.fillRect(sx,sy+TILE-5,TILE,5);
+    }
+    return;
+  }
+  ctx.fillStyle=(gy&1)?C.floorA:C.floorB; ctx.fillRect(sx,sy,TILE,TILE);          // floor boards
+  ctx.fillStyle="rgba(0,0,0,.10)"; ctx.fillRect(sx,sy+TILE-1,TILE,1);
+  ctx.fillRect(sx+((gy&1)?12:28),sy,1,TILE);
+  if(t===T_MAT){                                   // way out
+    ctx.fillStyle="#b8452f"; roundRect(sx+4,sy+8,TILE-8,TILE-12,5); ctx.fill();
+    ctx.fillStyle="#f3d7a0"; ctx.beginPath();
+    ctx.moveTo(sx+TILE/2,sy+29); ctx.lineTo(sx+13,sy+17); ctx.lineTo(sx+27,sy+17); ctx.closePath(); ctx.fill();
+  } else if(t===T_RUG){                            // kilim
+    ctx.fillStyle="#a12f3a"; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.strokeStyle="#e8c66a"; ctx.lineWidth=2; ctx.strokeRect(sx+3,sy+3,TILE-6,TILE-6);
+    ctx.fillStyle="#2f4a7a"; ctx.beginPath();
+    ctx.moveTo(sx+TILE/2,sy+9); ctx.lineTo(sx+TILE-10,sy+TILE/2);
+    ctx.lineTo(sx+TILE/2,sy+TILE-9); ctx.lineTo(sx+10,sy+TILE/2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#e8c66a"; ctx.fillRect(sx+TILE/2-2,sy+TILE/2-2,4,4);
+  } else if(t===T_TABLE){
+    ctx.fillStyle="rgba(0,0,0,.18)"; roundRect(sx+5,sy+10,TILE-10,TILE-12,5); ctx.fill();
+    ctx.fillStyle="#7a5232"; roundRect(sx+4,sy+6,TILE-8,TILE-14,5); ctx.fill();
+    ctx.fillStyle="#f3a23a"; ctx.beginPath(); ctx.arc(sx+15,sy+16,4,0,7); ctx.arc(sx+25,sy+19,4,0,7); ctx.fill();  // apricots
+  } else if(t===T_SHELF){
+    ctx.fillStyle="#5e3f26"; ctx.fillRect(sx+3,sy+2,TILE-6,TILE-6);
+    ctx.fillStyle="#7a5232"; ctx.fillRect(sx+5,sy+4,TILE-10,13); ctx.fillRect(sx+5,sy+20,TILE-10,13);
+    for(const [jx,jy,jc] of [[9,9,"#f3a23a"],[19,9,"#c98a4b"],[29,9,"#b8452f"],[12,25,"#4ea8ff"],[24,25,"#f3d23a"]]){
+      ctx.fillStyle=jc; roundRect(sx+jx-4,sy+jy-4,8,10,3); ctx.fill(); }           // jars
+  } else if(t===T_BED){
+    ctx.fillStyle="#6b4a2a"; roundRect(sx+4,sy+3,TILE-8,TILE-6,5); ctx.fill();
+    ctx.fillStyle="#e8eef5"; roundRect(sx+7,sy+6,TILE-14,10,4); ctx.fill();        // pillow
+    ctx.fillStyle="#b8452f"; roundRect(sx+6,sy+17,TILE-12,TILE-22,4); ctx.fill();  // quilt
+  } else if(t===T_COUNTER){
+    ctx.fillStyle="#5e3f26"; ctx.fillRect(sx,sy+8,TILE,TILE-10);
+    ctx.fillStyle="#8a6038"; ctx.fillRect(sx,sy+4,TILE,12);
+    ctx.fillStyle="rgba(255,255,255,.12)"; ctx.fillRect(sx,sy+4,TILE,3);
+  }
+}
+/* A person: the player or an NPC. `L` = a look from LOOKS (npcs.js):
+   skin / top (hair or headwear) / body / arm / feet colours and a head
+   style: cap | hair | long | scarf | kasket | mask. Optional `beard` colour. */
+function drawAvatar(px,py,dir,moving,t,L){
+  L=L||LOOKS.p1;
   const cx=px+TILE/2, base=py+TILE-3;
   const ph  = moving ? Math.sin(t*Math.PI*2) : 0;    // walk cycle: -1..1 alternating
   const bob = Math.abs(ph)*3;
   const lean= moving ? (dir==="left"?-1.5 : dir==="right"?1.5 : 0) : 0;
+  const hx=cx+lean, hy=base-32-bob;                  // head centre
+  const up=dir==="up";
   ctx.fillStyle="rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(cx,base,12,5,0,0,7); ctx.fill();
   // feet — swing along x when side-on, alternate lift when walking up/down
-  ctx.fillStyle="#27406e";
+  ctx.fillStyle=L.feet;
   const horiz = dir==="left"||dir==="right";
   if(horiz){
     roundRect(cx-7+ph*4,base-5,7,5,2); ctx.fill();
@@ -511,33 +647,53 @@ function drawAvatar(px,py,dir,moving,t){
     roundRect(cx-8,base-5-Math.max(0, ph)*3,7,5,2); ctx.fill();
     roundRect(cx+1,base-5-Math.max(0,-ph)*3,7,5,2); ctx.fill();
   }
-  ctx.fillStyle="#3563b0"; roundRect(cx-9+lean,base-26-bob,18,20,5); ctx.fill();   // body
-  ctx.fillStyle="#2c528f";                                                    // arms counter-swing
+  if((L.style==="long"||L.style==="scarf") && !up){  // hair / cloth falling behind the shoulders
+    ctx.fillStyle=L.top; roundRect(hx-10,hy-5,20,19,6); ctx.fill();
+  }
+  ctx.fillStyle=L.body; roundRect(cx-9+lean,base-26-bob,18,20,5); ctx.fill();     // body
+  ctx.fillStyle=L.arm;                                                            // arms counter-swing
   roundRect(cx-12+lean,base-22-bob+(horiz?-ph*2: ph*2),4,10,2); ctx.fill();
   roundRect(cx+8+lean, base-22-bob+(horiz? ph*2:-ph*2),4,10,2); ctx.fill();
-  ctx.fillStyle="#f0c39a"; ctx.beginPath(); ctx.arc(cx+lean,base-32-bob,9,0,7); ctx.fill(); // head
-  ctx.fillStyle="#e0532f";                                                    // cap
-  ctx.beginPath(); ctx.arc(cx+lean,base-34-bob,9,Math.PI,0); ctx.fill();
-  ctx.fillRect(cx-9+lean,base-35-bob,18,3);
-  if(dir!=="up"){
-    const fx = dir==="left"?-3 : dir==="right"?3 : 0;
+  ctx.fillStyle=L.skin; ctx.beginPath(); ctx.arc(hx,hy,9,0,7); ctx.fill();        // head
+  const fx = dir==="left"?-3 : dir==="right"?3 : 0;
+  if(!up){
+    if(L.beard){ ctx.fillStyle=L.beard; ctx.beginPath(); ctx.ellipse(hx+fx,hy+5.5,6,4,0,0,7); ctx.fill(); }
     ctx.fillStyle="#11161f";
-    ctx.beginPath(); ctx.arc(cx-4+fx+lean,base-31-bob,1.6,0,7);
-    ctx.arc(cx+4+fx+lean,base-31-bob,1.6,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx-4+fx,hy+1,1.6,0,7); ctx.arc(hx+4+fx,hy+1,1.6,0,7); ctx.fill();
+    if(L.style==="mask"){ ctx.fillStyle="#22242c"; roundRect(hx-8,hy+3,16,6,3); ctx.fill(); }
+  }
+  // hair / headwear
+  ctx.fillStyle=L.top;
+  if(up && L.style!=="cap" && L.style!=="kasket" && L.style!=="mask"){             // back of the head
+    if(L.style==="long"||L.style==="scarf"){ roundRect(hx-10,hy-10,20,24,8); ctx.fill(); }
+    else { ctx.beginPath(); ctx.arc(hx,hy,9.5,0,7); ctx.fill(); }
+  } else if(L.style==="kasket"){                                                  // flat cap
+    ctx.beginPath(); ctx.ellipse(hx,hy-6,10,5,0,0,7); ctx.fill();
+    if(!up){ ctx.beginPath(); ctx.ellipse(hx+fx*2.4,hy-3.5,7,2.2,0,0,7); ctx.fill(); }
+  } else {
+    ctx.beginPath(); ctx.arc(hx,hy-2,9.4,Math.PI,0); ctx.fill();                  // crown
+    if(L.style==="cap"||L.style==="mask") ctx.fillRect(hx-9,hy-3,18,3);            // band / brim
+    else if(L.style==="scarf"){
+      ctx.fillRect(hx-10,hy-3,3.5,11); ctx.fillRect(hx+6.5,hy-3,3.5,11);          // framing the face
+      if(L.trim){ ctx.fillStyle=L.trim; ctx.fillRect(hx-9,hy-4,18,2); }
+    } else { ctx.fillRect(hx-9.5,hy-3,3,6); ctx.fillRect(hx+6.5,hy-3,3,6); }      // sideburns
+    if(up && (L.style==="cap"||L.style==="mask")){ ctx.beginPath(); ctx.arc(hx,hy-1,9.2,0,7); ctx.fill(); }
   }
 }
 function drawWorld(){
   const w=G.world; if(!w){ ctx.fillStyle="#0b1322"; ctx.fillRect(0,0,W,H); return; }
   if(w.camX==null) snapCam(w);
   const camX=Math.round(w.camX), camY=Math.round(w.camY);
+  const indoor=!!(AREAS[AREA] && AREAS[AREA].interior);
+  if(indoor){ ctx.fillStyle="#090c13"; ctx.fillRect(0,0,W,H); }   // rooms are smaller than the stage
   const x0=Math.max(0,Math.floor(camX/TILE)), y0=Math.max(0,Math.floor(camY/TILE));
   const x1=Math.min(MAPW-1,Math.floor((camX+W)/TILE)), y1=Math.min(MAPH-1,Math.floor((camY+H)/TILE));
   for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++)
     drawTile(MAP[y][x], x*TILE-camX, y*TILE-camY, x, y);
-  if(CLIM.weather) drawWeather(camX,camY);        // behind the avatar (not on top)
-  drawAvatar(w.px-camX, w.py-camY, w.dir, w.moving, w.t);
+  if(CLIM.weather) drawWeather(camX,camY);        // behind the people (not on top)
+  drawActors(camX,camY);                          // NPCs + the player, back to front (npcs.js)
   drawParts(true,camX,camY);                      // footstep dust / grass bursts
-  drawAmbient();                                  // day/night tint over the scene
+  if(!indoor) drawAmbient();                      // day/night tint outdoors only
 }
 /* Weather overlays — world-anchored (offset by camera so they don't drift
    with the player), animated off the global CLOCK. Drawn before the avatar.
@@ -602,12 +758,16 @@ function drawSun(){                               // warm ambient glow + soft su
 }
 
 /* --- world flow --- */
+function placePlayer(tx,ty,dir){
+  G.world={ tx,ty, px:tx*TILE,py:ty*TILE, dir:dir||"down",
+            moving:false,t:0, fromX:tx,fromY:ty,toX:tx,toY:ty,
+            encCD:3, stepsSince:0, lock:false };
+}
 function enterWorld(spawn){
   if(spawn || !G.world){
-    loadArea("bahce");                            // new game / respawn → village
-    G.world={ tx:2,ty:7, px:2*TILE,py:7*TILE, dir:"down",
-              moving:false,t:0, fromX:2,fromY:7,toX:2,toY:7,
-              encCD:3, stepsSince:0, lock:false };
+    // respawn: in front of the last healer visited (Battalgazi until then)
+    const a=loadArea(AREAS[G.flags.respawn] ? G.flags.respawn : "bahce");
+    placePlayer(a.safe[0], a.safe[1], "down");
   } else if(!MAP){ loadArea(AREA||"bahce"); }
   G.world.encCD=Math.max(G.world.encCD,3);
   G.world.lock=false; pressed.clear();
@@ -620,16 +780,18 @@ function resumeWorld(){
   updateWorldHud(); saveGame();
   show("world");
 }
+// Story step: open the starter cards; resolves with the chosen species id.
+let starterDone=null;
+function pickStarter(){
+  return new Promise(res=>{ starterDone=res; buildSelect(); show("select"); });
+}
 function chooseStarter(id){
   ensureAudio(); sfx("select");
   G.roster[id]={level:LEVEL,exp:xpForLevel(LEVEL),dv:randDV()};
   G.party=[id]; syncLead();
-  enterWorld(true);
-  say([
-    `${SPECIES[id].name} artık yanında! Uzun otlarda vahşi yaratıklar saklanır.`,
-    TOUCH ? "Yön tuşlarıyla yürü, A ile konuş ve tabelaları oku. B takımını açar."
-          : "Ok tuşları ya da WASD ile yürü, Boşluk ile konuş ve tabelaları oku. C takımını, Esc ayarları açar.",
-  ]);
+  updateWorldHud(); saveGame(); show("world");
+  const r=starterDone; starterDone=null;
+  if(r) r(id);
 }
 // weighted pick from the current area's encounter table, with a level band
 function rollEncounter(){
@@ -643,18 +805,11 @@ function rollEncounter(){
   return { id:pick.id, lvl:Math.max(2, pick.lo + Math.floor(Math.random()*(pick.hi-pick.lo+1))) };
 }
 function startWildBattle(){
-  // Build a combatant for every party member; the lead that can fight goes out.
-  G.partyMon = G.party.map(id=>makeCombatant(id, G.roster[id]));
-  if(G.partyMon.every(c=>c.hp<=0))                  // corrupt-save safety: revive
-    G.partyMon.forEach(c=>{ c.hp=c.maxHp; c.dispHp=c.maxHp; c.status=null; });
-  G.pIndex = Math.max(0, G.partyMon.findIndex(c=>c.hp>0));
-  G.player = G.partyMon[G.pIndex];
-  G.participated = new Set([G.pIndex]);              // for the Gen-1 EXP split
   const {id,lvl}=rollEncounter();
-  G.enemy=makeCombatant(id,{level:lvl});
-  G.busy=false; G.over=false; G.returnTo="world"; G.runs=0;
-  FLOATERS.length=0; HITSTOP=0; SHAKE.t=0; PARTS.length=0;  // no leftover juice/VFX
-  show("battle");
-  log(`Uzun otlardan vahşi <b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) çıktı! Hadi, ${G.player.sp.name}!`, false);
-  setTimeout(rootMenu, 300);
+  beginBattle([makeCombatant(id,{level:lvl})], null);
+}
+// Palette for the battle backdrop: indoors, borrow the parent village's climate.
+function battleClim(){
+  const a=AREAS[AREA];
+  return (a && a.parent && CLIMATES[AREAS[a.parent].climate]) || CLIM;
 }

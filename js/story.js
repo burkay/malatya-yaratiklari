@@ -1,7 +1,7 @@
 "use strict";
 /* ============================================================
    story — dialogue box + story flags.
-   v2.0 ships the engine only; NPC scripts and quests land in v2.1.
+   This file is the engine; the cast and scripts are in npcs.js / act1.js.
 
    say("text")                          one line, no speaker
    say({who:"Şifacı", text:"…"})        a named speaker
@@ -19,9 +19,11 @@ const TEXT_CPS=[26,48,110,Infinity];                // SET.text → characters p
 function say(lines){ return runDialog(lines, null, null); }
 function ask(line, choices, opt){ return runDialog(line, choices, opt&&opt.cancel!=null ? opt.cancel : null); }
 
+// {ad} in any line becomes the player's name
+const fillText = s=>String(s).replace(/\{ad\}/g, G.name||"Gezgin");
 function runDialog(lines, choices, cancel){
   const arr=(Array.isArray(lines)?lines:[lines])
-    .map(l=> typeof l==="string" ? {who:"", text:l} : l);
+    .map(l=> typeof l==="string" ? {who:"", text:fillText(l)} : {who:l.who||"", text:fillText(l.text)});
   return new Promise(res=>{
     DLG.queue=arr; DLG.choices=choices; DLG.cancel=cancel; DLG.pick=0;
     DLG.resolve=res; DLG.active=true;
