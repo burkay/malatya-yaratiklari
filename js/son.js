@@ -132,7 +132,7 @@ async function dawnTalk(){
   if(r.caught) await say("Tankartal artık yoldaşın! Nemrut'un şafağı seninle.");
   else if(r.won) await say("Tankartal yeniden taşa döndü. Bir sonraki şafakta yine uyanır; yoldaş etmek istersen küp at.");
 }
-SPOT_TALK["nemrut:6,6"]=dawnTalk;                      // the head at the west foot, faced from (6,7)
+SPOT_TALK["nemrut:13,13"]=dawnTalk;                    // world tiles: the head at the west foot, faced from below
 { const f=(NPCS.nemrut||[]).find(n=>n.id==="koz_k");   // Közlü Fatma knows the rumour
   if(f){ const chat=f.talk;
     f.talk=async n=>{
@@ -181,8 +181,10 @@ function questList(){
   add("Beş mühür", sc>=5 ? "Beşi de sende." : `${sc}/5 · Kalanlar → ${left.join(" · ")}`, sc>=5);
   add("Aslantepe Sarayı", flag("reis") ? "Defineci başı Reis yenildi." : sc>=5 ? "Höyük'teki taş kapıdan gir." : "Beş mühür bir araya gelmeden kapı açılmaz.", flag("reis"));
   add("Battalruh", flag("ending") ? "Yatıştı; şenlik başladı." : "Sarayın sunağında uyuyor.", flag("ending"));
+  if(sc>=1 && sc<5){ const ev=eventHint(); if(ev) add("Bu köyde", ev, false); }       // olay.js: the village's own trouble
   add("Dursun'un Dutkuş'u", flag("q_dutkus") ? "Gösterdin; ödülünü aldın." : "Battalgazi'de Bahçıvan Dursun bir Dutkuş görmek istiyor.", flag("q_dutkus"));
   add("Nuri Amca'nın oltası", flag("q_sazkeler") ? "Gösterdin; ödülünü aldın." : "Tohma'da Nuri Amca bir Sazkeler görmek istiyor.", flag("q_sazkeler"));
+  for(const q of ERRANDS) if(G.flags["v_"+q.area]) add(q.title, flag(q.flag) ? "Tamam; ödülünü aldın." : q.hint, flag(q.flag));   // olay.js: only villages you have seen
   const trees=G.garden.plots.filter(Boolean).length;
   add("Bahçe", !flag("g_fidan") ? "Battalgazi'de Bahçıvan Dursun'la konuş." : `${trees}/4 ocakta ağaç var.`, trees>=4);
   add("Olta", !(G.bag.olta>0) ? "Tohma'da Balıkçı Sami'yi yen." : G.dex.alapul>=2 || G.dex.golaga>=2 ? "Alapul'u tuttun." : "Bir su kenarında Alapul tut.",

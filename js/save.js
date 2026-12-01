@@ -10,7 +10,7 @@ const OLD_KEY="malatya-yaratiklari-save";            // pre-v2.0 single save
 
 function snapshot(){
   const w=G.world;
-  return { game:"malatya-yaratiklari", v:4, ts:Date.now(), play:Math.floor(G.play||0),
+  return { game:"malatya-yaratiklari", v:4, mv:2, ts:Date.now(), play:Math.floor(G.play||0),   // mv: map size (2 = the big villages of v3.1)
            name:G.name, look:G.look, dex:G.dex,
            party:G.party, roster:G.roster, bag:G.bag, money:G.money, flags:G.flags, garden:G.garden,
            area:AREA, clock:Math.floor(CLOCK%DAYLEN),
@@ -47,7 +47,9 @@ function normalizeSave(d){
   if(!party.length) return null;
   const bag={};
   for(const id of ITEM_ORDER) bag[id]=int(d.bag && d.bag[id],0,999,0);
-  const w=d.world;
+  let w=d.world;
+  if(w && int(d.mv,1,9,1)<2 && AREAS[d.area] && !AREAS[d.area].interior && Number.isInteger(w.tx) && Number.isInteger(w.ty))
+    w={tx:w.tx*2, ty:w.ty*2, dir:w.dir};           // saved on the small maps: the same spot on the doubled one
   const flags=(d.flags && typeof d.flags==="object" && !Array.isArray(d.flags)) ? Object.assign({},d.flags) : {};
   // Saves from before the story (v ≤ 3) already have a team: skip the opening for them.
   if(int(d.v,0,99,0)<4){ flags.starter=true; flags.rival1=true; }
@@ -61,7 +63,7 @@ function normalizeSave(d){
     if(gs.rack && typeof gs.rack==="object") garden.rack={ n:int(gs.rack.n,0,12,0), t:int(gs.rack.t,0,2e9,0) };
   }
   const name=(typeof d.name==="string" ? d.name : "").replace(/[<>&{}]/g,"").trim().slice(0,12);
-  return { game:"malatya-yaratiklari", v:4, ts:int(d.ts,0,1e15,0), play:int(d.play,0,1e9,0),
+  return { game:"malatya-yaratiklari", v:4, mv:2, ts:int(d.ts,0,1e15,0), play:int(d.play,0,1e9,0),
            name, look:PLAYER_LOOKS.includes(d.look) ? d.look : "p1", dex,
            party, roster, bag, money:int(d.money,0,9999999,START_MONEY),
            flags, garden,

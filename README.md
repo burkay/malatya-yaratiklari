@@ -54,6 +54,8 @@ device.
 - **An apricot garden and a fishing rod**: plant saplings, water them, pick
   the fruit, dry it on the trays, then feed it to your team or sell it; fish
   any pond or river for Su creatures, two of which only ever take a line.
+- **Eight roomy villages** (48×32 tiles each) with an event to see through
+  before each guardian, an errand in every village, and save stones.
 - **After the ending**: a festival arena against the five guardians, your
   rival and your mentor; a stone eagle that wakes at sunrise on Nemrut;
   rewards for filling the journal; a quest list.

@@ -830,7 +830,7 @@ function endBattle(playerWon, ran, caught, joined){
     if(gold){ G.money+=gold; txt += ` · 🪙 +${gold}`; }
     if(!tr && Math.random()<0.30){ G.bag.kup=(G.bag.kup||0)+1; txt += " · 🫙 Kayısı Küpü buldun!"; }
   } else if(whiteout){
-    txt = `Tüm takımın bayıldı! Gözünü şifacının yanında açtın; takımın iyileşmiş.`;
+    txt = `Tüm takımın bayıldı! Gözünü ${G.flags.rsp ? "kayıt taşının" : "şifacının"} yanında açtın; takımın iyileşmiş.`;
   } else {
     txt = lg ? (G.legendLose || `${G.enemy.sp.name} çok güçlüydü. Zeliha Nine takımını toparladı; hazır olunca yeniden dene.`)
         : tr.loseText || `${tr.name} bu sefer daha iyiydi. Takımın dinlenip toparlandı.`;
@@ -854,7 +854,7 @@ function endBattle(playerWon, ran, caught, joined){
   $("#result-text").textContent  = txt;
 
   const again=$("#btn-again");
-  again.textContent = whiteout ? "Şifacıya dön →" : "Devam et →";
+  again.textContent = whiteout ? (G.flags.rsp ? "Kayıt taşına dön →" : "Şifacıya dön →") : "Devam et →";
   again.onclick = ()=>{
     again.onclick=null;
     const done=G.battleDone; G.battleDone=null; G.trainer=null; G.legend=false;

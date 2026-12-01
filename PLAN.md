@@ -1,8 +1,62 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler ve v3.0 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0 ve v3.1 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.1'de yapılanlar (büyük köyler, köy olayları, kayıt taşları)
+
+v3.0'ı oynadıktan sonraki geri bildirimin: Tohma'da girişin solundaki tabelaya gidilemiyor; köyler çok dar, büyütülmeli;
+hikâye de değişmeli; kayıt noktaları olmalı. Seçtiklerin: köyler 2 kat büyüsün; hikâye daha uzun ve olaylı olsun, köylere yan
+görevler gelsin; otomatik kayıt kalsın, üstüne kayıt noktaları eklensin.
+
+**Köyler iki kat büyüdü (24×16 → 48×32 kare)**
+- Sekiz köyün hepsi iki kat geniş ve iki kat uzun. Yollar iki kare eninde, otluklar ve göletler dört kat alanlı, binalar arası açıldı.
+- Evler bir sütun genişledi; boş çimenlere ağaç, çiçek ve birkaç ev daha serpiştirildi.
+- Köylerin birbirine bağlanışı, binaların sırası ve insanların yeri aynı; yalnızca aralar açıldı.
+- **Koşma:** Klavyede Shift'e basılı tutunca koşuyorsun. Dokunmatikte yürüme biraz hızlandı (koşma düğmesi yok).
+- **Eski kayıtlar:** Küçük haritada kaydedilmiş konum, büyük haritada aynı yere taşınıyor.
+- **Tohma'daki tabela:** v2.5'te eklediğim dolmuş şoförü o köşeye giden tek geçidi kapatmıştı. Artık açık. Ayrıca her köyde
+  bütün tabelalara, kapılara, insanlara ve duraklara ulaşılabildiğini denetleyen bir kontrol yazdım; sekiz köy de geçti.
+
+**Kayıt taşları**
+- Her köyde şifahanenin yanında, üstünde mavi mühür parlayan bir taş var. Dönüp onay tuşuna basınca "Kaydedildi" diyor.
+- Otomatik kayıt aynen sürüyor (her adımda). Taşın asıl işi: yenilirsen en son dokunduğun taşın yanında uyanırsın.
+  Sonradan bir şifacıya uğrarsan uyanma yerin yine şifacının önü olur.
+
+**Her bekçi köyünde mühürden önce bir olay** (Tohma'da zaten kapıdaki Defineci vardı)
+
+| Köy | Bekçi ne istiyor |
+|---|---|
+| Höyük | Taş halkanın batısında ve doğusunda kazı yapan iki Defineci'yi (Bel ve Külünk) kov. |
+| Köz | Taş başların doğu dibindeki ocaktan köz al; dönüşte konağın kapısını tutan Defineci Maşa'yı yen. |
+| Rüzgârtepe | Rüzgârın savurduğu üç rüzgâr gülünü bul (kuzeybatı, kuzeydoğu, güneydeki çalılık); üstlerine yürüyünce alınıyor. |
+| Sürgü | Güneybatıdaki sazlıkta kaybolan Cemre'yi bul; üstünüze gelen Korpuhu'yu (Sv 21) savuştur. |
+
+Ekrandaki görev satırı, bulunduğun köyde sıradaki adımı söylüyor. Mührü daha önce almış kayıtlarda bu olaylar atlanır.
+
+**Her köye bir yan görev** (Battalgazi ve Tohma'dakilere ek)
+
+| Köy | Kim | İstek | Ödül |
+|---|---|---|---|
+| Köz | Közlü Fatma | 3 Gün Kurusu | 2 Bakır Küp, 150 altın |
+| Höyük | Halil Dede | Bozkurt göster | 2 Pestil |
+| Günova | Sabri Dede | Alapul göster (oltayla) | 1 Altın Küp |
+| Rüzgârtepe | Emine | Uçan şapkasını bul (güneydoğu) | 2 Pestil, 100 altın |
+| Beydağı | Bekir Dede | Kartilki göster | 2 Bakır Küp |
+| Sürgü | Hatun | Çıngırağını bul (doğu göletinin ötesi) | 1 Altın Küp |
+
+Köylüler önce her zamanki sözlerini söylüyor, sonra isteklerini; uğradığın köylerin görevleri Görevler ekranında (G) görünüyor.
+Yeni taslak isimler: Bel, Külünk, Maşa (Defineciler), Cemre.
+
+**Denenenler:** Sekiz köyün erişilebilirlik denetimi; kayıt taşı ve uyanma yeri; dört olayın ve altı yan görevin baştan sona akışı
+(dövüşler kazanılmış sayılarak); dolmuş durakları; saray kapısı; arena girişi; şafak noktası; bahçe ve olta; eski kayıt konumu; koşma.
+
+**Denenmeyenler:** Köyleri elle baştan çizmedim; küçük haritayı kurala bağlı olarak büyüttüm ve süsledim. Yerleşim sana hâlâ
+"büyütülmüş eski köy" gibi gelebilir. Yeni dövüşlerin (Bel, Külünk, Maşa, Korpuhu) zorluğu oynanarak denenmedi. Telefonda denenmedi.
+
+**Bakmanı istediklerim:** Köyler yeterince ferah mı, yoksa boş mu kaldı? Yürüme mesafeleri uzun mu? Olaylar hikâyeyi yeterince
+uzattı mı? Kayıt taşı beklediğin şey mi?
 
 ## v3.0'da yapılanlar (oyun sonu, uygulama olarak kurulum, son cila)
 
@@ -484,4 +538,5 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.1** | Köyler 2 kat büyük, kayıt taşları, dört köy olayı, altı yan görev, koşma |
 | **v3.0** | Oyun sonu: arena, Nemrut'ta gün doğumu (Tankartal), Defter ödülleri, görev listesi; PWA (kurulum, çevrimdışı); Battalruh çizimi, efekt sesleri |

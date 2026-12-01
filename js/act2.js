@@ -92,6 +92,8 @@ AREAS.saray={ name:"Aslantepe Sarayı", interior:true, parent:"aslantepe", clima
     for(const [x,y] of [[3,3],[9,3],[3,7],[9,7]]) set(x,y,T_WALL); }) };
 
 /* ============================================================
+   (All tile positions in this file are DESIGN tiles on the 24×16
+   grid — see "BIG MAPS" in world.js — except where marked w:true.)
    DOLMUŞ — fast travel between villages you have walked to.
    The minibus is a T_DOLMUS prop; its driver stands beside it
    and you get off on the tile below the driver.
@@ -106,7 +108,7 @@ async function dolmusTalk(){
   const i=await ask({who:D, text:"Nereye gidiyoruz? Zeliha Nine'nin yolcusundan para alınmaz."},
                     [...list.map(id=>AREAS[id].name), "Vazgeç"], {cancel:list.length});
   if(i===undefined || i>=list.length) return;
-  const to=list[i], [tx,ty]=STOPS[to];
+  const to=list[i], [tx,ty]=areaData(to).stop;         // world tiles: beside that village's driver
   await new Promise(res=>flashTo(()=>{ goArea({to,tx,ty,dir:"down"}); res(); }));
 }
 
@@ -165,6 +167,7 @@ Object.assign(TRAINERS,{
 function guardianTalk(o){
   return async ()=>{
     if(flag("seal_"+o.seal)){ await say({who:o.who, text:o.after}); return; }
+    if(o.pre && !(await o.pre())) return;              // olay.js: the village's own trouble comes first
     await say(whoSays(o.who, o.intro));
     const r=await trainerBattle(TRAINERS[o.id]);
     if(!r.won) return;
@@ -212,6 +215,8 @@ async function nineAct2(){
 function objective2(){
   if(flag("ending")) return postObjective();           // son.js: the arena, the dawn, the journal
   if(sealCount()>=5) return flag("reis") ? "Sarayın sunağına git." : "Höyük'teki taş kapı açıldı. Saraya gir.";
+  const ev=eventHint();                                // olay.js: what the village you are in asks of you
+  if(ev) return ev;
   return `Mühür ${sealCount()}/5. Kalanlar → ${sealsLeft().join(" · ")}`;
 }
 
@@ -288,7 +293,7 @@ async function endingScene(caught){
     "Sarsıntı kesildi. Sunaktan yükselen ışık höyüğün üstünden bütün ovaya yayıldı.",
   ]);
   healParty(); setFlag("ending");
-  await new Promise(res=>flashTo(()=>{ goArea({to:"bahce",tx:6,ty:6,dir:"down"}); res(); }));
+  await new Promise(res=>flashTo(()=>{ const [tx,ty]=D2W(6,6); goArea({to:"bahce",tx,ty,dir:"down"}); res(); }));
   jingle("evo");
   await say([
     {who:"Zeliha Nine", text:"{ad}! Bak, bak! Ağaçlar çiçek açtı!"},

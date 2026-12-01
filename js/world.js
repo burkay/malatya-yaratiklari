@@ -13,9 +13,10 @@ const T_GRASS=0,T_TALL=1,T_PATH=2,T_WATER=3,T_TREE=4,T_ROCK=5,T_BLD=6,T_SIGN=7,T
       T_DOLMUS=27,                           // the dolmuş at a village stop (a prop; its driver is an NPC)
       T_SEAL=28,                             // the sealed door in the Höyük mound: a walkable exit
       T_ALTAR=29,                            // the altar in the palace (indoors)
-      T_OCAK=30;                             // a bed in the player's garden (yan.js draws what grows in it)
+      T_OCAK=30,                             // a bed in the player's garden (yan.js draws what grows in it)
+      T_KAYIT=31;                            // a save stone (beside every healer's house)
 const BLOCKED=new Set([T_WATER,T_TREE,T_ROCK,T_BLD,T_SIGN,T_NPC,T_HEAL,
-                       T_WALL,T_TABLE,T_SHELF,T_BED,T_COUNTER,T_LAND,T_SERGI,T_CESME,T_CIT,T_DOLMUS,T_ALTAR,T_OCAK]);   // gates, doors and mats are walkable exits
+                       T_WALL,T_TABLE,T_SHELF,T_BED,T_COUNTER,T_LAND,T_SERGI,T_CESME,T_CIT,T_DOLMUS,T_ALTAR,T_OCAK,T_KAYIT]);   // gates, doors and mats are walkable exits
 let MAP=null, AREA=null, EXITS={};
 const SIGN_TEXT={};
 const DIRV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
@@ -328,10 +329,112 @@ const AREAS={
     build:buildRoom(9,7,{to:"kanyon",tx:21,ty:7,dir:"down"}, (set,rect)=>{
       rect(3,2,5,2,T_COUNTER); rect(1,1,2,1,T_SHELF); rect(6,1,7,1,T_SHELF); set(7,4,T_TABLE); }) },
 };
+/* ============================================================
+   BIG MAPS (v3.1)
+   The villages are DESIGNED on a 24×16 grid: the builders above,
+   FACILITIES (act2.js), LANDMARKS (scenery.js) and the NPC lists
+   all use design tiles. bigMap() doubles a design into the 48×32
+   map the game runs on:
+     · terrain becomes 2×2 blocks, so roads are two tiles wide and
+       meadows and ponds four times the area
+     · one object stays one object, at the bottom-left of its block:
+       a sign, a prop, a garden bed; a gate takes one tile of the
+       outer row and the road narrows to it
+     · a house keeps its place over the road, one column wider and
+       at least two rows tall; a save stone stands beside a healer's
+     · a landmark keeps its size, bottom-centred in its doubled area
+   Everything outside this section works in WORLD tiles. D2W turns a
+   design point into the top-left world tile of its block; an NPC
+   written in world tiles carries w:true.
+   ============================================================ */
+const D2W=(x,y)=>[x*2,y*2];
+const BLOCK2=new Set([T_GRASS,T_TALL,T_PATH,T_WATER,T_TREE,T_ROCK,T_FLOW,T_BRIDGE,T_SNOW,T_NPC,T_HEAL]);
+const LAND_FILL={kervansaray:T_GRASS, aslan:T_ROCK, selale:T_ROCK, baslar:T_ROCK, hoyuk:T_ROCK, zirve:T_TREE};
+function bigMap(id,a){
+  const g=a.grid, h=g.length, w=g[0].length;
+  const G2=Array.from({length:h*2},()=>Array(w*2).fill(T_GRASS));
+  const at=(x,y)=>(x>=0&&y>=0&&x<w&&y<h) ? g[y][x] : T_TREE;
+  const keyOf={}, out={grid:G2, signs:{}, exits:{}, land:[]};
+  // 1) terrain in blocks; single objects once
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const t=g[y][x], X=x*2, Y=y*2;
+    if(BLOCK2.has(t)){ G2[Y][X]=G2[Y][X+1]=G2[Y+1][X]=G2[Y+1][X+1]=t; }
+    else if(t===T_CIT){ G2[Y+1][X]=G2[Y+1][X+1]=T_CIT; }
+    else if(t===T_SIGN){ G2[Y+1][X]=T_SIGN; out.signs[X+","+(Y+1)]=(a.signs||{})[x+","+y]; }
+    else if(t===T_CESME||t===T_SERGI||t===T_OCAK){ G2[Y+1][X]=t; }
+    else if(t===T_DOLMUS){ G2[Y+1][X]=t; out.busD=[x,y]; out.bus=[X,Y+1]; }
+    else if(t===T_GATE){
+      if(x<=1){ G2[Y][X]=T_GATE; G2[Y+1][X]=at(x-1,y); G2[Y][X+1]=G2[Y+1][X+1]=T_PATH; keyOf[x+","+y]=X+","+Y; }
+      else if(x>=w-2){ G2[Y][X+1]=T_GATE; G2[Y+1][X+1]=at(x+1,y); G2[Y][X]=G2[Y+1][X]=T_PATH; keyOf[x+","+y]=(X+1)+","+Y; }
+      else if(y<=1){ G2[Y][X]=T_GATE; G2[Y][X+1]=at(x,y-1); G2[Y+1][X]=G2[Y+1][X+1]=T_PATH; keyOf[x+","+y]=X+","+Y; }
+      else { G2[Y+1][X]=T_GATE; G2[Y+1][X+1]=at(x,y+1); G2[Y][X]=G2[Y][X+1]=T_PATH; keyOf[x+","+y]=X+","+(Y+1); }
+    }
+  }
+  // 2) houses
+  const seen=new Set(), isB=(x,y)=>x>=0&&y>=0&&x<w&&y<h && (g[y][x]===T_BLD||g[y][x]===T_DOOR);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    if(!isB(x,y) || seen.has(x+","+y)) continue;
+    let x0=x, x1=x, y0=y, y1=y, door=null; const q=[[x,y]]; seen.add(x+","+y);
+    while(q.length){ const [cx,cy]=q.pop();
+      x0=Math.min(x0,cx); x1=Math.max(x1,cx); y0=Math.min(y0,cy); y1=Math.max(y1,cy);
+      if(g[cy][cx]===T_DOOR) door=[cx,cy];
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const k=(cx+dx)+","+(cy+dy);
+        if(isB(cx+dx,cy+dy) && !seen.has(k)){ seen.add(k); q.push([cx+dx,cy+dy]); } } }
+    const bw=x1-x0+2, bh=Math.max(2,y1-y0+1), X0=door ? 2*door[0]-(door[0]-x0) : 2*x0, Y1=2*y1+1;
+    for(let yy=Y1-bh+1;yy<=Y1;yy++) for(let xx=X0;xx<X0+bw;xx++) G2[yy][xx]=T_BLD;
+    if(door){
+      G2[Y1][2*door[0]]=T_DOOR; keyOf[door[0]+","+door[1]]=(2*door[0])+","+Y1;
+      const ex=(a.exits||{})[door[0]+","+door[1]];
+      if(ex && String(ex.to).startsWith("sifa")) G2[Y1][door[0]===x0 ? X0+bw : X0-1]=T_KAYIT;
+    }
+  }
+  // 3) landmarks, and the sealed door inside the mound
+  for(const l of (LANDMARKS[id]||[])){
+    const X=2*l.x+(l.w===1 ? (l.flip?0:1) : Math.floor(l.w/2)), Y=2*(l.y+l.h)-l.h, fill=LAND_FILL[l.kind]||T_GRASS;
+    for(let yy=2*l.y;yy<2*(l.y+l.h);yy++) for(let xx=2*l.x;xx<2*(l.x+l.w);xx++) G2[yy][xx]=fill;
+    for(let yy=Y;yy<Y+l.h;yy++) for(let xx=X;xx<X+l.w;xx++) G2[yy][xx]=T_LAND;
+    for(let dy=l.y;dy<l.y+l.h;dy++) for(let dx=l.x;dx<l.x+l.w;dx++) if(g[dy][dx]===T_SEAL){
+      const sx=X+(dx-l.x), sy=Y+(dy-l.y); G2[sy][sx]=T_SEAL; keyOf[dx+","+dy]=sx+","+sy; }
+    out.land.push(Object.assign({},l,{x:X,y:Y}));
+  }
+  // 4) exits (and their locks) move with their tiles
+  for(const k in (a.exits||{})){
+    const [x,y]=k.split(",").map(Number);
+    out.exits[keyOf[k] || (x*2)+","+(y*2)]=Object.assign({},a.exits[k]);
+  }
+  out.safe=D2W(a.safe[0],a.safe[1]);
+  if(a.start) out.start=D2W(a.start[0],a.start[1]);
+  return out;
+}
+// the people of a village, from design tiles to world tiles (once)
+function placeNpcs(id,a){
+  for(const n of (NPCS[id]||[])){
+    if(n.w) continue;
+    n.w=true;
+    if(n.id && n.id.startsWith("dolmus_") && a.bus){     // the driver keeps his place beside the bus; you get off beside him
+      const sd=STOPS[id]||[n.x,n.y+1], nx=a.bus[0]+(n.x-a.busD[0]), ny=a.bus[1]+(n.y-a.busD[1]);
+      a.stop=[nx+(sd[0]-n.x), ny+(sd[1]-n.y)]; n.x=nx; n.y=ny; continue;
+    }
+    const d=n.dir||"down";                               // stand at the edge of the block they face, so they still watch the whole road
+    n.x=n.x*2+(d==="right"?1:0); n.y=n.y*2+(d==="down"?1:0);
+    if(n.sight) n.sight*=2;
+  }
+}
+// build (once) and return an area without entering it
+function areaData(id){
+  let a=AREA_CACHE[id];
+  if(a) return a;
+  a=AREAS[id].build(); applyFacilities(id,a);          // act2.js: village buildings, dolmuş stops
+  const out=!AREAS[id].interior;
+  if(out) a=bigMap(id,a);
+  for(const k in a.exits){ const ex=a.exits[k];        // where an exit lands: design tiles of the target village → world tiles
+    if(AREAS[ex.to] && !AREAS[ex.to].interior && !ex.w){ [ex.tx,ex.ty]=D2W(ex.tx,ex.ty); ex.w=true; } }
+  if(out){ placeNpcs(id,a); if(typeof decorate==="function") decorate(id,a); }   // olay.js: more trees, houses, fences
+  return AREA_CACHE[id]=a;
+}
 function loadArea(id){
   if(!AREAS[id]) id="bahce";
-  let a=AREA_CACHE[id];
-  if(!a){ a=AREAS[id].build(); applyFacilities(id,a); AREA_CACHE[id]=a; }   // act2.js: village buildings, dolmuş stops
+  const a=areaData(id);
   AREA=id; MAP=a.grid; EXITS=a.exits||{};
   MAPH=MAP.length; MAPW=MAP[0].length;
   if(!AREAS[id].interior) G.flags["v_"+id]=1;        // visited → shows on the map
@@ -342,6 +445,10 @@ function loadArea(id){
 }
 
 const pressed=new Set();
+let RUN=false;                               // Shift held: the villages are big now
+document.addEventListener("keydown",e=>{ if(e.key==="Shift") RUN=true; });
+document.addEventListener("keyup",e=>{ if(e.key==="Shift") RUN=false; });
+window.addEventListener("blur",()=>{ RUN=false; });
 const KEYMAP={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",
   w:"up",a:"left",s:"down",d:"right",W:"up",A:"left",S:"down",D:"right"};
 
@@ -392,6 +499,7 @@ function onStep(){
   const ex=EXITS[w.tx+","+w.ty];
   if(ex){ w.lock=true; sfx("select"); flashTo(()=>goArea(ex)); return; }  // area transition
   saveGame();
+  if(pickupStep()) return;                    // olay.js: walked onto something lying on the ground
   if(!G.party.length) return;                 // no creature yet: nobody challenges, nothing jumps out
   if(spotCheck()) return;                     // walked into a trainer's line of sight
   if(w.encCD>0){ w.encCD--; w.stepsSince=0; return; }
@@ -424,7 +532,7 @@ function updateWorld(dt){
   updateFish(dt);                                    // yan.js: a line in the water keeps going through the cutscene lock
   if(w.lock || DLG.active || G.cut) return;
   if(w.moving){
-    w.t += dt/0.16;                                  // ~160 ms per tile
+    w.t += dt/(RUN ? 0.10 : TOUCH ? 0.135 : 0.16);   // ~160 ms per tile; 100 running (Shift); a little brisker on touch, which cannot run
     if(w.t>=1){
       w.moving=false; w.t=0;
       w.tx=w.toX; w.ty=w.toY; w.px=w.tx*TILE; w.py=w.ty*TILE;
@@ -461,7 +569,7 @@ function interact(){
 async function useHealer(who){
   who=who||"Şifacı";
   const home=AREAS[AREA].parent||AREA;
-  if(G.flags.respawn!==home){ G.flags.respawn=home; saveGame(); }
+  if(G.flags.respawn!==home || G.flags.rsp){ G.flags.respawn=home; delete G.flags.rsp; saveGame(); }   // the healer is where you wake up now
   if(!G.party.length){
     await say({who, text:"Yoldaşın olunca gel; onu burada dinlendiririz."});
     return;
@@ -738,9 +846,10 @@ function placePlayer(tx,ty,dir){
 }
 function enterWorld(spawn){
   if(spawn || !G.world){
-    // respawn: in front of the last healer visited (Battalgazi until then)
-    const a=loadArea(AREAS[G.flags.respawn] ? G.flags.respawn : "bahce");
-    placePlayer(a.safe[0], a.safe[1], "down");
+    // respawn: at the save stone used last, or in front of the last healer visited (Battalgazi until then)
+    const a=loadArea(AREAS[G.flags.respawn] ? G.flags.respawn : "bahce"), r=G.flags.rsp;
+    const ok=Array.isArray(r) && walkable(r[0],r[1]);
+    placePlayer(ok ? r[0] : a.safe[0], ok ? r[1] : a.safe[1], "down");
   } else if(!MAP){ loadArea(AREA||"bahce"); }
   G.world.encCD=Math.max(G.world.encCD,3);
   G.world.lock=false; pressed.clear();

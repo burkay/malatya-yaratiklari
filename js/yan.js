@@ -21,7 +21,7 @@
    The tree stays: after a harvest it simply fruits again.
    ============================================================ */
 const GROW=300, WATER=90, DRY=150, RACK_MAX=12;      // seconds of play; trays hold a dozen
-const PLOTS=[[17,10],[18,10],[19,10],[20,10]];       // the beds in Battalgazi (world.js buildBahce)
+const PLOTS=[[17,10],[18,10],[19,10],[20,10]].map(([x,y])=>[x*2,y*2+1]);   // the beds in Battalgazi: design tiles (world.js buildBahce) → world tiles
 const plotIx=(x,y)=>PLOTS.findIndex(p=>p[0]===x && p[1]===y);
 // 0 empty · 1 growing (sapling, or leaves only) · 2 in blossom · 3 fruit on the branch
 function plotStage(p){ if(!p) return 0; const left=p.t-G.play; return left<=0 ? 3 : left<=GROW/2 ? 2 : 1; }

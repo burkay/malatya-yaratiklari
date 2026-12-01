@@ -87,7 +87,7 @@ function startStory(){
       "Ama bu sabah bir tuhaflık var: bahçedeki kayısılar çiçek açmamış, otlardaki yaratıklar da huysuz.",
       {who:"Zeliha Nine", text:"{ad}! Uyandıysan bana gel evladım. Hemen sağdaki ev, kapı açık!"},
       TOUCH ? "Yön tuşlarıyla yürü, A ile konuş. Bir kapıdan girmek için üstüne yürümen yeter."
-            : "Ok tuşları ya da WASD ile yürü, Boşluk ile konuş. Bir kapıdan girmek için üstüne yürümen yeter.",
+            : "Ok tuşları ya da WASD ile yürü, Shift'e basılı tutarak koş, Boşluk ile konuş. Bir kapıdan girmek için üstüne yürümen yeter.",
     ]);
   });
 }
@@ -193,7 +193,7 @@ NPCS.dukkan_b=[ { id:"bakkal_b", x:4,y:1, dir:"down", look:"bakkal", talk:shopTa
 NPCS.kanyon=[
   { id:"sami",  x:9,y:7,   dir:"down", look:"balikci", sight:1, trainer:"balikci", talk:trainerTalk("balikci") },
   { id:"derya", x:14,y:10, dir:"left", look:"sazci",   sight:4, trainer:"sazci",   talk:trainerTalk("sazci") },
-  { id:"kurek", x:15,y:7,  dir:"down", look:"defineci", sight:1, trainer:"defineci1", talk:trainerTalk("defineci1"),
+  { id:"kurek", x:30,y:14, w:true, dir:"down", look:"defineci", sight:2, trainer:"defineci1", talk:trainerTalk("defineci1"),   // world tiles: right on the hall's doorstep
     show:()=>!flag("t_defineci1") },
   { id:"nuri", x:8,y:9, dir:"up", look:"dede",
     talk:showQuest({ who:"Nuri Amca", species:"sazkeler", flag:"q_sazkeler",

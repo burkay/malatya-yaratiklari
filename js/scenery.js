@@ -169,6 +169,18 @@ function drawProp(t,sx,sy,gx,gy){
     for(const px of [3,18,33]){ ctx.fillRect(sx+px,sy+10,4,24);
       ctx.beginPath(); ctx.moveTo(sx+px,sy+10); ctx.lineTo(sx+px+2,sy+6); ctx.lineTo(sx+px+4,sy+10); ctx.fill(); }
   } else if(t===T_OCAK){ drawPlot(sx,sy,gx,gy);           // yan.js: the bed and what grows in it
+  } else if(t===T_KAYIT){                                 // a save stone: a carved stele, its seal glowing
+    const cx=sx+TILE/2, by=sy+TILE-4, gl=0.55+Math.sin(CLOCK*2.4)*0.25;
+    ctx.fillStyle="rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(cx+2,by,13,4.5,0,0,7); ctx.fill();
+    ctx.fillStyle="#8f8672"; rr4(cx-11,by-6,22,7,[2,2,3,3]); ctx.fill();                      // plinth
+    ctx.fillStyle="#b9ad96"; rr4(cx-8,by-34,16,30,[8,8,1,1]); ctx.fill();                     // stele
+    ctx.fillStyle="rgba(255,255,255,.18)"; ctx.fillRect(cx-8,by-30,4,24);
+    ctx.fillStyle="rgba(0,0,0,.14)"; ctx.fillRect(cx-5,by-13,10,1.5); ctx.fillRect(cx-5,by-10,7,1.5);
+    const g=ctx.createRadialGradient(cx,by-23,1,cx,by-23,15);
+    g.addColorStop(0,`rgba(120,200,255,${gl})`); g.addColorStop(1,"rgba(120,200,255,0)");
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,by-23,15,0,7); ctx.fill();
+    ctx.fillStyle="#4ea8ff"; ctx.beginPath(); ctx.moveTo(cx,by-29); ctx.lineTo(cx+4.5,by-23); ctx.lineTo(cx,by-17); ctx.lineTo(cx-4.5,by-23); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#bfe8ff"; ctx.beginPath(); ctx.moveTo(cx,by-26.5); ctx.lineTo(cx+2.2,by-23); ctx.lineTo(cx,by-19.5); ctx.lineTo(cx-2.2,by-23); ctx.closePath(); ctx.fill();
   } else if(t===T_DOLMUS){                                // the village minibus, crates on the roof rack
     const cx=sx+TILE/2, by=sy+TILE-3;
     ctx.fillStyle="rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(cx,by+1,29,6,0,0,7); ctx.fill();
@@ -210,7 +222,7 @@ function structuresOf(id){
            : to.startsWith("bekci") ? "hall" : to.startsWith("usta") ? "usta" : "house";
     bld.push(b);
   }
-  const land=(LANDMARKS[id]||[]), cover=new Set();
+  const land=(a.land||[]), cover=new Set();   // world tiles (bigMap)
   for(const l of land) for(let y=l.y;y<l.y+l.h;y++) for(let x=l.x;x<l.x+l.w;x++) cover.add(x+","+y);
   return a.struct={bld, land, cover};
 }
@@ -288,7 +300,7 @@ function drawBuilding(b,camX,camY){
   }
 }
 
-/* ---------- landmarks: one per village ---------- */
+/* ---------- landmarks: one per village (design tiles; bigMap in world.js places them) ---------- */
 const LANDMARKS={
   bahce:    [{x:8,  y:2, w:3, h:2, kind:"kervansaray"}],
   kanyon:   [{x:6,  y:1, w:2, h:4, kind:"selale"}],
@@ -440,10 +452,11 @@ function drawWorld(){
       else if(t===T_ROCK) list.push({k:base, f:()=>drawRock(sx,sy,x,y)});
       else if(t===T_SIGN) list.push({k:base, f:()=>drawSign(sx,sy)});
       else if(t===T_GATE) list.push({k:base-TILE+4, f:()=>drawGateArch(sx,sy)});   // you walk through it
-      else if(t===T_SERGI||t===T_CESME||t===T_CIT||t===T_DOLMUS||t===T_OCAK) list.push({k:base, f:()=>drawProp(t,sx,sy,x,y)});
+      else if(t===T_SERGI||t===T_CESME||t===T_CIT||t===T_DOLMUS||t===T_OCAK||t===T_KAYIT) list.push({k:base, f:()=>drawProp(t,sx,sy,x,y)});
     }
     for(const b of S.bld)  if(b.x1>=ex0-1 && b.x0<=ex1+1) list.push({k:(b.y1+1)*TILE, f:()=>drawBuilding(b,camX,camY)});
     for(const l of S.land) list.push({k:(l.y+l.h)*TILE, f:()=>drawLandmark(l,camX,camY)});
+    for(const p of pickupsHere()) list.push({k:(p.y+1)*TILE-4, f:()=>drawPickup(p,camX,camY)});   // olay.js
   }
   list.sort((a,b)=>a.k-b.k);
   for(const o of list) o.f();

@@ -201,15 +201,12 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       `endBattle` resolves `{won, caught}`. Checked by playing the whole
       chain in the browser with an over-levelled team; the real difficulty
       curve (teams at Sv 11–27) has not been play-tested.
-- [x] v2.5.1 — **müzik, ikinci geçiş** (user after v2.5: "harsh / artificial,
-      melodies monotonous; closer to real instruments; all tracks").
-      `music.js`, an instrument engine: Karplus–Strong strings (`stringBuf`,
-      `pluckStr`: saz with a double course, cura an octave up), `ney`,
-      darbuka strokes, a `drone`, a convolution reverb, one channel per
-      instrument (`mixFor`). `SONGS[id]` = sections + an arrangement `arr`
-      (a list of passes). New themes for `trainer`, `rival`, `boss`, `final`,
-      `legend`, `title`, `saray` (`compose`, scale degrees). The 8-bit
-      voices stayed selectable for comparison until v2.6.
+- [x] v2.5.1 — **müzik, ikinci geçiş** (user: "harsh / artificial, melodies
+      monotonous; closer to real instruments"). `music.js`: Karplus–Strong
+      strings (`stringBuf`, `pluckStr`), `ney`, darbuka, a convolution reverb,
+      one channel per instrument (`mixFor`); `SONGS[id]` = sections + passes
+      (`arr`); new themes for every kind of fight, the title and the palace
+      (`compose`). The 8-bit voices stayed selectable until v2.6.
 - [x] v2.5.2 — **müzik, üçüncü geçiş** (user after v2.5.1: "better than
       8-bit, a retouch is enough — but oriental *and* modern; villages still
       monotonous, too crowded, the joy is gone"). ① two rules against
@@ -219,16 +216,11 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       room got shorter and drier. ② the modern half: `mKick`, `clap`, `mHat`,
       `sbass`, a shallow kick duck (`pump` on `MX.duck`), a tempo-synced echo
       opened only in thin passes; the darbuka keeps its own pattern
-      (`s.darb`, maksum under a backbeat in 4/4). ③ every pass is a different
-      texture — `ARR.village`: riff alone → beat in → question/answer with a
-      lilt (`varied`) → lift with stabs → clap break and a `stop` → drop →
-      darbuka-only turn with a singing ney → home. ④ the calm C sections of
-      v2.5.1 were replaced by a rhythmic riff per village (rests are `.` in
-      `mel()` = −1). ⑤ measured: RMS as before; 2.5–5 kHz is 17 % (Battalgazi)
-      and 5 % (wild battle) under the 8-bit mix but above v2.5.1 (about a
-      quarter and a seventh, against figures derived from that version's
-      notes); below 200 Hz about a third fuller than 8-bit. **Nothing was
-      judged by ear** — whether it sounds better is the user's call.
+      (`s.darb`, maksum under a backbeat in 4/4). ③ every pass of a loop is a
+      different texture (`ARR.village`; the fields are listed in music.js).
+      ④ a rhythmic riff per village replaced the calm C sections (rests are
+      `.` in `mel()` = −1). ⑤ measured figures are in `PLAN.md`; **nothing
+      was judged by ear.**
 - [x] v2.6 — **yan sistemler** (`js/yan.js`; neither gates the story).
       ① the garden: four beds (`T_OCAK`, `PLOTS`) east of the Battalgazi
       fountain; `G.garden` = `{plots:[null|{t,w,n}×4], rack:{n,t}}`, every
@@ -262,7 +254,15 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       phone. ③ polish: Battalruh redrawn, menu sounds are cura plucks
       (`uiPluck`), a lowpass on the SFX bus. Arena levels were chosen by
       arithmetic, not balanced by play.
-- [ ] **v2 improvement plan — agreed 2026-11-30; every version v2.0–v3.0 is done.**
+- [x] v3.1 — **büyük köyler** (user after playing v3.0: maps too cramped,
+      more story, save points; a sign in Tohma was unreachable). ① the eight
+      villages run on 48×32 maps: `bigMap()` in world.js doubles the 24×16
+      designs (read its header before touching a map). ② `js/olay.js`: save
+      stones (`T_KAYIT`, `flags.rsp`), `PICKUPS`, an event before each of the
+      four later guardians (`GUARD[id].pre`), six errands (`ERRANDS`),
+      `decorate()`. ③ Shift runs; saves carry `mv:2` and older positions are
+      doubled on load. Layouts were scaled by rule, not redrawn by hand.
+- [ ] **v2 improvement plan — agreed 2026-11-30; every version v2.0–v3.1 is done.**
       What is left is the user's call: merge `v2` into `main` and serve Pages from `main` —
       see `PLAN.md` (Turkish) for every decision and the version order
       v2.0 → v3.0. Key rules that override older notes in this file:
@@ -276,9 +276,6 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
         bağlama-like timbre) is trialled on **one** track first.
       - Gen-1 formulas stay as they are; new features are added on top.
       Tick versions off here as they ship.
-- [ ] Save/load: localStorage done; optionally import legacy `.srm` data (user has one)
-- [ ] Next ideas (Tier 3): dual-typing, evolutions, trainer NPCs (1.5× EXP),
-      an area-boss/champion goal, more creatures/areas
 
 ## Legal / IP boundary (important)
 - **Never copy copyrighted Pokémon content** into the game: sprites, music,
@@ -330,6 +327,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
     Loaded after `act2.js`; it wraps two NPCs' `talk` from the act files.
   - `son.js` — post-game: arena, dawn encounter, journal rewards, quest
     list (see v3.0). Loaded after `yan.js`.
+  - `olay.js` — v3.1: save stones, pickups, village events, errands, map
+    decoration. Loaded after `son.js`; all its positions are world tiles.
   - `sw.js`, `manifest.webmanifest`, `icons/` — the PWA shell (repo root).
   - `save.js` — slots, `normalizeSave`, migration, export/import.
   - `ui.js` — `show()`, `render()` + main loop, all menu screens, keyboard
@@ -457,6 +456,12 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   over CDP (Node 22 has `WebSocket`).
 - One tile with its own script: `SPOT_TALK["area:x,y"]` (checked before
   `TILE_TALK`). A WebAudio lowpass/highpass takes its `Q` in **dB**.
+- **Two kinds of map position.** Village builders, `FACILITIES`,
+  `LANDMARKS` and the NPC lists of `act1.js`/`act2.js` are in DESIGN tiles
+  (24×16); `olay.js`, `SPOT_TALK`, `PICKUPS` and an NPC with `w:true` are in
+  WORLD tiles (48×32, `D2W`). After any map or NPC change run the
+  reachability check (flood from `a.safe`; every sign, door, person, stop
+  and pickup must be touchable) — a blocked corner shipped once already.
 - Starters begin at `LEVEL` (5); stats come from `calcStats()`.
 - After a battle/world change, check it in a real browser at desktop size
   and at a phone landscape size (touch pad overlaps the lower corners).
