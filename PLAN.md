@@ -1,8 +1,30 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3, v3.4 ve v3.5 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3, v3.4, v3.5 ve v3.6 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.6'da yapılanlar (özel yapılar: şelale, Nemrut başları, aslanlar, zirve, höyük)
+
+v3.5'teki doğaya onayın: "İyi, özel yapılara geç." Bu sürümde her köyün simge yapısı yeniden çizildi.
+
+| Köy | Yapı | Yeni hâli |
+|---|---|---|
+| Tohma | Şelale | katmanlı kaya yüzü, iki yanda yosunlu ve eğreltili çıkıntılar, yarı yolda suyun kırıldığı bir basamak, farklı hızlarda akan su çizgileri, dipte sıçrayan damlalar ve sis, gündüz gökkuşağı |
+| Köz | Nemrut başları | üç ayrı baş: uzun başlıklı sakallı kral, genç yüz ve kartal; kapalı göz kapakları, burun, ağız, aşınma çatlakları; arkada moloz yığını |
+| Höyük | Kapı aslanları | oturan, kükreyen aslanlar: bukleli yele, kulak, burun, dişler, kıvrık kuyruk, oymalı kaide |
+| Höyük | Höyük | kazıcıların açtığı teraslar, kuru ot tutamları, dağılmış taşlar (kapı ve mühür yuvaları aynı) |
+| Beydağı | Zirve | arkada ikinci bir sırt, ışık alan ve gölgede kalan yüzler, kar alanları, kaya damarları, tepede taş yığını ve flama, omzundan geçen bulut |
+
+Battalgazi'deki kervansaray v3.4'te elden geçmişti (flamalar, kemer taşları, çivili kapı).
+
+**Denenenler:** Altı yapıyı önce ve sonra yan yana gördüm. Oyunun içinde tek tek yanlarına gitmedim; yerleri ve boyutları
+değişmediği için yürünebilirlik aynı. Telefonda bakmadım.
+
+**Bilmen gerekenler:** Köprüler, çitler, tabelalar, çeşme, kayıt taşı, dolmuş, ev içleri ve savaş arka planı hâlâ eski çizim.
+
+**Bakmanı istediklerim:** Nemrut başları ve aslanlar tanınıyor mu? Sırada ev içleri ve savaş arka planı mı olsun, yoksa bu
+kadar çizim yeter mi?
 
 ## v3.5'te yapılanlar (doğa: ağaçlar, kayalar, çimen, yol, su)
 
@@ -710,6 +732,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.6** | Özel yapılar: şelale, Nemrut başları, aslanlar, zirve, höyük |
 | **v3.5** | Doğa: iklime göre ağaçlar, yeni kayalar, çimen, yollar ve su |
 | **v3.4** | Binalar: sekiz köyün her birine kendi mimarisi, ayrıntılı kapı ve pencereler |
 | **v3.3** | Köylüler ve oyuncu: yeni figürler, canlı portreler, on mimik |

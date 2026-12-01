@@ -121,8 +121,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       ② **depth**: `drawWorld` paints the ground, then sorts trees, rocks,
       props, buildings, landmarks and actors by baseline. ③ **buildings** are found per
       area (`structuresOf`: connected `T_BLD`/`T_DOOR`) and drawn whole;
-      `kind` comes from where the door leads (healer / shop / hall / usta /
-      house). ④ **landmarks** (`LANDMARKS`, `drawLandmark`); props
+      `kind` = where the door leads (healer / shop / hall / usta / house).
+      ④ **landmarks** (`LANDMARKS`, `drawLandmark`); props
       `T_SERGI`/`T_CESME`/`T_CIT`. ⑤ **battle backdrop** (`bg`): sky, two
       ridges, the village's landmark (`horizonMark`). ⑥ `fx.js`: per-type move
       effects (`castFx` → ms to wait; `FX`/`drawFx`), creatures slide in
@@ -261,9 +261,9 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
 - [x] v3.4 — **buildings**: `BUILD_STYLE` in scenery.js gives each climate
       its walls, roof kind (flat / tile / snow) and shutters (`drawBuilding`,
       `drawWindow`, `drawDoorway`). `shadeHex` gives `rgb()`: re-shade via `hexShade`.
-- [x] v3.5 — **nature**: `treeKind` picks a tree per climate (`leafy`, `trunk`);
-      rocks, grass, water, paths (`PATH_COL`) redrawn; `tone()` memoises shades.
-- [ ] **v2 plan (2026-11-30): all of v2.0–v3.5 done.** Left, the user's call:
+- [x] v3.5 — **nature**: `treeKind` per climate (`leafy`, `trunk`), rocks, grass,
+      water, paths (`PATH_COL`); `tone()` memoises shades. **v3.6**: landmarks.
+- [ ] **v2 plan (2026-11-30): all of v2.0–v3.6 done.** Left, the user's call:
       merge `v2` into `main`. `PLAN.md` (Turkish) has every decision. Rules:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
         version only after the user approves it. Stop after each version.
