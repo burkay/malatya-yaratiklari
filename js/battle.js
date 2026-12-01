@@ -396,11 +396,12 @@ async function throwJar(itemId){
     const prev=G.roster[e.id];
     if(!prev || e.level>prev.level)
       G.roster[e.id]={level:e.level, exp:xpForLevel(e.level), dv:e.dv, moves:e.moveIds.slice()};
+    const fresh = (G.dex[e.id]||0) < 2;              // first of its kind → said on the result screen
     dexMark(e.id,2);
     const joined = addToParty(e.id);                 // → party if room, else box
     await sleep(950);
     G.over=true;
-    endBattle(false,false,e.id,joined);
+    endBattle(false,false,e.id,joined,fresh);
   } else {
     sfx("weak");
     log(`${e.sp.name} küpten kurtuldu!`);
@@ -745,15 +746,15 @@ async function grantExp(foe){
   const n=Math.max(1, parts.length);
   for(const i of parts){
     const mon=G.partyMon[i], r=awardExp(mon, foe, n, G.trainer?1.5:1);
-    G.sum.exp[mon.sp.name]=(G.sum.exp[mon.sp.name]||0)+r.gained;
+    G.sum.gain[i]=(G.sum.gain[i]||0)+r.gained;
     log(`${mon.sp.name} ${r.gained} TP kazandı!`); await sleep(760);
     if(r.leveled){
-      sfx("level"); G.sum.lv[mon.sp.name]=r.to;
+      sfx("level");
       log(`⭐ ${mon.sp.name} <b>Sv ${r.to}</b> oldu!`); await sleep(950);
       for(let L=r.from+1; L<=r.to; L++)                 // every level passed can teach something
         for(const mid of movesLearnedAt(mon.id, L))
           if(await teachMove(mon, mon.sp.name, mid, async t=>{ log(t); await sleep(1050); }))
-            G.sum.learned.push(`${mon.sp.name}: ${MOVES[mid].name}`);
+            (G.sum.learned[i]=G.sum.learned[i]||[]).push(MOVES[mid].name);
     }
   }
 }
@@ -777,7 +778,9 @@ function beginBattle(foes, trainer, opts){
   G.legendLose=(opts && opts.lose) || null;           // the result text if this legendary fight is lost
   dexMark(G.enemy.id,1);                             // seen → the journal
   G.enemy.enterT=1; G.player.enterT=1; FX.length=0;
-  G.sum={exp:{}, lv:{}, learned:[]};                 // shown on the result screen
+  // For the result screen: EXP gained and moves learned per party slot, and
+  // where each creature stood when the fight began (level + EXP → its bar).
+  G.sum={gain:{}, learned:{}, start:G.partyMon.map(c=>({level:c.level, exp:c.exp}))};
   G.busy=false; G.over=false; G.runs=0;
   FLOATERS.length=0; HITSTOP=0; SHAKE.t=0; PARTS.length=0;  // no leftover juice/VFX
   show("battle");
@@ -804,35 +807,112 @@ function trainerBattle(tr){
   });
 }
 
-function endBattle(playerWon, ran, caught, joined){
+/* ---------- result screen ----------
+   One row per creature that earned EXP (picture, level, EXP bar that fills from
+   where it stood to where it stands), then what the fight paid as chips.
+   buildResult() fills the DOM; playResult() runs the bars once it is on screen. */
+function expPct(level, exp){
+  if(level>=100) return 100;
+  const a=xpForLevel(level), z=xpForLevel(level+1);
+  return Math.max(0, Math.min(100, (exp-a)/(z-a)*100));
+}
+function resultRow(i){
+  const c=G.partyMon[i], s=G.sum.start[i], up=c.level>s.level, learned=G.sum.learned[i]||[];
+  const row=document.createElement("div"); row.className="res-row"+(up?" up":"");
+  const cv=previewCanvas(46,42);
+  withCtx(cv.getContext("2d"), ()=>drawCreature(c.id, 23, 23, 0.4/(c.sp.size||1), 1));
+  const main=document.createElement("div"); main.className="res-main";
+  const left = c.level>=100 ? "En yüksek seviyede"
+             : `Sonraki seviyeye <b>${xpForLevel(c.level+1)-c.exp} TP</b>`;
+  main.innerHTML =
+    `<div class="res-top"><span class="nm">${c.sp.name}</span>`+
+      `<span class="lv">${up ? `Sv ${s.level} → <b>Sv ${c.level}</b>` : `Sv ${c.level}`}</span>`+
+      `<span class="tp">+${G.sum.gain[i]} TP</span></div>`+
+    `<div class="res-bar"><i style="width:${expPct(s.level,s.exp).toFixed(1)}%"></i></div>`+
+    `<div class="res-sub">${up ? `<span class="up">${icon("star")} Seviye atladı!</span>` : left}`+
+      (learned.length ? ` <span class="mv">Yeni hamle: ${learned.join(", ")}</span>` : "")+`</div>`;
+  const bar=main.querySelector(".res-bar i");
+  bar.dataset.to=expPct(c.level,c.exp).toFixed(1); bar.dataset.up=up?"1":"";
+  row.append(cv, main);
+  return row;
+}
+function resultChip(html){ const s=document.createElement("span"); s.className="res-chip"; s.innerHTML=html; return s; }
+// r = {title, icon, text, rows:[party slots], loot:[html], mon:{id,level,tag}}
+function buildResult(r){
+  const t=$("#result-title"); t.textContent=r.title; if(r.icon) t.insertAdjacentHTML("beforeend", icon(r.icon));
+  $("#result-text").textContent=r.text;
+  const mon=$("#result-mon"), rows=$("#result-rows"), loot=$("#result-loot");
+  mon.innerHTML=""; rows.innerHTML=""; loot.innerHTML="";
+  if(r.mon){
+    const sp=SPECIES[r.mon.id], cv=previewCanvas(96,84);
+    withCtx(cv.getContext("2d"), ()=>drawCreature(r.mon.id,48,45,0.8/(sp.size||1),1));
+    const d=document.createElement("div");
+    d.innerHTML=`<div class="nm">${sp.name} <span class="lv">Sv ${r.mon.level}</span></div>`+
+                `<div class="ty">${sp.types.join(" / ")}</div>`+
+                r.mon.tags.map(x=>`<span class="res-chip">${x}</span>`).join("");
+    mon.append(cv,d);
+  }
+  for(const i of r.rows||[]) rows.appendChild(resultRow(i));
+  for(const x of r.loot||[]) loot.appendChild(resultChip(x));
+  mon.classList.toggle("hidden", !r.mon);
+  rows.classList.toggle("hidden", !rows.children.length);
+  loot.classList.toggle("hidden", !loot.children.length);
+  $("#result-panel").classList.toggle("two", rows.children.length>3);   // 4–6 rows: two columns
+}
+// Fill the EXP bars: straight to the new mark, or to the end, back to empty and on
+// (a level gained). The numbers beside them are already final, so nothing is lost
+// if the player presses on before the bars finish.
+function playResult(){
+  for(const bar of document.querySelectorAll("#result-rows .res-bar i")){
+    const to=bar.dataset.to+"%";
+    if(!bar.dataset.up){ bar.style.width=to; continue; }
+    bar.style.width="100%";
+    setTimeout(()=>{
+      bar.classList.add("snap"); bar.style.width="0%"; void bar.offsetWidth;   // jump back without a transition
+      bar.classList.remove("snap"); bar.style.width=to;
+      bar.closest(".res-row").classList.add("pop");
+    }, 620);
+  }
+}
+
+function endBattle(playerWon, ran, caught, joined, fresh){
   G.over=true;
   const tr=G.trainer;
   const lost = !ran && !playerWon && !caught;       // whole party fainted
   const lg=G.legend;
   const whiteout = lost && !(tr && tr.soft) && !lg; // back to the healer
-  let txt;
+  const res={ title:"", icon:null, text:"", loot:[], mon:null,
+              rows:Object.keys(G.sum.gain).map(Number).filter(i=>G.partyMon[i]).sort((a,b)=>a-b) };
   if(ran){
-    txt = "Savaştan çekildin.";
+    res.title="Kaçtın";
+    res.text="Savaştan çekildin.";
   } else if(caught){
     const sp=SPECIES[caught];
-    txt = joined
-      ? `${sp.name} bir küpe girdi ve takımına katıldı! 👥`
+    res.title="Yakalandı!"; res.icon="kup";
+    res.text = joined
+      ? `${sp.name} bir küpe girdi ve takımına katıldı!`
       : G.party.includes(caught)                      // one creature per species: the stronger one stays
-      ? `${sp.name} yakalandı! Bu türden zaten bir yoldaşın var; güçlü olan seninle kalıyor.`
-      : `${sp.name} yakalandı! Takım dolu, kutuna gönderildi. "Yaratıklarım" ekranından takıma alabilirsin.`;
+      ? `Bu türden zaten bir yoldaşın var; güçlü olan seninle kalıyor.`
+      : `Takım dolu olduğu için kutuna gönderildi. "Yaratıklarım" ekranından takıma alabilirsin.`;
+    const tags=[];
+    if(fresh) tags.push(`${icon("book")} Deftere yazıldı`);
+    tags.push(joined ? `${icon("team")} Takımda` : G.party.includes(caught) ? `${icon("team")} Zaten takımda` : `${icon("bag")} Kutuda`);
+    res.mon={id:caught, level:G.enemy.level, tags};
   } else if(playerWon){
-    const ex=Object.keys(G.sum.exp).map(nm=>
-      `${nm} +${G.sum.exp[nm]} TP`+(G.sum.lv[nm]?` ⭐ Sv ${G.sum.lv[nm]}`:""));
-    txt = tr ? `${tr.cls} ${tr.name} yenildi!` : lg ? `${G.enemy.sp.name} yatıştı.` : `Vahşi ${G.enemy.sp.name} yenildi!`;
-    if(ex.length) txt += ` ${ex.join(" · ")}`;
-    if(G.sum.learned.length) txt += ` · 📖 ${G.sum.learned.join("; ")}`;
+    res.title="Zafer!"; res.icon="trophy";
+    res.text = tr ? `${tr.cls} ${tr.name} yenildi!` : lg ? `${G.enemy.sp.name} yatıştı.` : `Vahşi ${G.enemy.sp.name} yenildi!`;
     const gold = tr ? (tr.money||0) : 10 + 8*G.enemy.level + Math.floor(Math.random()*9);
-    if(gold){ G.money+=gold; txt += ` · 🪙 +${gold}`; }
-    if(!tr && Math.random()<0.30){ G.bag.kup=(G.bag.kup||0)+1; txt += " · 🫙 Kayısı Küpü buldun!"; }
+    if(gold){ G.money+=gold; res.loot.push(`${icon("coin")} <b>+${gold}</b> altın <small>toplam ${G.money}</small>`); }
+    if(!tr && Math.random()<0.30){
+      G.bag.kup=(G.bag.kup||0)+1;
+      res.loot.push(`${icon("kup")} <b>+1</b> Kayısı Küpü <small>yerde buldun</small>`);
+    }
   } else if(whiteout){
-    txt = `Tüm takımın bayıldı! Gözünü ${G.flags.rsp ? "kayıt taşının" : "şifacının"} yanında açtın; takımın iyileşmiş.`;
+    res.title="Yenildin…";
+    res.text = `Tüm takımın bayıldı! Gözünü ${G.flags.rsp ? "kayıt taşının" : "şifacının"} yanında açtın; takımın iyileşmiş.`;
   } else {
-    txt = lg ? (G.legendLose || `${G.enemy.sp.name} çok güçlüydü. Zeliha Nine takımını toparladı; hazır olunca yeniden dene.`)
+    res.title="Yenildin…";
+    res.text = lg ? (G.legendLose || `${G.enemy.sp.name} çok güçlüydü. Zeliha Nine takımını toparladı; hazır olunca yeniden dene.`)
         : tr.loseText || `${tr.name} bu sefer daha iyiydi. Takımın dinlenip toparlandı.`;
   }
   G.resultMus = ran ? null : (playerWon||caught) ? "victory" : "defeat";
@@ -849,12 +929,11 @@ function endBattle(playerWon, ran, caught, joined){
   });
   saveGame();
 
-  $("#result-title").textContent =
-    ran ? "Kaçtın" : caught ? "Yakalandı! 🫙" : (playerWon?"Zafer! 🏆":"Yenildin…");
-  $("#result-text").textContent  = txt;
+  buildResult(res);
 
   const again=$("#btn-again");
   again.textContent = whiteout ? (G.flags.rsp ? "Kayıt taşına dön →" : "Şifacıya dön →") : "Devam et →";
+  again.disabled=true;                               // a key still held from the fight must not skip the screen
   again.onclick = ()=>{
     again.onclick=null;
     const done=G.battleDone; G.battleDone=null; G.trainer=null; G.legend=false;
@@ -862,5 +941,9 @@ function endBattle(playerWon, ran, caught, joined){
     // anyone who reached their level evolves now; then the story script (if any) continues
     runEvolutions().then(()=>{ if(done) done({won:!!playerWon, caught:!!caught}); });
   };
-  setTimeout(()=>show("result"), 700);
+  setTimeout(()=>{
+    show("result");
+    setTimeout(playResult, 180);
+    setTimeout(()=>{ again.disabled=false; }, 420);
+  }, 700);
 }

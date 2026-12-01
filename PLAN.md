@@ -1,8 +1,27 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0 ve v3.1 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1 ve v3.1.1 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.1.1'de yapılanlar (savaş sonu ekranı)
+
+Geri bildirimin: "Zafer sonrası ekranı daha user friendly olmalı." Eski ekran her şeyi nokta ile ayrılmış tek bir yazı satırına
+sıkıştırıyordu. Yenisi:
+
+- **Her yaratığa bir satır:** resmi, adı, seviyesi, kazandığı TP ve dolan bir TP çubuğu. Altında "Sonraki seviyeye 343 TP".
+- **Seviye atlayan** satır turuncu çerçeveli: "Sv 9 → Sv 10", "Seviye atladı!" ve öğrendiyse "Yeni hamle: …". Çubuk önce dolar,
+  sonra yeni seviyede baştan başlar.
+- **Ganimet** ayrı etiketlerde: "+74 altın (toplam 574)", "+1 Kayısı Küpü".
+- **Yakalama:** yakalanan yaratığın büyük resmi, seviyesi, türü; "Deftere yazıldı" (ilk kez yakalandıysa) ve "Takımda / Kutuda /
+  Zaten takımda" etiketleri.
+- **Yenilgi:** o savaşta kazanılmış TP varsa satırları yine görünür (TP sende kalıyor).
+- Üçten fazla yaratık TP aldıysa satırlar iki sütuna diziliyor; altı yaratık ekrana sığıyor.
+- Ekran açıldıktan sonraki ilk yarım saniyede onay tuşu sayılmıyor; savaştan kalan bir tuş basışı ekranı yanlışlıkla geçmesin diye.
+- Emoji yerine oyunun kendi çizilmiş simgeleri (kupa, yıldız, altın, küp) kullanılıyor; her cihazda aynı görünür.
+
+**Denenenler:** yabani zafer, eğitmen zaferi (altı yaratık, iki sütun), seviye atlama ve yeni hamle, yakalama (takıma, kutuya,
+aynı türden), yenilgi (şifacı, kayıt taşı, Poyraz, efsane), kaçma, evrime geçiş, tuş koruması. Telefonda denenmedi.
 
 ## v3.1'de yapılanlar (büyük köyler, köy olayları, kayıt taşları)
 
@@ -538,5 +557,6 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.1.1** | Savaş sonu ekranı: yaratık satırları, TP çubukları, ganimet etiketleri |
 | **v3.1** | Köyler 2 kat büyük, kayıt taşları, dört köy olayı, altı yan görev, koşma |
 | **v3.0** | Oyun sonu: arena, Nemrut'ta gün doğumu (Tankartal), Defter ödülleri, görev listesi; PWA (kurulum, çevrimdışı); Battalruh çizimi, efekt sesleri |

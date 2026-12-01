@@ -252,8 +252,7 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       the HTTP cache, assets cache-first, older `?v=` files pruned. Verified
       in headless Edge over CDP (install, offline start, update); not on a
       phone. ③ polish: Battalruh redrawn, menu sounds are cura plucks
-      (`uiPluck`), a lowpass on the SFX bus. Arena levels were chosen by
-      arithmetic, not balanced by play.
+      (`uiPluck`), a lowpass on the SFX bus. Arena levels: arithmetic only.
 - [x] v3.1 — **büyük köyler** (user after playing v3.0: maps too cramped,
       more story, save points; a sign in Tohma was unreachable). ① the eight
       villages run on 48×32 maps: `bigMap()` in world.js doubles the 24×16
@@ -262,10 +261,11 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       four later guardians (`GUARD[id].pre`), six errands (`ERRANDS`),
       `decorate()`. ③ Shift runs; saves carry `mv:2` and older positions are
       doubled on load. Layouts were scaled by rule, not redrawn by hand.
+      **v3.1.1** (user: friendlier result screen): battle.js `buildResult` —
+      a row per creature (`G.sum.*` by party slot), loot chips, a catch card.
 - [ ] **v2 improvement plan — agreed 2026-11-30; every version v2.0–v3.1 is done.**
-      What is left is the user's call: merge `v2` into `main` and serve Pages from `main` —
-      see `PLAN.md` (Turkish) for every decision and the version order
-      v2.0 → v3.0. Key rules that override older notes in this file:
+      Left, the user's call: merge `v2` into `main`, serve Pages from `main`.
+      `PLAN.md` (Turkish) has every decision. Rules overriding older notes:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
         version only after the user approves it. Stop after each version.
       - Single-file rule is lifted for v2: no build, no deps, but plain

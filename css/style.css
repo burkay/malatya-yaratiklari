@@ -312,3 +312,50 @@ button.cmd .meta{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow
 /* v2.4: one more row in the settings panel */
 #screen-settings .panel{gap:8px;padding:12px 20px}
 #screen-settings .seg button{padding:5px 4px}
+
+/* ---------- v3.1.1: battle result (rows per creature, loot chips) ---------- */
+#result-panel{width:min(470px,100%);gap:9px}
+#result-panel.two{width:min(736px,100%)}
+#result-title{display:flex;align-items:center;gap:8px}
+#result-title .ic{width:25px;height:25px}
+#result-text{font-size:14px;color:#dbe6fb}
+#result-rows{display:grid;grid-template-columns:1fr;gap:6px;width:100%}
+#result-panel.two #result-rows{grid-template-columns:1fr 1fr}
+.res-row{
+  display:flex;align-items:center;gap:10px;text-align:left;padding:5px 13px 6px 8px;
+  border-radius:12px;background:var(--glass2);border:1px solid var(--glassBrd);
+}
+.res-row.up{border-color:rgba(243,162,58,.55)}
+.res-row.pop{animation:respop .45s ease-out}
+@keyframes respop{0%{box-shadow:0 0 0 0 rgba(243,162,58,.55)}100%{box-shadow:0 0 0 9px rgba(243,162,58,0)}}
+.res-row canvas{flex:none;display:block}
+.res-main{flex:1;min-width:0}
+.res-top{display:flex;align-items:baseline;gap:8px;line-height:1.25}
+.res-top .nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res-top .lv{font-size:12px;color:var(--muted);white-space:nowrap}
+.res-top .lv b{color:var(--accent)}
+.res-top .tp{margin-left:auto;font-weight:700;font-size:13px;color:var(--accent2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.res-bar{height:7px;margin:4px 0 3px;border-radius:5px;background:rgba(8,12,22,.75);overflow:hidden}
+.res-bar i{display:block;height:100%;border-radius:5px;background:var(--accent2);transition:width .55s cubic-bezier(.2,.8,.25,1)}
+.res-bar i.snap{transition:none}
+.res-sub{font-size:11.5px;color:var(--muted);line-height:1.35}
+.res-sub b{color:#dbe6fb;font-weight:600;font-variant-numeric:tabular-nums}
+.res-sub .up{color:var(--accent);font-weight:700}
+.res-sub .mv{color:#dbe6fb;margin-left:4px}
+#result-loot{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.res-chip{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 13px;border-radius:999px;
+  font-size:13px;white-space:nowrap;background:rgba(8,12,22,.55);border:1px solid var(--glassBrd);
+}
+.res-chip b{font-variant-numeric:tabular-nums}
+.res-chip small{color:var(--muted);font-size:11px}
+#result-mon{
+  display:flex;align-items:center;gap:12px;text-align:left;padding:6px 18px 6px 8px;
+  border-radius:14px;background:var(--glass2);border:1px solid var(--glassBrd);
+}
+#result-mon canvas{flex:none;display:block}
+#result-mon .nm{font-weight:700;font-size:18px}
+#result-mon .lv{font-weight:400;font-size:12px;color:var(--muted);margin-left:4px}
+#result-mon .ty{font-size:12px;color:var(--muted);margin-bottom:7px}
+#result-mon .res-chip{font-size:12px;padding:3px 10px;margin-right:6px}
+#btn-again{min-width:176px;margin-top:2px}
