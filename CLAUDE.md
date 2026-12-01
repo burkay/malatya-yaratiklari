@@ -246,7 +246,24 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       melody data only and `setMusic` checks `SONGS`. Tested by driving it
       from the console; times and prices were chosen by arithmetic, not
       balanced by play.
-- [ ] **v2 improvement plan — agreed 2026-11-30; v2.0–v2.6 done, next is v3.0** —
+- [x] v3.0 — **oyun sonu, PWA, son cila.** ① `js/son.js`, all behind
+      `ending`: the arena (`AREAS.arena`, climate `avlu`, entered at
+      Battalgazi (9,4); `ARENA` = seven `a_*` trainers Sv 29–36, all `soft`,
+      re-fightable; `flags.arena` counts, `arena_done`), the dawn at Nemrut
+      (`SPOT_TALK["nemrut:6,6"]` → `legendFight("tankartal",32)`; "wait"
+      jumps `CLOCK` to dawn; back every dawn until caught), journal rewards
+      from Zeliha Nine (`d12`, `d22`, `usta`), `postLv` (+8 wild levels),
+      `questList()` for the quest screen (G / tap the objective line) and
+      `postObjective()`. 31 species. ② PWA: `manifest.webmanifest`,
+      `icons/` (drawn by `tools/make-icons.py`), `sw.js` — version-agnostic:
+      it reads index.html to learn the asset list, page network-first past
+      the HTTP cache, assets cache-first, older `?v=` files pruned. Verified
+      in headless Edge over CDP (install, offline start, update); not on a
+      phone. ③ polish: Battalruh redrawn, menu sounds are cura plucks
+      (`uiPluck`), a lowpass on the SFX bus. Arena levels were chosen by
+      arithmetic, not balanced by play.
+- [ ] **v2 improvement plan — agreed 2026-11-30; every version v2.0–v3.0 is done.**
+      What is left is the user's call: merge `v2` into `main` and serve Pages from `main` —
       see `PLAN.md` (Turkish) for every decision and the version order
       v2.0 → v3.0. Key rules that override older notes in this file:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
@@ -311,6 +328,9 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
     palace, the Battalruh fight and the ending. Loaded after `act1.js`.
   - `yan.js` — side systems: the apricot garden and fishing (see v2.6).
     Loaded after `act2.js`; it wraps two NPCs' `talk` from the act files.
+  - `son.js` — post-game: arena, dawn encounter, journal rewards, quest
+    list (see v3.0). Loaded after `yan.js`.
+  - `sw.js`, `manifest.webmanifest`, `icons/` — the PWA shell (repo root).
   - `save.js` — slots, `normalizeSave`, migration, export/import.
   - `ui.js` — `show()`, `render()` + main loop, all menu screens, keyboard
     and touch input, boot (must stay last).
@@ -429,6 +449,14 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   `jar` / `heal` / `cure` show up in the battle bag. A `TILE_TALK` handler
   gets the faced tile's `(x,y)`. A new fishing spot is a `FISH_TBL` entry
   for an area that has water you can stand next to.
+- **Releases and the service worker**: bump `VERSION` and every `?v=` as
+  before — `sw.js` needs no edit (it keys files by their full URL). It is
+  not registered on `file://`, nor on localhost unless the address has
+  `?sw`, so a local test always runs the files on disk. The built-in
+  browser pane cannot register service workers; test them in headless Edge
+  over CDP (Node 22 has `WebSocket`).
+- One tile with its own script: `SPOT_TALK["area:x,y"]` (checked before
+  `TILE_TALK`). A WebAudio lowpass/highpass takes its `Q` in **dB**.
 - Starters begin at `LEVEL` (5); stats come from `calcStats()`.
 - After a battle/world change, check it in a real browser at desktop size
   and at a phone landscape size (touch pad overlaps the lower corners).

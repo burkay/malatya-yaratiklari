@@ -312,7 +312,10 @@ function drawLandmark(l,camX,camY){
     ctx.fillStyle="#3a2c20"; ctx.beginPath(); ctx.moveTo(x+42,by); ctx.lineTo(x+42,by-40);  // the pointed portal
     ctx.quadraticCurveTo(x+60,by-76,x+78,by-40); ctx.lineTo(x+78,by); ctx.closePath(); ctx.fill();
     ctx.strokeStyle="#8a7350"; ctx.lineWidth=4; ctx.stroke();
-    ctx.fillStyle="#5a3a22"; ctx.fillRect(x+46,by-34,13,34); ctx.fillRect(x+61,by-34,13,34);   // wooden leaves
+    if(flag("ending")){                                                                     // the gate stands open for the festival
+      ctx.save(); ctx.globalAlpha=0.4; ctx.fillStyle="#e8c66a"; ctx.fillRect(x+47,by-34,26,34); ctx.restore();
+      ctx.fillStyle="#5a3a22"; ctx.fillRect(x+44,by-34,5,34); ctx.fillRect(x+71,by-34,5,34);
+    } else { ctx.fillStyle="#5a3a22"; ctx.fillRect(x+46,by-34,13,34); ctx.fillRect(x+61,by-34,13,34); }   // wooden leaves
     if(flag("ending")){                                                                     // festival bunting
       ctx.strokeStyle="rgba(60,40,24,.7)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x+6,top+22); ctx.quadraticCurveTo(x+w/2,top+40,x+w-6,top+22); ctx.stroke();
       for(let i=0;i<9;i++){ const u=(i+0.5)/9, fx=x+6+u*(w-12), fy=top+22+36*u*(1-u)+Math.sin(CLOCK*3+i)*0.8;

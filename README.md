@@ -54,7 +54,11 @@ device.
 - **An apricot garden and a fishing rod**: plant saplings, water them, pick
   the fruit, dry it on the trays, then feed it to your team or sell it; fish
   any pond or river for Su creatures, two of which only ever take a line.
-- **30 creatures** in 15 lines: creatures learn moves as they level up (you
+- **After the ending**: a festival arena against the five guardians, your
+  rival and your mentor; a stone eagle that wakes at sunrise on Nemrut;
+  rewards for filling the journal; a quest list.
+- **Installable, and playable offline** (PWA) once it has been opened online.
+- **31 creatures** in 16 lines: creatures learn moves as they level up (you
   choose what to forget) and **evolve**; some evolved forms have two types.
   A journal tracks what you have seen and owned.
 - Turn-based battles with **authentic Gen-1 mechanics** (DV stat formula,

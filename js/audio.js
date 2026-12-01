@@ -38,7 +38,9 @@ function buildBuses(ac){
   const mk=()=>ac.createGain();
   const b={ master:mk(), music:mk(), sfx:mk(), amb:mk(), xf:mk() };
   b.xf.connect(b.music);
-  b.music.connect(b.master); b.sfx.connect(b.master); b.amb.connect(b.master);
+  const soft=ac.createBiquadFilter();              // the effects are square and saw waves: take the edge off (v3.0)
+  soft.type="lowpass"; soft.frequency.value=3200; soft.Q.value=0;      // (a lowpass's Q is in dB: 0 = no peak at the corner)
+  b.music.connect(b.master); b.sfx.connect(soft); soft.connect(b.master); b.amb.connect(b.master);
   b.master.connect(lim); lim.connect(ac.destination);
   return b;
 }
@@ -89,17 +91,19 @@ function noiseHit(start,dur,vol,fType,fFreq,q,f1,bus){
 }
 
 /* ---------- SFX ---------- */
+// a short cura pluck on the effects bus (pluckStr is the string voice in music.js)
+function uiPluck(m,vol,delay){ pluckStr(BUS.sfx, m, AC.currentTime+0.004+(delay||0), 0.16, vol, "saz", [0]); }
 function sfx(name){
   if(!AC||SET.muted) return;
   const now=AC.currentTime;
   switch(name){
     // menus
-    case "select": tone(620,0.07,"square",0.045); break;
-    case "confirm":tone(620,0.06,"square",0.045); tone(930,0.09,"square",0.045,0,0.06); break;
-    case "cancel": tone(420,0.07,"square",0.04,300); break;
+    case "select": uiPluck(76,0.042); break;                     // menus are plucked on the cura, like the music
+    case "confirm":uiPluck(76,0.05); uiPluck(81,0.05,0.07); break;
+    case "cancel": uiPluck(69,0.025); uiPluck(64,0.025,0.06); break;
     case "error":  tone(150,0.11,"sawtooth",0.04); tone(128,0.14,"sawtooth",0.04,0,0.1); break;
-    case "blip":   tone(900,0.022,"square",0.014); break;        // dialogue typewriter tick
-    case "buy":    tone(880,0.05,"square",0.05); tone(1175,0.08,"square",0.05,0,0.06); break;
+    case "blip":   tone(900,0.022,"triangle",0.02); break;       // dialogue typewriter tick
+    case "buy":    uiPluck(81,0.05); uiPluck(86,0.055,0.07); break;
     // battle
     case "hit":    tone(170,0.10,"square",0.055,90); break;
     case "super":  tone(150,0.17,"sawtooth",0.065,70); noiseHit(now,0.12,0.03,"lowpass",900); break;

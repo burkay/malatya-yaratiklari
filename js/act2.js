@@ -210,7 +210,7 @@ async function nineAct2(){
     "Güney yolu Höyük'ten, doğu yolu Tohma'dan geçer. Hangisinden başlarsan başla; yorulunca dolmuşa bin."]));
 }
 function objective2(){
-  if(flag("ending")) return "Şenlik zamanı! Mühür yerinde, kayısılar çiçekte.";
+  if(flag("ending")) return postObjective();           // son.js: the arena, the dawn, the journal
   if(sealCount()>=5) return flag("reis") ? "Sarayın sunağına git." : "Höyük'teki taş kapı açıldı. Saraya gir.";
   return `Mühür ${sealCount()}/5. Kalanlar → ${sealsLeft().join(" · ")}`;
 }

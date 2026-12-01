@@ -1,8 +1,48 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
-> Sıradaki: v3.0 (oyun sonu içeriği, PWA, son cila). Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler ve v3.0 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.0'da yapılanlar (oyun sonu, uygulama olarak kurulum, son cila)
+
+**Oyun sonu (şenlik başlayınca açılır)**
+- **Şenlik Arenası:** Battalgazi'de kervansarayın kapısı açılıyor; kapının önündeki yoldan avluya girilir. Tellal Hıdır yedi rakibi
+  sırayla çağırıyor: beş bekçi (Sv 29–34), Poyraz (Sv 33–35) ve en sonda Zeliha Nine (Sv 34–36). Her dövüşten sonra takımın
+  dinlendirilir, yenilince bir şey kaybetmezsin, yendiğin rakiple istediğin kadar yeniden dövüşebilirsin (seviye kasmak için).
+  Yedisini de yenince "Malatya Ustası" oluyorsun; ödül 3 Altın Küp ve 5 Pestil.
+- **Nemrut'ta gün doğumu:** Köz'de taş başların batı dibindeki boş kareye gel (dolmuşun hemen solu), başlara dönüp onay tuşuna bas.
+  Şafak değilse "Bekle" deyince oyun şafağa atlıyor. Taş kartal canlanıyor: **Tankartal** (Ateş/Taş, Sv 32). Kaçılmaz, küp atılabilir,
+  yenilirsen bir şey kaybetmezsin; yakalayana kadar her şafakta yeniden gelir.
+- **Defter ödülleri:** Şenlikte Zeliha Nine'yle konuş. 12 yoldaşta 3 Bakır Küp, 22'de 3 Altın Küp, 31/31'de 5 Altın Küp ve "usta" unvanı.
+- **Vahşi yaratıklar güçlendi:** Şenlikten sonra bütün köylerde (oltaya gelenler dahil) 8 seviye yukarıdalar; harita yeni aralıkları gösteriyor.
+- **Bekçiler** şenlikten sonra konaklarında değil, avluda.
+- **Görev listesi:** G tuşu ya da ekrandaki görev satırına dokunmak; ana hikâye, yan işler ve oyun sonu hedefleri tek ekranda.
+- Yeni taslak isimler: Tellal Hıdır, Tankartal. Defter artık 31 yaratık.
+
+**Uygulama olarak kurulum ve çevrimdışı oyun (PWA)**
+- Oyun bir kez çevrimiçi açıldıktan sonra internetsiz de açılıyor. Yeni sürüm çıkınca çevrimiçi ilk açılışta kendiliğinden geliyor.
+- **Kurulum:** Chrome ya da Edge'de başlık ekranında "Uygulama olarak yükle" düğmesi çıkar (tarayıcı teklif ettiğinde) ya da adres
+  çubuğundaki kurulum simgesi kullanılır. iPhone'da Safari → Paylaş → Ana Ekrana Ekle.
+- Simge: gece mavisi üstünde Kayışah.
+- Dosyadan çift tıklayarak açınca (file://) bu kısım devreye girmez; oyun eskisi gibi çalışır.
+
+**Son cila**
+- **Battalruh'un çizimi yenilendi:** miğfer ve sorguç, pelerin, kalkan, eğri kılıç, miğferin altında parlayan gözler.
+- **Efekt sesleri yumuşatıldı:** Menü sesleri (seç, onayla, vazgeç, satın al) artık cura tınısında kısa bir tel sesi. Öbür efektlerin
+  (vuruş, karşılaşma, yaratık sesleri) en tiz kısmı kısıldı. Ölçüm: ses düzeyi aynı, 5 kHz üstü yaklaşık beşte bire indi.
+- Şenlikten sonra kervansaray kapısı açık çiziliyor.
+
+**Denenenler:** Arena (yedi rakip, yeniden dövüş, yenilgi, gerçek bir dövüşün başlaması), şafak (bekleme, kaçamama, yenilgi, yenme,
+yakalama), Defter ödülleri, görev listesi (sığıyor), yeni oyunun açılışından ilk rakip dövüşüne kadar akış, 21 efekt sesi.
+Çevrimdışı çalışma başsız Edge'de dört aşamada denendi: ilk açılış, sunucu kapalıyken açılış, yeni sürümün gelmesi (eski dosyalar
+siliniyor), yeni sürümle çevrimdışı açılış.
+
+**Denenmeyenler:** Hiçbir ses kulakla dinlenmedi. Arena dengesi oynanmadı; seviyeler hesapla seçildi (hikâyeyi Sv 27–30 ile bitiren
+bir takım için ilk rakip dengeli, sonrası için seviye kasmak gerekir). Kurulum düğmesini çalışırken görmedim (başsız tarayıcı kurulum
+teklif etmez). Gerçek telefonda kurulum ve çevrimdışı açılış denenmedi; iPhone hiç denenmedi.
+
+**Bakmanı istediklerim:** Arena zorluğu ve ödülleri; Tankartal'ın adı ve çizimi; yeni Battalruh; menü sesleri; telefonda kurulum.
 
 ## v2.6'da yapılanlar (yan sistemler: bahçe ve balık tutma)
 
@@ -444,4 +484,4 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
-| **v3.0** | Oyun sonu içeriği, PWA, son cila |
+| **v3.0** | Oyun sonu: arena, Nemrut'ta gün doğumu (Tankartal), Defter ödülleri, görev listesi; PWA (kurulum, çevrimdışı); Battalruh çizimi, efekt sesleri |

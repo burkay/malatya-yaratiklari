@@ -65,15 +65,53 @@ function drawCreature(id, cx, cy, scale, facing){
     ctx.moveTo(0,-18); ctx.quadraticCurveTo(15,4,8,24);
     ctx.quadraticCurveTo(0,32,-8,24); ctx.quadraticCurveTo(-15,4,0,-18); ctx.fill();
     eye(-9,4); eye(9,4);
-  } else if(id==="battalruh"){                          // warrior ghost
-    ctx.fillStyle=bodyGrad(0,0,34); ctx.beginPath();
+  } else if(id==="battalruh"){                          // the warrior spirit of the mound: helm, cloak, shield and blade
+    const fl=Math.sin(CLOCK*2.2)*2;
+    ctx.fillStyle="rgba(176,123,255,.14)"; ctx.beginPath(); ctx.arc(0,-4,52+fl,0,7); ctx.fill();          // aura
+    ctx.fillStyle=shade(col,-70); ctx.beginPath();                                                         // the cloak behind
+    ctx.moveTo(-24,-16); ctx.quadraticCurveTo(-56,8,-42,42+fl); ctx.lineTo(-16,30); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=bodyGrad(0,0,34); ctx.beginPath();                                                       // the body and its ragged hem
     ctx.arc(0,-6,30,Math.PI,0); ctx.lineTo(30,28);
     for(let i=0;i<4;i++) ctx.quadraticCurveTo(30-7.5*(2*i+1),40+Math.sin(CLOCK*4+i*1.3)*4,30-15*(i+1),28);
     ctx.lineTo(-30,-6); ctx.closePath(); ctx.fill();
     ctx.strokeStyle="rgba(233,226,255,.45)"; ctx.lineWidth=1.5; ctx.stroke();
-    ctx.strokeStyle="#e9e2ff"; ctx.lineWidth=4;            // sword
-    ctx.beginPath(); ctx.moveTo(20,-26); ctx.lineTo(46,-52); ctx.stroke();
-    eye(-10,-8); eye(10,-8);
+    ctx.fillStyle="#b8324a"; ctx.beginPath(); ctx.moveTo(0,-47);                                           // plume
+    ctx.quadraticCurveTo(-24,-54,-30,-32+fl); ctx.quadraticCurveTo(-14,-40,0,-40); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#cfd6e4"; ctx.beginPath(); ctx.arc(0,-13,25,Math.PI,0); ctx.closePath(); ctx.fill();     // helm
+    ctx.fillStyle="#e9e2ff"; ctx.beginPath(); ctx.moveTo(-4,-36); ctx.lineTo(0,-51); ctx.lineTo(4,-36); ctx.closePath(); ctx.fill();   // its spike
+    ctx.fillStyle="#9aa6b8"; ctx.fillRect(-25,-15,50,4.5); ctx.fillRect(-2.5,-15,5,17);                     // brim and nose guard
+    if(blink){ ctx.strokeStyle="#fff7c2"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-14,-3); ctx.lineTo(-6,-3); ctx.moveTo(6,-3); ctx.lineTo(14,-3); ctx.stroke(); }
+    else { ctx.fillStyle="#fff7c2"; for(const ex of [-10,10]){ ctx.beginPath(); ctx.ellipse(ex,-3,4.4,3,0,0,7); ctx.fill(); } }   // eyes that glow under it
+    ctx.fillStyle="#6a5a8c"; ctx.beginPath(); ctx.arc(-25,13,14,0,7); ctx.fill();                           // round shield
+    ctx.strokeStyle="#e9e2ff"; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle="#e9e2ff"; ctx.beginPath(); ctx.arc(-25,13,3.6,0,7); ctx.fill();
+    ctx.lineCap="round";
+    ctx.strokeStyle="#e9e2ff"; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(24,0); ctx.quadraticCurveTo(54,-18,46,-56); ctx.stroke();   // curved blade
+    ctx.strokeStyle="#f3c23a"; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(17,5); ctx.lineTo(29,-4); ctx.stroke();                   // hilt
+  } else if(id==="tankartal"){                          // the stone eagle of Nemrut, lit by the dawn
+    const flap=Math.sin(CLOCK*2.6)*0.1;
+    ctx.fillStyle="rgba(255,190,110,.2)"; ctx.beginPath(); ctx.arc(0,-8,54,0,7); ctx.fill();               // the sun behind it
+    for(const s of [-1,1]){ ctx.save(); ctx.scale(s,1); ctx.rotate(-flap);                                  // wings: stone, fire along the edge
+      ctx.fillStyle=shade(col,-52); ctx.beginPath(); ctx.moveTo(12,-8); ctx.quadraticCurveTo(44,-46,64,-22);
+      ctx.lineTo(54,-13); ctx.lineTo(61,-3); ctx.lineTo(49,1); ctx.lineTo(53,11); ctx.lineTo(16,13); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle="#ff8a3a"; ctx.lineWidth=3.5; ctx.lineCap="round";
+      ctx.beginPath(); ctx.moveTo(14,-10); ctx.quadraticCurveTo(44,-48,64,-22); ctx.stroke();
+      ctx.strokeStyle="#ffd27a"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(18,-13); ctx.quadraticCurveTo(44,-44,60,-24); ctx.stroke();
+      ctx.restore(); }
+    ctx.fillStyle=shade(col,-52);                                                                         // tail
+    ctx.beginPath(); ctx.moveTo(-10,30); ctx.lineTo(0,48); ctx.lineTo(10,30); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=bodyGrad(0,8,30); ctx.beginPath(); ctx.ellipse(0,10,20,26,0,0,7); ctx.fill();            // body
+    ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.strokeStyle="rgba(0,0,0,.25)"; ctx.lineWidth=1.4;                                                  // cracks in the stone
+    ctx.beginPath(); ctx.moveTo(-9,2); ctx.lineTo(-3,11); ctx.lineTo(-10,23); ctx.moveTo(9,6); ctx.lineTo(4,17); ctx.lineTo(8,26); ctx.stroke();
+    ctx.fillStyle="#f3c23a";                                                                              // talons
+    for(const tx of [-9,9]){ ctx.beginPath(); ctx.moveTo(tx-4,33); ctx.lineTo(tx,42); ctx.lineTo(tx+4,33); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle=shade(col,-52); ctx.beginPath(); ctx.moveTo(-9,-34); ctx.lineTo(-2,-46); ctx.lineTo(3,-36); ctx.closePath(); ctx.fill();   // crest
+    ctx.fillStyle=bodyGrad(0,-22,17); ctx.beginPath(); ctx.arc(0,-22,15,0,7); ctx.fill();                  // head
+    ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle="#f3c23a"; ctx.beginPath(); ctx.moveTo(-5.5,-19); ctx.lineTo(5.5,-19); ctx.lineTo(0,-6); ctx.closePath(); ctx.fill();   // beak
+    ctx.strokeStyle=dark; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-12,-30); ctx.lineTo(-3,-27); ctx.moveTo(12,-30); ctx.lineTo(3,-27); ctx.stroke();   // stern brows
+    eye(-7,-24); eye(7,-24);
   } else if(id==="dutkus"){                             // mulberry bird
     ctx.fillStyle=shade(col,-40); ctx.beginPath();        // tail
     ctx.moveTo(-18,4); ctx.quadraticCurveTo(-44,2,-42,20); ctx.quadraticCurveTo(-30,16,-16,14); ctx.closePath(); ctx.fill();

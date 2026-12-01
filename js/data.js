@@ -4,7 +4,7 @@
    Pure content tables: types, moves, species, items.
    Plain <script> files, no build, no deps (see CLAUDE.md).
    ============================================================ */
-const VERSION="v2.6";                       // single source of truth — keep the ?v= in index.html in step
+const VERSION="v3.0";                       // single source of truth — keep the ?v= in index.html in step
 const LEVEL=5;                              // starter level
 const START_BAG={kup:0, bakir:0, altin:0, kuru:0, pestil:0, pekmez:0, kayisi:0, fidan:0, olta:0};  // the mentor hands out the first jars
 const START_MONEY=100;
@@ -217,12 +217,16 @@ const SPECIES = {
   battalruh:{ name:"Battalruh", types:["Ruh"], base:{hp:84,atk:86,def:78,spd:84}, color:"#b07bff", catch:30, size:1.2,
     blurb:"Höyüğün altında uyuyan savaşçı ruh. Beş mühür onun uykusunu bekler.",
     learn:[[1,"ruhkilici"],[8,"savasnarasi"],[14,"golgepencesi"],[20,"gazivurusu"],[26,"atasifasi"],[34,"ataofkesi"]] },
+  // wakes at sunrise among the stone heads of Nemrut, after the ending (son.js); never in the wild
+  tankartal:{ name:"Tankartal", types:["Ateş","Taş"], base:{hp:80,atk:90,def:84,spd:76}, color:"#c9a66a", catch:30, size:1.2,
+    blurb:"Nemrut'un taş kartalı. Yalnızca gün doğarken uyanır; kanatlarının ucunda şafak yanar.",
+    learn:[[1,"kayapencesi"],[8,"isinma"],[14,"korpuskurtu"],[20,"tasyagmuru"],[26,"alevdalisi"],[34,"volkanofkesi"]] },
 };
 const PLAYER_PICKS = ["kayisah","tohmakan","aslatas"];
 // order of the creature journal (Yaratık Defteri): evolution lines stay together
 const DEX_ORDER = ["kayisah","altinsah","hasatsah","tohmakan","caglakan","selkagan","aslatas","aslakaya","aslankale",
   "komes","orcikan","dutkus","pekmezkanat","sazkeler","sazejder","nemralev","nemrulkan","korbaykus","korpuhu",
-  "bozkurt","kartilki","tipitilki","yagkurba","bulutkurba","gunbas","kavurbas","yelyaprak","alapul","golaga","battalruh"];
+  "bozkurt","kartilki","tipitilki","yagkurba","bulutkurba","gunbas","kavurbas","yelyaprak","alapul","golaga","battalruh","tankartal"];
 
 /* ---------- Items ----------
    kind "jar":  catch items — Gen-1 ball constants: gate = ceiling of the R0

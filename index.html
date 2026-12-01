@@ -5,8 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#05080f">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Malatya">
+<meta name="description" content="Malatya'da geçen, sıra tabanlı bir yaratık toplama oyunu.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Malatya Yaratıkları</title>
-<link rel="stylesheet" href="css/style.css?v=2.6">
+<link rel="stylesheet" href="css/style.css?v=3.0">
 </head>
 <body>
 
@@ -57,6 +63,7 @@
       <div class="btn-row">
         <button class="btn-ghost" id="btn-slots">Kayıtlar</button>
         <button class="btn-ghost" id="btn-settings">Ayarlar</button>
+        <button class="btn-ghost hidden" id="btn-install">Uygulama olarak yükle</button>
       </div>
     </div>
     <div class="corner left" id="title-hint"></div>
@@ -158,6 +165,17 @@
     </div>
   </div>
 
+  <!-- Quest list -->
+  <div id="screen-quests" class="screen dim hidden">
+    <div class="panel wide">
+      <div class="panel-head">
+        <h2>Görevler</h2>
+        <button class="btn-ghost" id="btn-quests-close">Kapat</button>
+      </div>
+      <div id="quest-list" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%"></div>
+    </div>
+  </div>
+
   <!-- Save slots -->
   <div id="screen-slots" class="screen dim hidden">
     <div class="panel">
@@ -217,23 +235,32 @@
 <!-- Plain scripts, loaded in order (no build, no modules — works from file://) -->
 <!-- ?v= is a cache-buster: bump it on every release (same number as VERSION in js/data.js),
      otherwise browsers can mix a new index.html with stale cached scripts. -->
-<script src="js/data.js?v=2.6"></script>
-<script src="js/core.js?v=2.6"></script>
-<script src="js/audio.js?v=2.6"></script>
-<script src="js/music.js?v=2.6"></script>
-<script src="js/art.js?v=2.6"></script>
-<script src="js/art2.js?v=2.6"></script>
-<script src="js/story.js?v=2.6"></script>
-<script src="js/battle.js?v=2.6"></script>
-<script src="js/fx.js?v=2.6"></script>
-<script src="js/grow.js?v=2.6"></script>
-<script src="js/world.js?v=2.6"></script>
-<script src="js/scenery.js?v=2.6"></script>
-<script src="js/npcs.js?v=2.6"></script>
-<script src="js/act1.js?v=2.6"></script>
-<script src="js/act2.js?v=2.6"></script>
-<script src="js/yan.js?v=2.6"></script>
-<script src="js/save.js?v=2.6"></script>
-<script src="js/ui.js?v=2.6"></script>
+<script src="js/data.js?v=3.0"></script>
+<script src="js/core.js?v=3.0"></script>
+<script src="js/audio.js?v=3.0"></script>
+<script src="js/music.js?v=3.0"></script>
+<script src="js/art.js?v=3.0"></script>
+<script src="js/art2.js?v=3.0"></script>
+<script src="js/story.js?v=3.0"></script>
+<script src="js/battle.js?v=3.0"></script>
+<script src="js/fx.js?v=3.0"></script>
+<script src="js/grow.js?v=3.0"></script>
+<script src="js/world.js?v=3.0"></script>
+<script src="js/scenery.js?v=3.0"></script>
+<script src="js/npcs.js?v=3.0"></script>
+<script src="js/act1.js?v=3.0"></script>
+<script src="js/act2.js?v=3.0"></script>
+<script src="js/yan.js?v=3.0"></script>
+<script src="js/son.js?v=3.0"></script>
+<script src="js/save.js?v=3.0"></script>
+<script src="js/ui.js?v=3.0"></script>
+<script>
+// Offline play and installing (PWA): sw.js keeps a copy of the game's files.
+// Never on file://, and on localhost only with ?sw in the address, so that
+// local testing always runs the files on disk.
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol) &&
+   (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]sw\b/.test(location.search)))
+  window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
+</script>
 </body>
 </html>

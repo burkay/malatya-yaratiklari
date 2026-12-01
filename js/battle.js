@@ -761,8 +761,8 @@ async function grantExp(foe){
 /* Start a battle. `foes` = combatants (one for a wild fight); `trainer` = a
    TRAINERS entry or null. Trainer fights: no running, no catching, ×1.5 EXP,
    prize money; `trainer.soft` means a loss doesn't send you back to the healer.
-   `opts.legend`: the one legendary fight — wild rules (it can be caught), but
-   no running, its own music, and a loss costs nothing.
+   `opts.legend`: a legendary fight — wild rules (it can be caught), but no
+   running, its own music, and a loss costs nothing (`opts.lose`: the text then).
    `opts.fished`: an ordinary wild fight that started on a fishing line (yan.js). */
 function beginBattle(foes, trainer, opts){
   // Build a combatant for every party member; the lead that can fight goes out.
@@ -774,6 +774,7 @@ function beginBattle(foes, trainer, opts){
   G.participated = new Set([G.pIndex]);              // for the Gen-1 EXP split
   G.trainer=trainer||null; G.foes=foes; G.fIndex=0; G.enemy=foes[0];
   G.legend=!trainer && !!(opts && opts.legend);
+  G.legendLose=(opts && opts.lose) || null;           // the result text if this legendary fight is lost
   dexMark(G.enemy.id,1);                             // seen → the journal
   G.enemy.enterT=1; G.player.enterT=1; FX.length=0;
   G.sum={exp:{}, lv:{}, learned:[]};                 // shown on the result screen
@@ -831,7 +832,7 @@ function endBattle(playerWon, ran, caught, joined){
   } else if(whiteout){
     txt = `Tüm takımın bayıldı! Gözünü şifacının yanında açtın; takımın iyileşmiş.`;
   } else {
-    txt = lg ? `${G.enemy.sp.name} çok güçlüydü. Zeliha Nine takımını toparladı; hazır olunca yeniden dene.`
+    txt = lg ? (G.legendLose || `${G.enemy.sp.name} çok güçlüydü. Zeliha Nine takımını toparladı; hazır olunca yeniden dene.`)
         : tr.loseText || `${tr.name} bu sefer daha iyiydi. Takımın dinlenip toparlandı.`;
   }
   G.resultMus = ran ? null : (playerWon||caught) ? "victory" : "defeat";

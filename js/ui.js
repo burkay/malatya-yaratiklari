@@ -21,9 +21,10 @@ const screens = {
   dex:      $("#screen-dex"),
   evo:      $("#screen-evo"),
   map:      $("#screen-map"),
+  quests:   $("#screen-quests"),
 };
-const WORLDISH = new Set(["world","party","shop","bag","dex","map"]);
-const INGAME   = new Set(["world","party","shop","bag","dex","map","evo","battle","result","select"]);
+const WORLDISH = new Set(["world","party","shop","bag","dex","map","quests"]);
+const INGAME   = new Set(["world","party","shop","bag","dex","map","quests","evo","battle","result","select"]);
 function show(name){
   for(const k in screens) screens[k].classList.toggle("hidden", k!==name);
   G.screen = name;
@@ -345,7 +346,7 @@ function buildMap(){
     x.fillText(ok ? a.name : "???", px, py+36);
     if(ok){ const lo=Math.min(...a.enc.map(e=>e.lo)), hi=Math.max(...a.enc.map(e=>e.hi));
       x.fillStyle="#9fb3d6"; x.font="11px 'Segoe UI',system-ui,sans-serif";
-      x.fillText(`Sv ${lo}–${hi}`, px, py+50); }
+      x.fillText(`Sv ${postLv(lo)}–${postLv(hi)}`, px, py+50); }
   }
 }
 function openMap(){
@@ -353,6 +354,25 @@ function openMap(){
   sfx("select"); pressed.clear(); buildMap(); show("map");
 }
 function closeMap(){ sfx("cancel"); pressed.clear(); show("world"); }
+
+/* ============================================================
+   QUESTS (G, or a tap on the objective line): what is done and
+   what is left. The list itself comes from questList() in son.js.
+   ============================================================ */
+function buildQuests(){
+  const wrap=$("#quest-list"); wrap.innerHTML="";
+  for(const q of questList()){
+    const row=bagRow((q.done ? "✓ " : "• ")+q.t, q.s, "");
+    row.style.padding="5px 12px";                     // eleven rows have to fit the stage
+    if(q.done) row.style.opacity=0.55;
+    wrap.appendChild(row);
+  }
+}
+function openQuests(){
+  if(G.screen!=="world" || DLG.active || G.cut) return;
+  sfx("select"); pressed.clear(); buildQuests(); show("quests");
+}
+function closeQuests(){ sfx("cancel"); pressed.clear(); show("world"); }
 
 /* ============================================================
    SHOP (gezgin tüccar)
@@ -579,6 +599,7 @@ document.addEventListener("keydown",e=>{
       else if(k==="i"||k==="I"||k==="ı"||k==="İ"){ openBag(); e.preventDefault(); }   // TR keyboards send ı / İ
       else if(k==="k"||k==="K"){ openDex(); e.preventDefault(); }
       else if(k==="h"||k==="H"){ openMap(); e.preventDefault(); }
+      else if(k==="g"||k==="G"||k==="ğ"||k==="Ğ"){ openQuests(); e.preventDefault(); }
       else if(k==="Escape"){ openSettings(); e.preventDefault(); }
       else if(KEYMAP[k]){ pressed.add(KEYMAP[k]); e.preventDefault(); }
       else if(isConfirm(k)){ if(!e.repeat){ ensureAudio(); interact(); } e.preventDefault(); }
@@ -590,6 +611,7 @@ document.addEventListener("keydown",e=>{
     case "bag":      if(isCancel(k)||k==="i"||k==="I"||k==="ı"||k==="İ"){ closeBag(); e.preventDefault(); } break;
     case "dex":      if(isCancel(k)||k==="k"||k==="K"){ closeDex(); e.preventDefault(); } break;
     case "map":      if(isCancel(k)||k==="h"||k==="H"){ closeMap(); e.preventDefault(); } break;
+    case "quests":   if(isCancel(k)||k==="g"||k==="G"||k==="ğ"||k==="Ğ"){ closeQuests(); e.preventDefault(); } break;
     case "name":     if(k==="Escape"){ sfx("cancel"); goTitle(); e.preventDefault(); } break;
     case "settings": if(isCancel(k)){ closeSettings(); e.preventDefault(); } break;
     case "slots":    if(isCancel(k)){ sfx("cancel"); goTitle(); e.preventDefault(); } break;
@@ -668,6 +690,20 @@ $("#dexBtn").addEventListener("click",()=>{ ensureAudio(); openDex(); });
 $("#btn-dex-close").addEventListener("click",()=>closeDex());
 $("#mapBtn").addEventListener("click",()=>{ ensureAudio(); openMap(); });
 $("#btn-map-close").addEventListener("click",()=>closeMap());
+Object.assign($("#world-quest").style,{pointerEvents:"auto",cursor:"pointer"});          // the objective line opens the quest list
+$("#world-quest").title="Görevler (G)";
+$("#world-quest").addEventListener("click",()=>{ ensureAudio(); openQuests(); });
+$("#btn-quests-close").addEventListener("click",()=>closeQuests());
+// PWA: where the browser offers it, a button on the title screen installs the game as an app
+let installEvt=null;
+window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); installEvt=e; $("#btn-install").classList.remove("hidden"); });
+window.addEventListener("appinstalled",()=>{ installEvt=null; $("#btn-install").classList.add("hidden"); });
+$("#btn-install").addEventListener("click",async ()=>{
+  if(!installEvt) return;
+  sfx("select"); installEvt.prompt();
+  try{ await installEvt.userChoice; }catch(_){}
+  installEvt=null; $("#btn-install").classList.add("hidden");
+});
 for(const el of document.querySelectorAll("[data-ic]")) el.innerHTML=icon(el.dataset.ic);   // drawn icons (fx.js)
 $("#btn-name-back").addEventListener("click",()=>{ sfx("cancel"); goTitle(); });
 $("#btn-name-ok").addEventListener("click",()=>{ ensureAudio(); confirmName(); });

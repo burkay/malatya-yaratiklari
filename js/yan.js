@@ -160,7 +160,7 @@ function rollFish(){
   const tbl=FISH_TBL[AREA]; let tot=0; for(const e of tbl) tot+=e.w;
   let r=Math.random()*tot, pick=tbl[0];
   for(const e of tbl){ if((r-=e.w)<=0){ pick=e; break; } }
-  return { id:pick.id, lvl:pick.lo+Math.floor(Math.random()*(pick.hi-pick.lo+1)) };
+  return { id:pick.id, lvl:postLv(pick.lo+Math.floor(Math.random()*(pick.hi-pick.lo+1))) };
 }
 const KEY_A=()=>TOUCH ? "A" : "Boşluk";
 async function fishTalk(x,y){

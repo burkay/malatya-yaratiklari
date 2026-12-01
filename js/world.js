@@ -21,6 +21,7 @@ const SIGN_TEXT={};
 const DIRV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const AREA_CACHE={};
 const TILE_TALK={};                          // tile → async script(x,y), run when the player faces that tile and presses A
+const SPOT_TALK={};                          // "area:x,y" → async script for one particular tile (checked before TILE_TALK)
 
 /* ---- climate palettes (visual + content; `weather` also leans on battle
    damage — see weatherMul in battle.js) ----
@@ -77,6 +78,11 @@ const CLIMATES={
     floorA:"#8f8672", floorB:"#867d69", wall:"#6a6252", wallTop:"#3f3a30", torch:true,
     grassA:"#8f8672", grassB:"#867d69", tall:"#6a6252", accent:"#b07bff",
     sky:["#0d0a16","#1b1430","#3a2c52"], mtn:"#1c1628", gnd:"#5a5266" },
+  // the caravanserai courtyard (the arena, son.js): pale stone, and an arena of its own
+  avlu:    { name:"Avlu", indoor:true,
+    floorA:"#cdb88c", floorB:"#c2ac80", wall:"#b09a70", wallTop:"#7a6646",
+    grassA:"#cdb88c", grassB:"#c2ac80", tall:"#b09a70", accent:"#f3a23a",
+    sky:["#2a4a7e","#5a86b6","#e8c890"], mtn:"#a8946c", gnd:"#b8a070" },
 };
 let CLIM=CLIMATES.iliman;
 
@@ -117,6 +123,7 @@ function buildBahce(){
   rect(15,5,16,6,T_BLD); set(15,6,T_DOOR);     // şifahane
   rect(20,5,21,6,T_BLD); set(20,6,T_DOOR);     // bakkal
   rect(8,2,10,3,T_LAND);                       // kervansaray (landmark)
+  rect(9,4,11,4,T_PATH);                       // its doorstep: (9,4) leads into the courtyard once the festival is on
   set(9,5,T_SERGI); set(10,5,T_SERGI);         // apricots drying in the sun
   set(13,8,T_CESME); rect(4,9,7,9,T_CIT);      // village fountain; orchard fence
   rect(17,10,20,10,T_OCAK); set(16,10,T_CIT); set(21,10,T_CIT);   // the player's garden: four beds between two fence posts
@@ -130,6 +137,8 @@ function buildBahce(){
               lock:{flag:"rival1", text:"Yoldaşsız yola çıkılmaz. Önce Zeliha Nine'ye uğra; evi seninkinin hemen sağında."}},
             "12,14":{to:"aslantepe",tx:12,ty:2,dir:"down",
               lock:{flag:"seal_su", who:"Köy Nöbetçisi", text:"Höyük yolu kapalı. Defineciler yüzünden, Su Mührü'nü görmeden kimseyi geçirmiyoruz."}},
+            "9,4":{to:"arena",tx:6,ty:8,dir:"up",
+              lock:{flag:"ending", text:"Kervansarayın kapısı kapalı. Şenlik günü açılırmış."}},
             "6,5":{to:"usta_ev",tx:4,ty:5,dir:"up"},
             "15,6":{to:"sifa_b",tx:4,ty:5,dir:"up"},
             "20,6":{to:"dukkan_b",tx:4,ty:5,dir:"up"} },
@@ -441,6 +450,8 @@ function interact(){
   if(MAP[ny][nx]===T_COUNTER && inb(nx+dx,ny+dy)){ nx+=dx; ny+=dy; }   // talk across a counter
   const n=npcAt(nx,ny);
   if(n){ talkTo(n); return; }
+  const sp=SPOT_TALK[AREA+":"+nx+","+ny];
+  if(sp){ sfx("select"); runScript(sp); return; }
   const tt=TILE_TALK[MAP[ny][nx]];
   if(tt){ sfx("select"); runScript(()=>tt(nx,ny)); return; }
   if(MAP[ny][nx]===T_SIGN){ sfx("select"); say({who:"Tabela", text:SIGN_TEXT[nx+","+ny] || "…"}); }
@@ -765,7 +776,7 @@ function rollEncounter(){
   if(pick.id===G.activeId){                       // avoid mirror match (one reroll)
     const alt=tbl.find(e=>e.id!==G.activeId); if(alt) pick=alt;
   }
-  return { id:pick.id, lvl:Math.max(2, pick.lo + Math.floor(Math.random()*(pick.hi-pick.lo+1))) };
+  return { id:pick.id, lvl:postLv(Math.max(2, pick.lo + Math.floor(Math.random()*(pick.hi-pick.lo+1)))) };   // son.js: stronger after the ending
 }
 function startWildBattle(){
   const {id,lvl}=rollEncounter();
