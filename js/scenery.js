@@ -858,6 +858,11 @@ function horizonMark(home,hz,col){
   } else if(home==="ruzgar"){                            // a row of poplars
     for(let i=0;i<9;i++){ const px=120+i*70+((i*37)%23), ph=44+((i*53)%22), sw=Math.sin(CLOCK*1.4+i)*2;
       ctx.beginPath(); ctx.ellipse(px+sw,hz-ph*0.55,7,ph*0.55,0,0,7); ctx.fill(); ctx.fillRect(px-1,hz-8,2,8); }
+  } else if(home==="yagmur"){                            // Sürgü: the lake under the rain, reeds along its shore
+    ctx.fillStyle="rgba(120,160,190,.5)"; ctx.beginPath(); ctx.ellipse(W/2,hz-1,270,8,0,0,7); ctx.fill();
+    ctx.fillStyle="rgba(220,236,248,.35)"; for(let i=0;i<7;i++) ctx.fillRect(170+i*70+Math.sin(CLOCK*0.8+i)*8,hz-3+(i%3),38,1.2);
+    ctx.fillStyle=col; for(let i=0;i<22;i++){ const px=(i<11 ? 96+i*9 : W-96-(i-11)*9), ph=10+((i*37)%9), sw=Math.sin(CLOCK*1.6+i)*1.2;
+      ctx.fillRect(px+sw*0.4,hz-ph,1.6,ph); ctx.beginPath(); ctx.ellipse(px+sw,hz-ph-2.5,1.8,3.6,0,0,7); ctx.fill(); }
   } else if(home==="saray"){                             // inside the mound: pillars, and the altar's glow
     for(const px of [70,210,590,730]){ ctx.fillRect(px-14,hz-170,28,170); ctx.fillRect(px-21,hz-178,42,11); ctx.fillRect(px-19,hz-9,38,9); }
     const g=ctx.createRadialGradient(W/2,hz-46,4,W/2,hz-46,150);
@@ -870,54 +875,126 @@ function bg(platforms){
   const BC=battleClim(), hz=BT.hor, k=W/820, wk=BC.weather, inside=!!BC.indoor;      // inside: no sky above (the palace)
   const overcast=wk==="rain"||wk==="snow"||inside;
   const home=inside ? AREA : ((AREAS[AREA] && AREAS[AREA].parent) || AREA || "bahce");
+  const cl=(AREAS[home]||{}).climate||"iliman", fl=BC.flora;
   const sky=BC.sky || ["#24406e","#3a5a86","#c9a36b"], mtn=BC.mtn||"#2c3f5e", gnd=BC.gnd||"#7d6a3f";
   let g=ctx.createLinearGradient(0,0,0,hz+40);
   g.addColorStop(0,sky[0]); g.addColorStop(.6,sky[1]); g.addColorStop(1,sky[2]);
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  if(NIGHT>0.2 && !overcast){                            // stars come out
+  const dusk=overcast ? 0 : Math.max(0,1-Math.abs(NIGHT-0.45)/0.35);                 // while the light is changing, the horizon warms
+  if(dusk>0){ g=ctx.createLinearGradient(0,hz-120,0,hz); g.addColorStop(0,"rgba(255,140,80,0)"); g.addColorStop(1,`rgba(255,140,80,${(0.42*dusk).toFixed(3)})`);
+    ctx.fillStyle=g; ctx.fillRect(0,hz-120,W,120); }
+  if(NIGHT>0.2 && !overcast){                            // stars come out; a few are brighter
     ctx.fillStyle="#fff";
-    for(let i=0;i<46;i++){ const r=hash2(i,7), r2=hash2(i,19);
-      ctx.globalAlpha=(NIGHT-0.2)*(0.5+0.5*Math.sin(CLOCK*1.5+i*2.4)); ctx.fillRect(r*W, r2*(hz-36), 1.6, 1.6); }
+    for(let i=0;i<54;i++){ const r=hash2(i,7), r2=hash2(i,19), big=i%9===0;
+      ctx.globalAlpha=(NIGHT-0.2)*(0.5+0.5*Math.sin(CLOCK*1.5+i*2.4));
+      if(big){ ctx.beginPath(); ctx.arc(r*W,r2*(hz-36),1.5,0,7); ctx.fill(); } else ctx.fillRect(r*W, r2*(hz-36), 1.6, 1.6); }
     ctx.globalAlpha=1;
   }
   if(!overcast){                                         // sun by day, moon by night
-    ctx.fillStyle=`rgba(255,225,170,${0.65*(1-NIGHT)})`; ctx.beginPath(); ctx.arc(W*0.86,52,32,0,7); ctx.fill();
-    if(NIGHT>0.05){ ctx.fillStyle=`rgba(232,238,250,${0.9*NIGHT})`; ctx.beginPath(); ctx.arc(W*0.86,52,22,0,7); ctx.fill();
-      ctx.fillStyle=sky[0]; ctx.globalAlpha=NIGHT; ctx.beginPath(); ctx.arc(W*0.86+9,46,19,0,7); ctx.fill(); ctx.globalAlpha=1; }
+    const sx=wk==="sun" ? W*0.82 : W*0.86, sy=wk==="sun" ? H*0.16 : 52, day=1-NIGHT;   // under sunny weather drawSun() paints a disc here too
+    if(day>0.02){
+      g=ctx.createRadialGradient(sx,sy,6,sx,sy,84); g.addColorStop(0,`rgba(255,236,190,${(0.5*day).toFixed(3)})`); g.addColorStop(1,"rgba(255,236,190,0)");
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,84,0,7); ctx.fill();
+      ctx.save(); ctx.translate(sx,sy); ctx.rotate(CLOCK*0.05); ctx.fillStyle=`rgba(255,240,200,${(0.13*day).toFixed(3)})`;     // slow rays
+      for(let i=0;i<10;i++){ ctx.rotate(Math.PI/5); ctx.beginPath(); ctx.moveTo(-5,0); ctx.lineTo(0,-58-(i%2)*14); ctx.lineTo(5,0); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      ctx.fillStyle=`rgba(255,228,170,${(0.9*day).toFixed(3)})`; ctx.beginPath(); ctx.arc(sx,sy,27,0,7); ctx.fill();
+      ctx.fillStyle=`rgba(255,250,225,${(0.7*day).toFixed(3)})`; ctx.beginPath(); ctx.arc(sx-5,sy-6,15,0,7); ctx.fill();
+    }
+    if(NIGHT>0.05){
+      g=ctx.createRadialGradient(sx,sy,10,sx,sy,60); g.addColorStop(0,`rgba(200,216,250,${(0.3*NIGHT).toFixed(3)})`); g.addColorStop(1,"rgba(200,216,250,0)");
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,60,0,7); ctx.fill();
+      ctx.fillStyle=`rgba(232,238,250,${(0.92*NIGHT).toFixed(3)})`; ctx.beginPath(); ctx.arc(sx,sy,22,0,7); ctx.fill();
+      ctx.fillStyle=`rgba(180,192,214,${(0.6*NIGHT).toFixed(3)})`;                                                             // its seas
+      for(const [mx,my,mr] of [[-9,-6,4.2],[-13,5,2.8],[-3,9,3.4],[-7,1,2]]){ ctx.beginPath(); ctx.arc(sx+mx,sy+my,mr,0,7); ctx.fill(); }
+      ctx.fillStyle=sky[0]; ctx.globalAlpha=NIGHT; ctx.beginPath(); ctx.arc(sx+10,sy-6,19,0,7); ctx.fill(); ctx.globalAlpha=1;   // the crescent's dark side
+    }
   }
-  ctx.fillStyle=overcast ? "rgba(60,70,86,.5)" : "rgba(255,255,255,.2)";     // drifting clouds
-  for(let i=0;i<(inside?0:overcast?7:4);i++){
-    const cx=((i*230+CLOCK*(5+i*1.7))%(W+260))-130, cy=30+((i*47)%56);
-    for(const [dx,dy,rx,ry] of [[0,0,44,13],[-26,5,28,10],[28,6,30,10]]){ ctx.beginPath(); ctx.ellipse(cx+dx,cy+dy,rx,ry,0,0,7); ctx.fill(); }
+  // clouds, in two layers: a shaded underside, the body, lit tops
+  const snowy=wk==="snow";                              // snow clouds are pale, rain clouds dark
+  const cBody=snowy ? "rgba(214,222,234,.5)" : overcast ? "rgba(74,84,100,.55)" : `rgba(255,255,255,${(0.34-NIGHT*0.2).toFixed(3)})`;
+  const cUnder=snowy ? "rgba(120,134,156,.25)" : overcast ? "rgba(40,48,62,.4)" : "rgba(110,130,165,.16)";
+  const cTop=snowy ? "rgba(255,255,255,.4)" : overcast ? "rgba(140,150,166,.3)" : `rgba(255,255,255,${(0.3-NIGHT*0.2).toFixed(3)})`;
+  for(let i=0;i<(inside?0:overcast?8:5);i++){
+    const far=i%2, sc=far?0.7:1, cx=((i*230+CLOCK*(far?3:6+i*1.7))%(W+280))-140, cy=(far?24:38)+((i*47)%52);
+    const puffs=[[0,0,44,13],[-26,5,28,10],[28,6,30,10],[8,-7,24,10]];
+    ctx.fillStyle=cUnder; for(const [dx,dy,rx,ry] of puffs){ ctx.beginPath(); ctx.ellipse(cx+dx*sc,cy+(dy+4.5)*sc,rx*sc,ry*sc,0,0,7); ctx.fill(); }
+    ctx.fillStyle=cBody;  for(const [dx,dy,rx,ry] of puffs){ ctx.beginPath(); ctx.ellipse(cx+dx*sc,cy+dy*sc,rx*sc,ry*sc,0,0,7); ctx.fill(); }
+    ctx.fillStyle=cTop;   for(const [dx,dy,rx,ry] of puffs){ ctx.beginPath(); ctx.ellipse(cx+(dx-rx*0.25)*sc,cy+(dy-ry*0.35)*sc,rx*0.55*sc,ry*0.5*sc,0,0,7); ctx.fill(); }
   }
   const dx=Math.sin(CLOCK*0.07)*5;                       // far ridge: paler, drifts a little
-  ctx.fillStyle=shadeHex(mtn,26); ctx.beginPath(); ctx.moveTo(-20,hz);
+  ctx.fillStyle=tone(mtn,26); ctx.beginPath(); ctx.moveTo(-20,hz);
   for(const [px,ph] of [[60,60],[150,28],[250,84],[340,40],[450,96],[560,36],[660,70],[760,30]]) ctx.lineTo(px+dx,hz-ph);
   ctx.lineTo(W+20,hz); ctx.closePath(); ctx.fill();
-  ctx.fillStyle=mtn; ctx.beginPath(); ctx.moveTo(0,hz);  // near ridge
-  ctx.lineTo(120*k,hz-100); ctx.lineTo(230*k,hz);
-  ctx.lineTo(360*k,hz-130); ctx.lineTo(520*k,hz);
-  ctx.lineTo(650*k,hz-80);  ctx.lineTo(W,hz); ctx.closePath(); ctx.fill();
+  const peaks=[[0,120*k,230*k,100],[230*k,360*k,520*k,130],[520*k,650*k,W,80]];      // near ridge: three peaks, each with a lit face
+  ctx.fillStyle=mtn; ctx.beginPath(); ctx.moveTo(0,hz);
+  for(const [l,p,r,ph] of peaks){ ctx.lineTo(p,hz-ph); ctx.lineTo(r,hz); }
+  ctx.closePath(); ctx.fill();
+  if(!inside){
+    ctx.fillStyle=tone(mtn,16);
+    for(const [l,p,r,ph] of peaks){ ctx.beginPath(); ctx.moveTo(l,hz); ctx.lineTo(p,hz-ph); ctx.lineTo(p+(r-p)*0.16,hz-ph*0.42); ctx.lineTo(p-(p-l)*0.1,hz); ctx.closePath(); ctx.fill(); }
+    ctx.strokeStyle="rgba(0,0,0,.12)"; ctx.lineWidth=1.2; ctx.beginPath();           // ribs running down from the peaks
+    for(const [l,p,r,ph] of peaks){ ctx.moveTo(p+(r-p)*0.16,hz-ph*0.42); ctx.lineTo(p+(r-p)*0.34,hz); ctx.moveTo(p-(p-l)*0.3,hz-ph*0.5); ctx.lineTo(p-(p-l)*0.42,hz); }
+    ctx.stroke();
+    if(cl==="karli"){ ctx.fillStyle="rgba(255,255,255,.88)";                           // snow on the peaks
+      for(const [l,p,r,ph] of peaks){ ctx.beginPath(); ctx.moveTo(p,hz-ph); ctx.lineTo(p+(r-p)*0.2,hz-ph*0.7); ctx.lineTo(p+(r-p)*0.1,hz-ph*0.76); ctx.lineTo(p+(r-p)*0.02,hz-ph*0.62);
+        ctx.lineTo(p-(p-l)*0.08,hz-ph*0.78); ctx.lineTo(p-(p-l)*0.2,hz-ph*0.7); ctx.closePath(); ctx.fill(); } }
+    if(cl!=="volkanik" && cl!=="bozkir" && cl!=="sicak"){                              // a line of trees along the foot of the hills
+      ctx.fillStyle=tone(mtn,-26);
+      for(let i=0;i<58;i++){ const r=hash2(i,61), px=i*14+r*8, th=7+r*8;
+        if(cl==="karli"){ ctx.beginPath(); ctx.moveTo(px-4.5,hz); ctx.lineTo(px,hz-th-4); ctx.lineTo(px+4.5,hz); ctx.closePath(); ctx.fill(); }
+        else { ctx.beginPath(); ctx.arc(px,hz-th*0.55,th*0.62,0,7); ctx.fill(); } }
+    }
+  }
   horizonMark(home, hz, shadeHex(mtn,-18));
+  if(!inside){ g=ctx.createLinearGradient(0,hz-46,0,hz); g.addColorStop(0,"rgba(255,255,255,0)"); g.addColorStop(1,"rgba(255,255,255,.13)");   // haze where land meets sky
+    ctx.fillStyle=g; ctx.fillRect(0,hz-46,W,46); }
   g=ctx.createLinearGradient(0,hz,0,H);                  // ground, darker toward the viewer
   g.addColorStop(0,gnd); g.addColorStop(1,shadeHex(gnd,-36));
   ctx.fillStyle=g; ctx.fillRect(0,hz,W,H-hz);
   ctx.save(); ctx.globalAlpha=.35; ctx.fillStyle=BC.grassA||"#6e9650"; ctx.fillRect(0,hz,W,34); ctx.restore();
   ctx.fillStyle="rgba(0,0,0,.07)";                       // furrows give it depth
   for(let i=0;i<6;i++){ const yy=hz+18+i*i*7.5; ctx.beginPath(); ctx.ellipse(W/2+((i*97)%120)-60,yy,W*0.62,3+i*1.4,0,0,7); ctx.fill(); }
-  ctx.fillStyle=shadeHex(BC.tall||"#3f7d3a",-6);         // tufts near the viewer
-  for(let i=0;i<12;i++){ const r=hash2(i,3), tx=r*W, ty=hz+46+((r*91)%1)*70, s=0.8+((r*13)%1)*0.9;
+  // what lies on the ground, by climate; things nearer the viewer are bigger
+  for(let i=0;i<(inside?0:22);i++){ const r=hash2(i,11), r2=hash2(i,29), yy=hz+10+r2*r2*112, s=0.45+(yy-hz)/120, x=r*W;
+    if(fl==="snow"){ ctx.fillStyle="rgba(255,255,255,.75)"; ctx.beginPath(); ctx.ellipse(x,yy,16*s,3.6*s,0,0,7); ctx.fill();          // drifts
+      if(i%3===0){ ctx.fillStyle="#fff"; ctx.fillRect(x+6*s,yy-2*s,1.6,1.6); } }
+    else if(fl==="ember"){ ctx.fillStyle="rgba(40,24,20,.5)"; ctx.beginPath(); ctx.ellipse(x,yy,6*s,2.6*s,0,0,7); ctx.fill();          // cinders, some still glowing
+      if(i%3===0){ ctx.fillStyle=`rgba(255,130,50,${(0.5+0.35*Math.sin(CLOCK*2.4+i)).toFixed(2)})`; ctx.beginPath(); ctx.ellipse(x,yy-0.6*s,2.6*s,1.1*s,0,0,7); ctx.fill(); } }
+    else if(cl==="yagmurli"){ if(i%2===0){ ctx.fillStyle="rgba(150,185,210,.3)"; ctx.beginPath(); ctx.ellipse(x,yy,17*s,3.4*s,0,0,7); ctx.fill();   // puddles the rain rings
+        const t=(CLOCK*0.9+r*3)%1; ctx.strokeStyle=`rgba(255,255,255,${(0.4*(1-t)).toFixed(2)})`; ctx.lineWidth=1; ctx.beginPath(); ctx.ellipse(x+3*s,yy,t*9*s,t*2*s,0,0,7); ctx.stroke(); } }
+    else if(fl==="steppe"){ ctx.fillStyle=i%2 ? "rgba(0,0,0,.14)" : tone(gnd,24); ctx.beginPath(); ctx.ellipse(x,yy,5*s,2.4*s,0,0,7); ctx.fill(); }   // stones
+    else { ctx.fillStyle=["#ffe27a","#fff6d8","#ff9a8a","#c9a4ff"][i%4]; ctx.beginPath(); ctx.arc(x,yy,1.3+s*1.1,0,7); ctx.fill();            // meadow flowers
+      ctx.fillStyle="rgba(0,60,0,.2)"; ctx.fillRect(x-0.6,yy+1,1.2,3*s); }
+  }
+  if(inside){ ctx.strokeStyle="rgba(0,0,0,.12)"; ctx.lineWidth=1; ctx.beginPath();                       // the joints of a stone floor, running to the far wall
+    for(let i=-6;i<=6;i++){ ctx.moveTo(W/2+i*34,hz); ctx.lineTo(W/2+i*150,H); }
+    for(let j=1;j<6;j++){ const yy=hz+j*j*9; ctx.moveTo(0,yy); ctx.lineTo(W,yy); }
+    ctx.stroke(); }
+  for(let i=0;i<(inside?0:16);i++){ const r=hash2(i,3), tx=r*W, ty=hz+46+((r*91)%1)*70, s=0.8+((r*13)%1)*0.9;       // tufts near the viewer, in two tones
+    ctx.fillStyle = fl==="snow" ? "rgba(255,255,255,.8)" : i%2 ? tone(BC.tall||"#3f7d3a",-6) : tone(BC.tall||"#3f7d3a",16);
     ctx.beginPath(); ctx.moveTo(tx-5*s,ty); ctx.lineTo(tx-2*s,ty-11*s); ctx.lineTo(tx,ty-2*s); ctx.lineTo(tx+3*s,ty-13*s); ctx.lineTo(tx+6*s,ty); ctx.closePath(); ctx.fill(); }
   if(platforms){
-    platform(BT.eX, BT.eY+50, 118, 19, gnd);             // enemy
-    platform(BT.pX, BT.pY+62, 176, 27, gnd);             // player
+    platform(BT.eX, BT.eY+50, 118, 19, gnd, BC, inside);   // enemy
+    platform(BT.pX, BT.pY+62, 176, 27, gnd, BC, inside);   // player
   }
   if(wk) battleWeather(wk);                              // light weather ambience behind the creatures
 }
-function platform(cx,cy,rw,rh,gnd){
-  ctx.save();
-  ctx.globalAlpha=.5; ctx.fillStyle=shadeHex(gnd,-40); ctx.beginPath(); ctx.ellipse(cx,cy+3,rw,rh,0,0,7); ctx.fill();
-  ctx.globalAlpha=.6; ctx.fillStyle=shadeHex(gnd,-20); ctx.beginPath(); ctx.ellipse(cx,cy,rw,rh,0,0,7); ctx.fill();
-  ctx.globalAlpha=.25; ctx.fillStyle=shadeHex(gnd,30); ctx.beginPath(); ctx.ellipse(cx,cy-rh*0.25,rw*0.86,rh*0.55,0,0,7); ctx.fill();
-  ctx.restore();
+// Where a creature stands: a low mound of the local ground with a lit top and something growing (or lying) round its rim.
+function platform(cx,cy,rw,rh,gnd,BC,inside){
+  BC=BC||CLIM; const fl=BC.flora, top=BC.grassA||gnd;
+  ctx.fillStyle="rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(cx,cy+6,rw*1.03,rh*1.05,0,0,7); ctx.fill();
+  ctx.fillStyle=tone(gnd,-46); ctx.beginPath(); ctx.ellipse(cx,cy+3.5,rw,rh,0,0,7); ctx.fill();          // its side
+  ctx.fillStyle=tone(top,-14); ctx.beginPath(); ctx.ellipse(cx,cy,rw,rh,0,0,7); ctx.fill();               // its top
+  ctx.fillStyle=top; ctx.beginPath(); ctx.ellipse(cx-rw*0.06,cy-rh*0.12,rw*0.9,rh*0.78,0,0,7); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.14)"; ctx.beginPath(); ctx.ellipse(cx-rw*0.2,cy-rh*0.3,rw*0.55,rh*0.36,0,0,7); ctx.fill();
+  const n=Math.round(rw/9);                                // round the front of the rim
+  for(let i=0;i<n;i++){ const an=Math.PI*(0.08+0.84*(i+0.5)/n), r=hash2(i,Math.round(cx)), px=cx+Math.cos(an)*rw*0.97, py=cy+Math.sin(an)*rh*0.97+1;
+    if(inside){ ctx.fillStyle="rgba(0,0,0,.2)"; ctx.fillRect(px-0.6,py-1,1.2,5); }                                                    // joints in a stone dais
+    else if(fl==="snow"){ ctx.fillStyle="#f4f9ff"; ctx.beginPath(); ctx.ellipse(px,py,5+r*3,2.6+r,0,0,7); ctx.fill(); }
+    else if(fl==="ember"){ ctx.fillStyle="#3a2a24"; ctx.beginPath(); ctx.ellipse(px,py+1,3.6+r*2,2.2,0,0,7); ctx.fill();
+      if(i%3===0){ ctx.fillStyle=`rgba(255,130,50,${(0.55+0.35*Math.sin(CLOCK*2.6+i)).toFixed(2)})`; ctx.beginPath(); ctx.arc(px,py+0.4,1.3,0,7); ctx.fill(); } }
+    else { const hgt=5+r*6; ctx.fillStyle = i%2 ? tone(BC.tall||"#3f7d3a",-8) : tone(BC.tall||"#3f7d3a",14);
+      ctx.beginPath(); ctx.moveTo(px-2.6,py+1); ctx.lineTo(px-1,py-hgt); ctx.lineTo(px+0.4,py+1); ctx.lineTo(px+2.2,py-hgt*0.8); ctx.lineTo(px+3,py+1); ctx.closePath(); ctx.fill(); }
+  }
 }

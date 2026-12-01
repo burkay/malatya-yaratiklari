@@ -252,8 +252,10 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
 - [x] v3.5 — **nature**: `treeKind` per climate (`leafy`, `trunk`), rocks, grass,
       water, paths (`PATH_COL`); `tone()` memoises shades. **v3.6**: landmarks.
       **v3.7**: interiors — `roomKind()` (from the area id) styles `drawIndoor`
-      and `wallDecor`; rugs join across tiles.
-- [ ] **v2 plan (2026-11-30): all of v2.0–v3.7 done.** Left, the user's call:
+      and `wallDecor`; rugs join across tiles. **v3.8**: the battle backdrop
+      (`bg`, `platform`, a lake for Sürgü in `horizonMark`); under sunny
+      weather `drawSun()` paints a second disc — keep the two suns aligned.
+- [ ] **v2 plan (2026-11-30): all of v2.0–v3.8 done.** Left, the user's call:
       merge `v2` into `main`. `PLAN.md` (Turkish) has every decision. Rules:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
         version only after the user approves it. Stop after each version.

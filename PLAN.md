@@ -1,8 +1,33 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.7 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.8 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.8'de yapılanlar (savaş sahnesi)
+
+v3.7'deki ev içlerine onayın: "İyi, savaş sahnesine geç." Bu sürümde savaşın arka planı yeniden çizildi (açılış, sonuç ve
+evrim ekranlarının arkasındaki manzara da aynı çizim).
+
+- **Gökyüzü:** Güneşin halesi ve yavaş dönen ışınları var; gece hilalin üstünde denizleri ve çevresinde ışık halkası görünüyor.
+  Yıldızların bazıları daha parlak. Gün dönerken ufuk turuncuya çalıyor.
+- **Bulutlar:** İki katman hâlinde, alt yüzleri gölgeli, tepeleri aydınlık. Yağmurda koyu, karda açık renk.
+- **Dağlar:** Üç zirvenin de ışık alan yüzü ve sırtlardan inen çizgileri var; Beydağı'nda zirveler karlı. Ağaçlı köylerde
+  eteklerde ağaç sırası, ufukta hafif pus.
+- **Ufuk işaretleri:** Sürgü'nün işareti yoktu; yağmur altındaki göl ve kıyısındaki sazlar eklendi.
+- **Zemin (iklime göre):** çayırda çiçekler, bozkırda taşlar, Köz'de bazıları hâlâ parlayan közler, Beydağı'nda kar
+  yığınları, Sürgü'de yağmurun halka halka vurduğu su birikintileri. Sarayda taş döşemenin derzleri.
+- **Platformlar:** Yaratıkların durduğu yer artık yerel zeminden alçak bir tümsek: ışık alan üst yüz, kenarında otlar
+  (Beydağı'nda kar topakları, Köz'de taşlar ve közler, sarayda taş kaide).
+
+**Denenenler:** Dokuz sahneyi (sekiz köy ve saray) gündüz ve gece yan yana gördüm. Telefonda bakmadım; her karede biraz daha
+fazla çizim yapılıyor.
+
+**Bilmen gerekenler:** Savaş düzeni, yaratıkların yeri ve hamle efektleri aynı. Hâlâ eski çizim: köprüler, çitler,
+tabelalar, çeşme, kayıt taşı, dolmuş ve hamle efektleri.
+
+**Bakmanı istediklerim:** Savaş sahnesi artık köyüne benziyor mu? Çizim işini burada bitirelim mi; yoksa hamle efektleri ve
+kalan ufak eşyalar da gelsin mi? `main`e birleştirme kararı hâlâ sende.
 
 ## v3.7'de yapılanlar (ev içleri)
 
@@ -760,6 +785,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.8** | Savaş sahnesi: gökyüzü, dağlar, iklime göre zemin ve platformlar |
 | **v3.7** | Ev içleri: oda türüne göre zemin, duvar süsleri ve eşyalar |
 | **v3.6** | Özel yapılar: şelale, Nemrut başları, aslanlar, zirve, höyük |
 | **v3.5** | Doğa: iklime göre ağaçlar, yeni kayalar, çimen, yollar ve su |
