@@ -1,8 +1,37 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 ve v3.3 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.3'te yapılanlar (köylüler ve oyuncu: yüz, el, ayak, konuşurken mimik)
+
+v3.2'deki yaratık çizimlerine onayın: "İyi, köylüleri de çiz." Bu sürümde oyundaki bütün insanlar (oyuncunun dört görünümü,
+köylüler, bekçiler, Defineciler: 24 görünüm) yeniden çizildi.
+
+**Haritadaki figürler**
+- Yüz: beyazı ve parıltısı olan gözler, göz kırpma, ağız, yanaklar; yandan bakınca burun ve kulak.
+- Eller: kol uçlarında eller var; yürürken kollar sallanıyor. Yandan görünüşte kol omuzdan öne arkaya gidiyor.
+- Ayaklar: pantolonlu bacaklar ve ayakkabılar; yürürken adım atıyor. Başörtülüler uzun elbiseli, eteğin altından ayakkabı görünüyor.
+- Başlıklar ayrıntılı: siperli kep, kasket (şakaklarda saç), kâkül, uzun saç, çene altından bağlı başörtüsü, maskeli Defineci.
+- Yandan görünüşte gövde daraldı; dururken hafifçe nefes alıyorlar.
+
+**Konuşma kutusundaki portre**
+- Artık harita figürünün büyütülmüşü değil, ayrı çizilmiş baş ve omuz: irisli gözler, kaşlar, burun, sakal ve bıyık, yaka.
+- Portre canlı: göz kırpıyor, yazı akarken ağzı açılıp kapanıyor.
+- On mimik var: sakin, sevinçli, kaygılı, meraklı, düşünceli, şaşkın, üzgün, sert, öfkeli, kendinden emin.
+- Mimik her satır için yazıdan seçiliyor: "!" sevinç (kötü haberde kaygı), "?" merak, "…" düşünce, "?!" şaşkınlık.
+  Defineciler ve Reis hep sert ya da öfkeli, rakibin Poyraz kendinden emin. Bir satıra elle mimik de verilebiliyor.
+- Portre kutusu biraz büyüdü (58 → 64 piksel).
+
+**Denenenler:** 24 görünümün hepsini portre ve figür olarak yan yana, on mimiği beş kişide, sekiz duruşu (dört yön, dururken ve
+yürürken) on iki kişide gördüm; köyde ve konuşma kutusunda yerlerine oturdular. Telefonda bakmadım; yürüyüşün akıcılığını
+yalnızca tek tek karelerden değerlendirdim.
+
+**Bilmen gerekenler:** Mimikler yazıdaki noktalama işaretinden tahmin ediliyor; bir satırda yanlış yüz görürsen söyle, o satıra
+elle doğrusunu yazarım. Kılık kıyafet ve renkler aynı kaldı. Binalar ve harita çizimlerine dokunmadım.
+
+**Bakmanı istediklerim:** Portreler köylülere yakıştı mı? Yanlış mimikle konuşan biri var mı? Sırada binalar ve harita mı olsun?
 
 ## v3.2'de yapılanlar (yaratık çizimleri: yüz, el, ayak, mimik)
 
@@ -602,6 +631,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.3** | Köylüler ve oyuncu: yeni figürler, canlı portreler, on mimik |
 | **v3.2** | Yaratık çizimleri: yeni gözler ve ağızlar, eller, ayaklar, dokuz mimik |
 | **v3.1.1** | Savaş sonu ekranı: yaratık satırları, TP çubukları, ganimet etiketleri |
 | **v3.1** | Köyler 2 kat büyük, kayıt taşları, dört köy olayı, altı yan görev, koşma |

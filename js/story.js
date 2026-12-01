@@ -23,7 +23,7 @@ function ask(line, choices, opt){ return runDialog(line, choices, opt&&opt.cance
 const fillText = s=>String(s).replace(/\{ad\}/g, G.name||"Gezgin");
 function runDialog(lines, choices, cancel){
   const arr=(Array.isArray(lines)?lines:[lines])
-    .map(l=> typeof l==="string" ? {who:"", text:fillText(l)} : {who:l.who||"", text:fillText(l.text)});
+    .map(l=> typeof l==="string" ? {who:"", text:fillText(l)} : {who:l.who||"", text:fillText(l.text), mood:l.mood});
   return new Promise(res=>{
     DLG.queue=arr; DLG.choices=choices; DLG.cancel=cancel; DLG.pick=0;
     DLG.resolve=res; DLG.active=true;
@@ -38,21 +38,29 @@ function nextLine(){
   DLG.cur=DLG.queue.shift(); DLG.shown=0; DLG.acc=0; DLG.done=false;
   dlgWho.textContent=DLG.cur.who||"";
   dlgWho.classList.toggle("hidden", !DLG.cur.who);
-  // portrait: the speaker's head, if we know what they look like
+  // portrait: the speaker's head and shoulders, if we know what they look like.
+  // A line can name its expression ({who,text,mood}); otherwise lineMood reads it off the text.
   const look=LOOKS[WHO_LOOK[DLG.cur.who]];
+  DLG.look=look||null; DLG.mood=look ? (DLG.cur.mood||lineMood(DLG.cur.text,look)) : null;
   dlgFace.classList.toggle("hidden", !look);
-  if(look){
-    const c=dlgFace.getContext("2d"), s=dlgFace.width/56*2.2;
-    c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,dlgFace.width,dlgFace.height);
-    c.setTransform(s,0,0,s, dlgFace.width/2-20*s, dlgFace.height/2-7*s);   // head centre (20,5) → canvas centre
-    withCtx(c, ()=>drawAvatar(0,0,"down",false,0,look));
-  }
+  paintFace();
   dlgTxt.textContent="";
   dlgNext.classList.add("hidden");
   dlgCh.classList.add("hidden"); dlgCh.innerHTML="";
 }
+// The portrait is redrawn every frame: it blinks, and its mouth moves while the line is being typed.
+function paintFace(){
+  const look=DLG.look; if(!look || !DLG.cur) return;
+  const c=dlgFace.getContext("2d"), s=dlgFace.width/64;
+  c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,dlgFace.width,dlgFace.height);
+  c.setTransform(s,0,0,s,0,0);
+  const ch=DLG.cur.text[DLG.shown-1]||"";
+  const talk = (DLG.done || !/[^\s.,;:!?…"']/.test(ch)) ? 0 : 0.35+0.65*Math.abs(Math.sin(CLOCK*12));
+  withCtx(c, ()=>drawPortrait(look, DLG.mood, talk));
+}
 // typewriter — driven by the main loop so it pauses with the tab
 function stepDialog(dt){
+  if(DLG.active) paintFace();
   if(!DLG.active || DLG.done) return;
   const full=DLG.cur.text, cps=TEXT_CPS[SET.text]||48;
   DLG.acc+=dt*cps;

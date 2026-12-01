@@ -304,7 +304,7 @@ button.cmd .meta{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow
 #world-party .lv{display:inline-flex;align-items:center;gap:3px}
 #world-quest .ic{margin-right:1px}
 #dialog .face{
-  float:left;width:58px;height:58px;margin:0 12px 0 -4px;border-radius:12px;
+  float:left;width:64px;height:64px;margin:-3px 12px -3px -4px;border-radius:13px;
   background:linear-gradient(180deg,#2a4070,#1b2c4d);border:1px solid var(--glassBrd);
 }
 #map-canvas{width:640px;height:290px;display:block}

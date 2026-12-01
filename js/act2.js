@@ -314,7 +314,7 @@ Object.assign(LOOKS,{
   alaz:   {skin:"#e6b48c", top:"#c0392b", style:"hair",   body:"#e8532f", arm:"#b9401f", feet:"#3a2420"},
   yaprak: {skin:"#ecc3a0", top:"#3f8a3a", style:"long",   body:"#8fae4a", arm:"#728c3a", feet:"#3a4a2a"},
   eren:   {skin:"#e2c0a6", top:"#6a4fa0", style:"scarf",  body:"#8a6fc0", arm:"#6f579c", feet:"#2e2644", trim:"#e9e2ff"},
-  reis:   {skin:"#d39a6e", top:"#1c1a20", style:"mask",   body:"#7a2a2a", arm:"#5e1f1f", feet:"#141218"},
+  reis:   {skin:"#d39a6e", top:"#1c1a20", style:"mask",   body:"#7a2a2a", arm:"#5e1f1f", feet:"#141218", mean:true},
 });
 Object.assign(WHO_LOOK,{ "Dolmuşçu":"sofor", "Kaya":"kaya", "Alaz":"alaz", "Yaprak":"yaprak", "Eren":"eren", "Reis":"reis",
   "Kazma":"defineci", "Balyoz":"defineci", "Çapa":"defineci", "Hüseyin":"bahcivan", "Davut":"dede", "Cemile":"koylu",

@@ -721,61 +721,7 @@ function drawIndoor(t,sx,sy,gx,gy){
       ctx.beginPath(); ctx.arc(sx+8+i*6,sy+10.5,2.3,0,7); ctx.fill(); });
   }
 }
-/* A person: the player or an NPC. `L` = a look from LOOKS (npcs.js):
-   skin / top (hair or headwear) / body / arm / feet colours and a head
-   style: cap | hair | long | scarf | kasket | mask. Optional `beard` colour. */
-function drawAvatar(px,py,dir,moving,t,L){
-  L=L||LOOKS.p1;
-  const cx=px+TILE/2, base=py+TILE-3;
-  const ph  = moving ? Math.sin(t*Math.PI*2) : 0;    // walk cycle: -1..1 alternating
-  const bob = Math.abs(ph)*3;
-  const lean= moving ? (dir==="left"?-1.5 : dir==="right"?1.5 : 0) : 0;
-  const hx=cx+lean, hy=base-32-bob;                  // head centre
-  const up=dir==="up";
-  ctx.fillStyle="rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(cx,base,12,5,0,0,7); ctx.fill();
-  // feet — swing along x when side-on, alternate lift when walking up/down
-  ctx.fillStyle=L.feet;
-  const horiz = dir==="left"||dir==="right";
-  if(horiz){
-    roundRect(cx-7+ph*4,base-5,7,5,2); ctx.fill();
-    roundRect(cx-ph*4,  base-5,7,5,2); ctx.fill();
-  } else {
-    roundRect(cx-8,base-5-Math.max(0, ph)*3,7,5,2); ctx.fill();
-    roundRect(cx+1,base-5-Math.max(0,-ph)*3,7,5,2); ctx.fill();
-  }
-  if((L.style==="long"||L.style==="scarf") && !up){  // hair / cloth falling behind the shoulders
-    ctx.fillStyle=L.top; roundRect(hx-10,hy-5,20,19,6); ctx.fill();
-  }
-  ctx.fillStyle=L.body; roundRect(cx-9+lean,base-26-bob,18,20,5); ctx.fill();     // body
-  ctx.fillStyle=L.arm;                                                            // arms counter-swing
-  roundRect(cx-12+lean,base-22-bob+(horiz?-ph*2: ph*2),4,10,2); ctx.fill();
-  roundRect(cx+8+lean, base-22-bob+(horiz? ph*2:-ph*2),4,10,2); ctx.fill();
-  ctx.fillStyle=L.skin; ctx.beginPath(); ctx.arc(hx,hy,9,0,7); ctx.fill();        // head
-  const fx = dir==="left"?-3 : dir==="right"?3 : 0;
-  if(!up){
-    if(L.beard){ ctx.fillStyle=L.beard; ctx.beginPath(); ctx.ellipse(hx+fx,hy+5.5,6,4,0,0,7); ctx.fill(); }
-    ctx.fillStyle="#11161f";
-    ctx.beginPath(); ctx.arc(hx-4+fx,hy+1,1.6,0,7); ctx.arc(hx+4+fx,hy+1,1.6,0,7); ctx.fill();
-    if(L.style==="mask"){ ctx.fillStyle="#22242c"; roundRect(hx-8,hy+3,16,6,3); ctx.fill(); }
-  }
-  // hair / headwear
-  ctx.fillStyle=L.top;
-  if(up && L.style!=="cap" && L.style!=="kasket" && L.style!=="mask"){             // back of the head
-    if(L.style==="long"||L.style==="scarf"){ roundRect(hx-10,hy-10,20,24,8); ctx.fill(); }
-    else { ctx.beginPath(); ctx.arc(hx,hy,9.5,0,7); ctx.fill(); }
-  } else if(L.style==="kasket"){                                                  // flat cap
-    ctx.beginPath(); ctx.ellipse(hx,hy-6,10,5,0,0,7); ctx.fill();
-    if(!up){ ctx.beginPath(); ctx.ellipse(hx+fx*2.4,hy-3.5,7,2.2,0,0,7); ctx.fill(); }
-  } else {
-    ctx.beginPath(); ctx.arc(hx,hy-2,9.4,Math.PI,0); ctx.fill();                  // crown
-    if(L.style==="cap"||L.style==="mask") ctx.fillRect(hx-9,hy-3,18,3);            // band / brim
-    else if(L.style==="scarf"){
-      ctx.fillRect(hx-10,hy-3,3.5,11); ctx.fillRect(hx+6.5,hy-3,3.5,11);          // framing the face
-      if(L.trim){ ctx.fillStyle=L.trim; ctx.fillRect(hx-9,hy-4,18,2); }
-    } else { ctx.fillRect(hx-9.5,hy-3,3,6); ctx.fillRect(hx+6.5,hy-3,3,6); }      // sideburns
-    if(up && (L.style==="cap"||L.style==="mask")){ ctx.beginPath(); ctx.arc(hx,hy-1,9.2,0,7); ctx.fill(); }
-  }
-}
+// People (the player and NPCs) are drawn by drawAvatar in people.js.
 /* Weather overlays — world-anchored (offset by camera so they don't drift
    with the player), animated off the global CLOCK. Drawn before the avatar.
    Sun is a static screen-space ambient glow (no particles → no drift). */

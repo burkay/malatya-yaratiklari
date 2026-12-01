@@ -133,8 +133,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       effects (`castFx` → ms to wait; `FX`/`drawFx`), creatures slide in
       (`enterT`), and drawn SVG `icon(name)`s replace emoji in the HUD,
       world buttons, battle commands and item lists. ⑦ scene changes use an
-      iris (`#flash.closed`, `flashTo`). ⑧ dialogue portraits (`WHO_LOOK`
-      maps a speaker name to a look). ⑨ map screen (H): `MAP_POS`,
+      iris (`#flash.closed`, `flashTo`). ⑧ `WHO_LOOK`: speaker name → look
+      (for the portrait). ⑨ map screen (H): `MAP_POS`,
       `MAP_LINKS`, visited flags `v_<area>`. ⑩ NPCs can `roam`; a travelling
       healer stands in each village beyond Tohma. ⑪ a few creature parts
       move (leaf, wings, tails, frill). Deferred to v2.5 with their story:
@@ -234,20 +234,16 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       from the console; times and prices were chosen by arithmetic, not
       balanced by play.
 - [x] v3.0 — **oyun sonu, PWA, son cila.** ① `js/son.js`, all behind
-      `ending`: the arena (`AREAS.arena`, climate `avlu`, entered at
-      Battalgazi (9,4); `ARENA` = seven `a_*` trainers Sv 29–36, all `soft`,
-      re-fightable; `flags.arena` counts, `arena_done`), the dawn at Nemrut
-      (`SPOT_TALK["nemrut:6,6"]` → `legendFight("tankartal",32)`; "wait"
-      jumps `CLOCK` to dawn; back every dawn until caught), journal rewards
-      from Zeliha Nine (`d12`, `d22`, `usta`), `postLv` (+8 wild levels),
-      `questList()` for the quest screen (G / tap the objective line) and
-      `postObjective()`. 31 species. ② PWA: `manifest.webmanifest`,
-      `icons/` (drawn by `tools/make-icons.py`), `sw.js` — version-agnostic:
-      it reads index.html to learn the asset list, page network-first past
-      the HTTP cache, assets cache-first, older `?v=` files pruned. Verified
-      in headless Edge over CDP (install, offline start, update); not on a
-      phone. ③ polish: Battalruh redrawn, menu sounds are cura plucks
-      (`uiPluck`), a lowpass on the SFX bus. Arena levels: arithmetic only.
+      `ending`: the arena (`AREAS.arena`, climate `avlu`; `ARENA` = seven
+      `a_*` trainers Sv 29–36, all `soft`, re-fightable; `flags.arena`,
+      `arena_done`), the dawn at Nemrut (`SPOT_TALK` → `legendFight(
+      "tankartal",32)`; back every dawn until caught), journal rewards
+      (`d12`, `d22`, `usta`), `postLv` (+8 wild levels), `questList()` (G)
+      and `postObjective()`. ② PWA: `manifest.webmanifest`, `icons/`
+      (`tools/make-icons.py`), `sw.js` — version-agnostic: reads index.html
+      for the asset list, page network-first past the HTTP cache, assets
+      cache-first, older `?v=` pruned. Verified in headless Edge over CDP,
+      not on a phone. ③ menu sounds are cura plucks (`uiPluck`).
 - [x] v3.1 — **büyük köyler** (user after playing v3.0: maps too cramped,
       more story, save points; a sign in Tohma was unreachable). ① the eight
       villages run on 48×32 maps: `bigMap()` in world.js doubles the 24×16
@@ -263,7 +259,11 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       `leg`, `birdFoot`, `flipper`) used by all 31; `moodOf(c,foe)` in
       battle.js picks idle/happy/attack/hurt/tired/sick/dizzy/sleep/faint
       (`castT`, `hurtT` timers); card pictures pass `"still"`.
-- [ ] **v2 plan (2026-11-30): all of v2.0–v3.2 done.** Left, the user's call:
+- [x] v3.3 — **people art** ("draw the villagers too"): `js/people.js` has
+      `drawAvatar` (map figure) and `drawPortrait` (dialogue box, redrawn
+      every frame by `paintFace`: blinks, talks); `lineMood(text,look)` picks
+      one of ten expressions from the line's last mark, or pass `{mood}`.
+- [ ] **v2 plan (2026-11-30): all of v2.0–v3.3 done.** Left, the user's call:
       merge `v2` into `main`. `PLAN.md` (Turkish) has every decision. Rules:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
         version only after the user approves it. Stop after each version.
@@ -311,12 +311,12 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   - `grow.js` — learnsets (`defaultMoves`, `teachMove`), evolution
     (`runEvolutions`, `evolveScene`, `drawEvo`), journal state (`dexMark`).
   - `world.js` — tiles, `CLIMATES`, area + room builders, `AREAS`, movement,
-    exits/locks, encounters, healer; `drawTile` (grass flora), `drawIndoor`,
-    `drawAvatar`, weather.
+    exits/locks, encounters, healer; `drawTile`, `drawIndoor`, weather.
   - `scenery.js` — outdoor look: ground edges, trees, rocks, props, whole
     buildings, landmarks, `drawWorld` (depth-sorted), battle backdrop `bg`.
   - `npcs.js` — `LOOKS`, NPC/trainer engine (see v2.1), registries
     `NPCS` / `AREA_ENTER` / `TRAINERS`.
+  - `people.js` — how people are drawn: map figure, portrait, `lineMood`.
   - `act1.js` — Act 1 cast, trainer teams, scripts, `objective()`,
     `startStory()`.
   - `act2.js` — Acts 2–3: `FACILITIES` (buildings, dolmuş stops, locks of

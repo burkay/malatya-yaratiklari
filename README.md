@@ -60,6 +60,8 @@ device.
   rival and your mentor; a stone eagle that wakes at sunrise on Nemrut;
   rewards for filling the journal; a quest list.
 - **Installable, and playable offline** (PWA) once it has been opened online.
+- **Villagers with faces**: everyone you meet has a portrait that blinks,
+  talks and changes expression with what is being said.
 - **31 creatures** in 16 lines: creatures learn moves as they level up (you
   choose what to forget) and **evolve**; some evolved forms have two types.
   A journal tracks what you have seen and owned.

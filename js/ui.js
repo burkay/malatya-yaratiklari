@@ -151,7 +151,7 @@ function buildNameScreen(){
   for(const id of PLAYER_LOOKS){
     const b=document.createElement("button"); b.className="look"+(id===lookPick?" on":""); b.dataset.look=id;
     const c=previewCanvas(56,60);
-    withCtx(c.getContext("2d"), ()=>drawAvatar(8,16,"down",false,0,LOOKS[id]));
+    withCtx(c.getContext("2d"), ()=>drawAvatar(8,16,"down",false,0,LOOKS[id],true));
     b.appendChild(c);
     b.addEventListener("click",()=>{
       sfx("select"); lookPick=id;
