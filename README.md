@@ -60,6 +60,8 @@ device.
   rival and your mentor; a stone eagle that wakes at sunrise on Nemrut;
   rewards for filling the journal; a quest list.
 - **Installable, and playable offline** (PWA) once it has been opened online.
+- **Eight villages, eight ways of building**: adobe and flat earth roofs,
+  basalt, snow-laden timber roofs, red tiles, whitewash and blue shutters.
 - **Villagers with faces**: everyone you meet has a portrait that blinks,
   talks and changes expression with what is being said.
 - **31 creatures** in 16 lines: creatures learn moves as they level up (you

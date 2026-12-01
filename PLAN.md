@@ -1,8 +1,46 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 ve v3.3 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3 ve v3.4 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.4'te yapılanlar (binalar: her köyün kendi mimarisi)
+
+v3.3'teki köylülere onayın: "İyi, binalara geç." Bu sürümde evler, şifahaneler, bakkallar ve bekçi konakları yeniden çizildi.
+
+**Her köyün yapısı artık iklimine göre**
+
+| Köy | Duvar | Çatı | Panjur |
+|---|---|---|---|
+| Battalgazi | kerpiç sarısı | düz toprak dam; bazı damlarda kayısı kurutma tepsileri | yeşil, mavi, kahverengi |
+| Tohma | açık renk kanyon taşı | düz dam | mavi-yeşil tonlar |
+| Köz | koyu bazalt | koyu düz dam | kırmızı, turuncu |
+| Höyük | kerpiç | düz dam | toprak tonları |
+| Beydağı | taş | karla kaplı eğimli çatı, saçaklarda buz sarkıtları | koyu ahşap |
+| Sürgü | beyaz badana | kırmızı kiremit | yeşil, mavi |
+| Günova | beyaz badana | açık renk düz dam | mavi, turkuaz, turuncu |
+| Rüzgârtepe | taş sıva | rüzgâra karşı üstüne taş konmuş kiremit | zeytin yeşili |
+
+**Bütün binalarda**
+- Duvar: taş subasman, köşe taşları, katlar arasında ahşap hatıl, saçak gölgesi.
+- Pencere: açık panjurlar, perdeler, denizlik; bazılarında çiçeklik. Gündüz cama gökyüzü vuruyor; gece çoğu pencere yanıyor, birkaçı karanlık.
+- Kapı: taş söveli kemer, demir kuşaklı iki kanat, halka tokmak, eşik taşı; yanında gece yanan fener.
+- Evlerde ufak ayrıntılar: dam kenarında havalandırılan kilim, kapı yanında kurumaya asılmış biber ve kayısı dizileri, köşeye tırmanan sarmaşık, bacadan duman.
+
+**Türe göre**
+- Şifahane: beyaz duvar, yeşil panjur, kapının üstünde kayısı renkli artı, iki yanda saksıda şifalı ot.
+- Bakkal: dilimli kenarlı çizgili tente, "BAKKAL" tabelası, iki kasa meyve.
+- Bekçi konağı: kesme taş, mazgallı siper, mazgal pencereler, kapının üstünde mührün renginde bir işaret, iki yanda meşale.
+- Kervansaray: kulelerde flamalar, kemerin taşları, çivili kapı kanatları.
+
+**Denenenler:** Sekiz köyün her bina türünü gündüz ve gece yan yana gördüm; Battalgazi'de oyunun içinde gündüz ve gece baktım.
+Telefonda bakmadım.
+
+**Bilmen gerekenler:** Binaların yeri ve boyutu aynı; yalnızca görünüşleri değişti. Eğimli çatılar eskisinden 11 piksel daha
+yüksek, yani hemen arkalarında duran biri biraz daha fazla örtülüyor. Şelale, Nemrut başları, höyük, aslanlar ve zirveye
+dokunmadım; ev içlerine de.
+
+**Bakmanı istediklerim:** Köyler artık birbirinden ayrışıyor mu? Hangi köyün evleri yakışmadı? Sırada ağaçlar, zemin ve ev içleri mi olsun?
 
 ## v3.3'te yapılanlar (köylüler ve oyuncu: yüz, el, ayak, konuşurken mimik)
 
@@ -631,6 +669,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.4** | Binalar: sekiz köyün her birine kendi mimarisi, ayrıntılı kapı ve pencereler |
 | **v3.3** | Köylüler ve oyuncu: yeni figürler, canlı portreler, on mimik |
 | **v3.2** | Yaratık çizimleri: yeni gözler ve ağızlar, eller, ayaklar, dokuz mimik |
 | **v3.1.1** | Savaş sonu ekranı: yaratık satırları, TP çubukları, ganimet etiketleri |
