@@ -663,13 +663,84 @@ function drawTile(t,sx,sy,gx,gy){
 }
 // Interior tiles (floor, walls, furniture) — drawn from the room's indoor
 // climate (CLIMATES.ic: wood; CLIMATES.saray: stone).
+// What kind of room this is, from the area's id: a home (usta), a healer's (sifa), a shop (dukkan),
+// a guardian's hall (bekci), the palace (saray) or the caravanserai courtyard (arena).
+const roomKind=()=> AREA==="saray" ? "saray" : AREA==="arena" ? "arena" : AREA.startsWith("sifa") ? "sifa"
+                  : AREA.startsWith("dukkan") ? "dukkan" : AREA.startsWith("bekci") ? "bekci" : "usta";
+const wallWindow=gx=> gx%4===2;                     // which columns of the far wall have a window
+// What hangs on the far wall of a room, column by column: windows, lamps, and things that say whose room it is.
+function wallDecor(k,sx,sy,gx){
+  const cx=sx+TILE/2, night=NIGHT>0.05, slot=gx%4;
+  if(wallWindow(gx)){                                // a window: the sky outside, curtains drawn back
+    ctx.fillStyle="#5e4530"; roundRect(cx-10.5,sy+11.5,21,20,2.5); ctx.fill();
+    ctx.fillStyle=night ? "#1c2a48" : "#8fc4ea"; ctx.fillRect(cx-8.5,sy+13.5,17,16);
+    if(night){ ctx.fillStyle="#fff"; ctx.fillRect(cx-5,sy+17,1.3,1.3); ctx.fillRect(cx+4,sy+15.5,1.3,1.3); ctx.fillRect(cx+1.5,sy+23,1.1,1.1); }
+    else { ctx.fillStyle="rgba(255,255,255,.85)"; ctx.beginPath(); ctx.ellipse(cx+2.5,sy+19,4.6,2.2,0,0,7); ctx.fill();
+      ctx.fillStyle="#7fae5a"; ctx.fillRect(cx-8.5,sy+25.5,17,4); }
+    ctx.fillStyle = k==="sifa" ? "#e6f1e6" : k==="bekci" ? "#b8324a" : "#f3e2c8";
+    ctx.beginPath(); ctx.moveTo(cx-8.5,sy+13.5); ctx.quadraticCurveTo(cx-2.5,sy+17.5,cx-8.5,sy+28); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx+8.5,sy+13.5); ctx.quadraticCurveTo(cx+2.5,sy+17.5,cx+8.5,sy+28); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#5e4530"; ctx.fillRect(cx-0.8,sy+13.5,1.6,16); ctx.fillRect(cx-8.5,sy+20.6,17,1.5);
+    ctx.fillStyle="#cfc5ae"; ctx.fillRect(cx-12,sy+30.5,24,2.4);
+    return;
+  }
+  if(slot===0){                                      // an oil lamp on a bracket
+    const fl=Math.sin(CLOCK*9+gx)*0.6;
+    ctx.save(); ctx.globalAlpha=0.16+NIGHT*0.2; ctx.fillStyle="#ffcb6b"; ctx.beginPath(); ctx.arc(cx,sy+17,15,0,7); ctx.fill(); ctx.restore();
+    ctx.fillStyle="#2c2a2e"; ctx.fillRect(cx-4.5,sy+25.5,9,1.6); ctx.fillRect(cx-0.8,sy+22.5,1.6,3.2);
+    ctx.fillStyle="#d9b24a"; roundRect(cx-3.2,sy+17.5,6.4,6,2); ctx.fill();
+    ctx.fillStyle="#ffcf6a"; ctx.beginPath(); ctx.ellipse(cx,sy+15.2-fl*0.3,1.7,3+fl,0,0,7); ctx.fill();
+    return;
+  }
+  if(k==="sifa"){
+    if(slot===1){ ctx.strokeStyle="#6b4a2a"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(sx+6,sy+13.5); ctx.lineTo(sx+34,sy+13.5); ctx.stroke();   // herbs hung up to dry
+      for(const [hx,c] of [[10,"#4f8a45"],[20,"#7a9a4a"],[30,"#8a6fb0"]]){ ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(sx+hx,sy+14);
+        ctx.lineTo(sx+hx-4,sy+27); ctx.quadraticCurveTo(sx+hx,sy+30,sx+hx+4,sy+27); ctx.closePath(); ctx.fill(); } }
+    else { ctx.fillStyle="#fff"; roundRect(cx-8,sy+13.5,16,16,3.5); ctx.fill();                                                                // the healer's cross
+      ctx.fillStyle="#f3a23a"; ctx.fillRect(cx-1.8,sy+16.5,3.6,10); ctx.fillRect(cx-5,sy+19.7,10,3.6); }
+  } else if(k==="dukkan"){
+    if(slot===1){ for(const [hx,c] of [[11,"#c0392b"],[20,"#e8dcc0"],[29,"#c0392b"]]){                                                           // strings of peppers and garlic
+        ctx.strokeStyle="#5e4530"; ctx.lineWidth=0.9; ctx.beginPath(); ctx.moveTo(sx+hx,sy+12); ctx.lineTo(sx+hx,sy+29); ctx.stroke();
+        ctx.fillStyle=c; for(let i=0;i<5;i++){ ctx.beginPath(); ctx.arc(sx+hx+(i%2?1.2:-1.2),sy+15+i*3.3,1.9,0,7); ctx.fill(); } } }
+    else { ctx.fillStyle="#6b4a2a"; roundRect(cx-11,sy+13,22,17,2.5); ctx.fill(); ctx.fillStyle="#2f3a34"; ctx.fillRect(cx-9,sy+15,18,13);        // a slate with the day's prices
+      ctx.fillStyle="rgba(255,255,255,.75)"; for(const [ly,lw] of [[17.5,12],[21,9],[24.5,13]]) ctx.fillRect(cx-7,sy+ly,lw,1.2); }
+  } else if(k==="bekci"){
+    const col=TYPE_COLOR[HALL_TYPE[AREAS[AREA].parent]]||TYPE_COLOR.Su;
+    if(slot===1){ ctx.fillStyle="#5e4530"; ctx.fillRect(sx+8,sy+11.5,24,1.8);                                                                   // the seal's banner
+      ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(sx+10,sy+13); ctx.lineTo(sx+30,sy+13); ctx.lineTo(sx+30,sy+27); ctx.lineTo(sx+20,sy+31); ctx.lineTo(sx+10,sy+27); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.85)"; ctx.beginPath(); ctx.moveTo(cx,sy+16.5); ctx.lineTo(cx+4,sy+21); ctx.lineTo(cx,sy+25.5); ctx.lineTo(cx-4,sy+21); ctx.closePath(); ctx.fill(); }
+    else { ctx.strokeStyle="#6b4a2a"; ctx.lineWidth=1.8; ctx.lineCap="round"; ctx.beginPath();                                                   // crossed spears behind a shield
+      ctx.moveTo(sx+8,sy+31); ctx.lineTo(sx+31,sy+12); ctx.moveTo(sx+32,sy+31); ctx.lineTo(sx+9,sy+12); ctx.stroke();
+      ctx.fillStyle="#9aa6b8"; ctx.beginPath(); ctx.arc(cx,sy+21.5,7.5,0,7); ctx.fill();
+      ctx.fillStyle=col; ctx.beginPath(); ctx.arc(cx,sy+21.5,4.6,0,7); ctx.fill(); ctx.fillStyle="#e9e2ff"; ctx.beginPath(); ctx.arc(cx,sy+21.5,1.6,0,7); ctx.fill(); }
+  } else {
+    if(slot===1){ ctx.fillStyle="#a12f3a"; ctx.fillRect(sx+9,sy+12.5,22,18);                                                                    // a small kilim on the wall
+      ctx.fillStyle="#e8c66a"; ctx.fillRect(sx+9,sy+15,22,1.4); ctx.fillRect(sx+9,sy+26.6,22,1.4);
+      ctx.fillStyle="#2f4a7a"; ctx.beginPath(); ctx.moveTo(cx,sy+17.5); ctx.lineTo(cx+5.5,sy+21.5); ctx.lineTo(cx,sy+25.5); ctx.lineTo(cx-5.5,sy+21.5); ctx.closePath(); ctx.fill(); }
+    else { ctx.fillStyle="#b8742e"; ctx.beginPath(); ctx.arc(cx,sy+21,8.5,0,7); ctx.fill();                                                      // a beaten copper tray
+      ctx.strokeStyle="#e8b25a"; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(cx,sy+21,6,0,7); ctx.stroke(); ctx.beginPath(); ctx.arc(cx,sy+21,2.6,0,7); ctx.stroke();
+      ctx.fillStyle="rgba(255,255,255,.3)"; ctx.beginPath(); ctx.ellipse(cx-3,sy+17.5,3,1.5,-0.6,0,7); ctx.fill(); }
+  }
+}
 function drawIndoor(t,sx,sy,gx,gy){
-  const C=CLIM.indoor ? CLIM : CLIMATES.ic;
+  const C=CLIM.indoor ? CLIM : CLIMATES.ic, k=roomKind(), stone=k==="saray"||k==="arena"||k==="bekci";
   if(t===T_WALL){
     ctx.fillStyle=C.wallTop; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle="rgba(255,255,255,.06)"; ctx.fillRect(sx,sy,TILE,2);
     if(gy===0 || (gy<MAPH-1 && tileAt(gx,gy+1)!==T_WALL)){   // the wall you face, or a pillar: show its front
       ctx.fillStyle=C.wall; ctx.fillRect(sx,sy+10,TILE,TILE-10);
-      ctx.fillStyle="rgba(0,0,0,.2)"; ctx.fillRect(sx,sy+TILE-5,TILE,5);
+      if(stone){                                             // dressed stone in courses
+        ctx.strokeStyle="rgba(0,0,0,.16)"; ctx.lineWidth=1; ctx.beginPath();
+        for(let r=0;r<3;r++){ const yy=sy+19.5+r*10; ctx.moveTo(sx,yy); ctx.lineTo(sx+TILE,yy);
+          const xx=sx+((r+gx)%2 ? 12 : 28); ctx.moveTo(xx,yy-9.5); ctx.lineTo(xx,yy); }
+        ctx.stroke();
+      } else {                                               // plaster above a wooden wainscot
+        ctx.fillStyle="rgba(255,255,255,.07)"; ctx.fillRect(sx,sy+10,TILE,3);
+        ctx.fillStyle="rgba(70,42,20,.38)"; ctx.fillRect(sx,sy+TILE-9,TILE,9);
+        ctx.fillStyle="rgba(255,255,255,.14)"; ctx.fillRect(sx,sy+TILE-10,TILE,1.4);
+        ctx.fillStyle="rgba(0,0,0,.14)"; for(const px of [9,19.5,30]) ctx.fillRect(sx+px,sy+TILE-8.5,1,8.5);
+      }
+      ctx.fillStyle="rgba(0,0,0,.22)"; ctx.fillRect(sx,sy+TILE-4,TILE,4);
       if(C.torch && gy===0 && gx%3===0 && gx>0 && gx<MAPW-1){   // a torch on the far wall
         const fl=Math.sin(CLOCK*11+gx*2)*1.3, cx=sx+TILE/2;
         const g=ctx.createRadialGradient(cx,sy+18,2,cx,sy+18,34);
@@ -678,41 +749,123 @@ function drawIndoor(t,sx,sy,gx,gy){
         ctx.fillStyle="#3a2c20"; ctx.fillRect(cx-1.5,sy+20,3,11);
         ctx.fillStyle="#ff9a3a"; ctx.beginPath(); ctx.ellipse(cx,sy+16-fl*0.4,3.6,6+fl,0,0,7); ctx.fill();
         ctx.fillStyle="#ffe08a"; ctx.beginPath(); ctx.ellipse(cx,sy+18,1.8,3.2,0,0,7); ctx.fill();
-      }
+      } else if(!C.torch && k!=="arena" && gy===0 && gx>0 && gx<MAPW-1) wallDecor(k,sx,sy,gx);
     }
     return;
   }
-  ctx.fillStyle=(gy&1)?C.floorA:C.floorB; ctx.fillRect(sx,sy,TILE,TILE);          // floor boards
-  ctx.fillStyle="rgba(0,0,0,.10)"; ctx.fillRect(sx,sy+TILE-1,TILE,1);
-  ctx.fillRect(sx+((gy&1)?12:28),sy,1,TILE);
-  if(t===T_MAT){                                   // way out
-    ctx.fillStyle="#b8452f"; roundRect(sx+4,sy+8,TILE-8,TILE-12,5); ctx.fill();
+  // ----- floor -----
+  const h=hash2(gx*3+2,gy*5+1);
+  if(k==="sifa"){                                    // pale tiles in a healer's
+    ctx.fillStyle=((gx+gy)&1) ? "#dcd7c8" : "#cfcab8"; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle="rgba(0,0,0,.08)"; ctx.fillRect(sx,sy+TILE-1,TILE,1); ctx.fillRect(sx+TILE-1,sy,1,TILE);
+    ctx.fillStyle="rgba(255,255,255,.2)"; ctx.fillRect(sx+1,sy+1,TILE-3,1.4);
+  } else if(stone){                                  // stone slabs
+    ctx.fillStyle=((gx+gy)&1)?C.floorA:C.floorB; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle="rgba(0,0,0,.12)"; ctx.fillRect(sx,sy+TILE-1,TILE,1); ctx.fillRect(sx+TILE-1,sy,1,TILE);
+    if(h>0.9){ const m=h>0.95?-1:1, x0=sx+20-m*8;      // a crack in a slab here and there
+      ctx.strokeStyle="rgba(0,0,0,.14)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x0,sy+5); ctx.lineTo(x0+m*7,sy+15); ctx.lineTo(x0+m*3,sy+23); ctx.lineTo(x0+m*9,sy+33); ctx.stroke(); }
+  } else {                                           // floor boards: staggered ends, grain, the odd knot
+    ctx.fillStyle=(gy&1)?C.floorA:C.floorB; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle="rgba(0,0,0,.10)"; ctx.fillRect(sx,sy+TILE-1,TILE,1); ctx.fillRect(sx,sy+19.5,TILE,1);
+    ctx.fillRect(sx+((gy&1)?12:28),sy,1,20); ctx.fillRect(sx+((gy&1)?30:8),sy+20,1,20);
+    ctx.fillStyle="rgba(255,255,255,.06)"; ctx.fillRect(sx,sy+1,TILE,1.2); ctx.fillRect(sx,sy+21,TILE,1.2);
+    ctx.fillStyle="rgba(60,34,14,.14)"; ctx.fillRect(sx+4+h*18,sy+8,13,0.9); ctx.fillRect(sx+22-h*14,sy+30,11,0.9);
+    if(h>0.82){ ctx.beginPath(); ctx.ellipse(sx+10+h*18,sy+12,2.2,1.3,0,0,7); ctx.fill(); }
+  }
+  if(gy===1){ ctx.fillStyle="rgba(0,0,0,.13)"; ctx.fillRect(sx,sy,TILE,5); }           // the far wall's shadow
+  if(!C.torch && k!=="arena" && (gy===1||gy===2) && wallWindow(gx) && NIGHT<0.5){       // daylight falling in through a window
+    ctx.fillStyle=`rgba(255,240,190,${(0.17*(1-NIGHT*2)).toFixed(3)})`; ctx.beginPath();
+    if(gy===1){ ctx.moveTo(sx+9,sy+3); ctx.lineTo(sx+31,sy+3); ctx.lineTo(sx+36,sy+TILE); ctx.lineTo(sx+4,sy+TILE); }
+    else { ctx.moveTo(sx+4,sy); ctx.lineTo(sx+36,sy); ctx.lineTo(sx+39.5,sy+24); ctx.lineTo(sx+0.5,sy+24); }
+    ctx.closePath(); ctx.fill();
+  }
+  // ----- what stands on it -----
+  if(t===T_MAT){                                   // way out: daylight in the doorway, a mat, an arrow
+    ctx.fillStyle="#3a2618"; ctx.fillRect(sx,sy,4,TILE); ctx.fillRect(sx+TILE-4,sy,4,TILE);
+    ctx.fillStyle=`rgba(255,240,190,${(0.2*(1-NIGHT)).toFixed(3)})`; ctx.fillRect(sx+4,sy,TILE-8,TILE);
+    ctx.fillStyle="#b8452f"; roundRect(sx+6,sy+8,TILE-12,TILE-13,4); ctx.fill();
+    ctx.fillStyle="#8a2f22"; ctx.fillRect(sx+6,sy+12,TILE-12,1.6); ctx.fillRect(sx+6,sy+29,TILE-12,1.6);
     ctx.fillStyle="#f3d7a0"; ctx.beginPath();
-    ctx.moveTo(sx+TILE/2,sy+29); ctx.lineTo(sx+13,sy+17); ctx.lineTo(sx+27,sy+17); ctx.closePath(); ctx.fill();
-  } else if(t===T_RUG){                            // kilim
+    ctx.moveTo(sx+TILE/2,sy+27.5); ctx.lineTo(sx+14,sy+16.5); ctx.lineTo(sx+26,sy+16.5); ctx.closePath(); ctx.fill();
+  } else if(t===T_RUG){                            // kilim: one pattern across the tiles, a border only round its edge
+    const R=(dx,dy)=>tileAt(gx+dx,gy+dy)===T_RUG, n=R(0,-1), s=R(0,1), we=R(-1,0), ea=R(1,0), m=TILE/2;
     ctx.fillStyle="#a12f3a"; ctx.fillRect(sx,sy,TILE,TILE);
-    ctx.strokeStyle="#e8c66a"; ctx.lineWidth=2; ctx.strokeRect(sx+3,sy+3,TILE-6,TILE-6);
-    ctx.fillStyle="#2f4a7a"; ctx.beginPath();
-    ctx.moveTo(sx+TILE/2,sy+9); ctx.lineTo(sx+TILE-10,sy+TILE/2);
-    ctx.lineTo(sx+TILE/2,sy+TILE-9); ctx.lineTo(sx+10,sy+TILE/2); ctx.closePath(); ctx.fill();
-    ctx.fillStyle="#e8c66a"; ctx.fillRect(sx+TILE/2-2,sy+TILE/2-2,4,4);
-  } else if(t===T_TABLE){
-    ctx.fillStyle="rgba(0,0,0,.18)"; roundRect(sx+5,sy+10,TILE-10,TILE-12,5); ctx.fill();
-    ctx.fillStyle="#7a5232"; roundRect(sx+4,sy+6,TILE-8,TILE-14,5); ctx.fill();
-    ctx.fillStyle="#f3a23a"; ctx.beginPath(); ctx.arc(sx+15,sy+16,4,0,7); ctx.arc(sx+25,sy+19,4,0,7); ctx.fill();  // apricots
-  } else if(t===T_SHELF){
-    ctx.fillStyle="#5e3f26"; ctx.fillRect(sx+3,sy+2,TILE-6,TILE-6);
-    ctx.fillStyle="#7a5232"; ctx.fillRect(sx+5,sy+4,TILE-10,13); ctx.fillRect(sx+5,sy+20,TILE-10,13);
-    for(const [jx,jy,jc] of [[9,9,"#f3a23a"],[19,9,"#c98a4b"],[29,9,"#b8452f"],[12,25,"#4ea8ff"],[24,25,"#f3d23a"]]){
-      ctx.fillStyle=jc; roundRect(sx+jx-4,sy+jy-4,8,10,3); ctx.fill(); }           // jars
-  } else if(t===T_BED){
-    ctx.fillStyle="#6b4a2a"; roundRect(sx+4,sy+3,TILE-8,TILE-6,5); ctx.fill();
-    ctx.fillStyle="#e8eef5"; roundRect(sx+7,sy+6,TILE-14,10,4); ctx.fill();        // pillow
-    ctx.fillStyle="#b8452f"; roundRect(sx+6,sy+17,TILE-12,TILE-22,4); ctx.fill();  // quilt
-  } else if(t===T_COUNTER){
+    ctx.save(); ctx.beginPath(); ctx.rect(sx,sy,TILE,TILE); ctx.clip();                  // small diamonds where four tiles meet
+    ctx.fillStyle="#7a1f2a"; for(const [qx,qy] of [[0,0],[TILE,0],[0,TILE],[TILE,TILE]]){ ctx.beginPath(); ctx.moveTo(sx+qx,sy+qy-7); ctx.lineTo(sx+qx+7,sy+qy); ctx.lineTo(sx+qx,sy+qy+7); ctx.lineTo(sx+qx-7,sy+qy); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    ctx.fillStyle="#2f4a7a"; ctx.beginPath(); ctx.moveTo(sx+m,sy+8); ctx.lineTo(sx+TILE-9,sy+m); ctx.lineTo(sx+m,sy+TILE-8); ctx.lineTo(sx+9,sy+m); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#e8c66a"; ctx.beginPath(); ctx.moveTo(sx+m,sy+14); ctx.lineTo(sx+m+6,sy+m); ctx.lineTo(sx+m,sy+TILE-14); ctx.lineTo(sx+m-6,sy+m); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#a12f3a"; ctx.fillRect(sx+m-1.5,sy+m-1.5,3,3);
+    ctx.fillStyle="#5a1820"; if(!n) ctx.fillRect(sx,sy,TILE,3); if(!s) ctx.fillRect(sx,sy+TILE-3,TILE,3); if(!we) ctx.fillRect(sx,sy,3,TILE); if(!ea) ctx.fillRect(sx+TILE-3,sy,3,TILE);
+    ctx.fillStyle="#e8c66a"; if(!n) ctx.fillRect(sx+(we?0:3),sy+3,TILE-(we?0:3)-(ea?0:3),1.6); if(!s) ctx.fillRect(sx+(we?0:3),sy+TILE-4.6,TILE-(we?0:3)-(ea?0:3),1.6);
+    if(!we) ctx.fillRect(sx+3,sy+(n?0:3),1.6,TILE-(n?0:3)-(s?0:3)); if(!ea) ctx.fillRect(sx+TILE-4.6,sy+(n?0:3),1.6,TILE-(n?0:3)-(s?0:3));
+    ctx.fillStyle="#f3e6c4";                                                             // fringe on its short ends
+    if(!n) for(let i=0;i<8;i++) ctx.fillRect(sx+2+i*5,sy,1.3,2.4);
+    if(!s) for(let i=0;i<8;i++) ctx.fillRect(sx+2+i*5,sy+TILE-2.4,1.3,2.4);
+  } else if(t===T_TABLE){                          // a table laid for tea
+    ctx.fillStyle="rgba(0,0,0,.18)"; roundRect(sx+5,sy+12,TILE-10,TILE-13,5); ctx.fill();
+    ctx.fillStyle="#5e3f26"; ctx.fillRect(sx+6,sy+26,4,11); ctx.fillRect(sx+TILE-10,sy+26,4,11);       // legs
+    ctx.fillStyle="#6b4428"; roundRect(sx+3,sy+9,TILE-6,TILE-18,5); ctx.fill();                        // the top's edge
+    ctx.fillStyle="#8a5e38"; roundRect(sx+3,sy+6,TILE-6,TILE-19,5); ctx.fill();                        // and the top
+    ctx.fillStyle="#f3e6c4"; ctx.fillRect(sx+13,sy+6,14,TILE-19);                                      // a runner
+    ctx.fillStyle="#b8324a"; ctx.fillRect(sx+13,sy+9,14,1.4); ctx.fillRect(sx+13,sy+22.5,14,1.4);
+    ctx.fillStyle="#b8742e"; ctx.beginPath(); ctx.ellipse(sx+20,sy+16,6.5,4.4,0,0,7); ctx.fill();      // a copper tray, two glasses of tea
+    for(const tx of [17.3,22.7]){ ctx.fillStyle="rgba(255,255,255,.75)"; ctx.fillRect(sx+tx-1.4,sy+12.6,2.8,4.4);
+      ctx.fillStyle="#a8321e"; ctx.fillRect(sx+tx-1.1,sy+13.6,2.2,3.1); }
+    ctx.fillStyle="#f3a23a"; ctx.beginPath(); ctx.arc(sx+8.5,sy+13,3,0,7); ctx.arc(sx+31,sy+19,3,0,7); ctx.fill();   // apricots
+    ctx.fillStyle="rgba(255,255,255,.4)"; ctx.beginPath(); ctx.arc(sx+7.6,sy+12,1,0,7); ctx.arc(sx+30.1,sy+18,1,0,7); ctx.fill();
+  } else if(t===T_SHELF){                          // shelves: what is on them says whose room it is
+    ctx.fillStyle="#4a3220"; ctx.fillRect(sx+2,sy+1,TILE-4,TILE-4);
+    ctx.fillStyle="#34231a"; ctx.fillRect(sx+4,sy+3,TILE-8,14); ctx.fillRect(sx+4,sy+20,TILE-8,14);
+    ctx.fillStyle="#8a6038"; ctx.fillRect(sx+2,sy+16.5,TILE-4,3); ctx.fillRect(sx+2,sy+33.5,TILE-4,3); ctx.fillRect(sx+2,sy,TILE-4,2.4);
+    ctx.fillStyle="rgba(255,255,255,.14)"; ctx.fillRect(sx+2,sy,TILE-4,1); ctx.fillRect(sx+2,sy+16.5,TILE-4,1);
+    const jar=(jx,jy,jc)=>{ ctx.fillStyle=jc; roundRect(sx+jx-3.6,sy+jy-4,7.2,9.4,2.6); ctx.fill();
+      ctx.fillStyle="#e8dcc0"; ctx.fillRect(sx+jx-2.6,sy+jy-5.6,5.2,2.2); ctx.fillStyle="rgba(255,255,255,.3)"; ctx.fillRect(sx+jx-2.4,sy+jy-2.6,1.2,5); };
+    const bottle=(jx,jy,jc)=>{ ctx.fillStyle=jc; roundRect(sx+jx-2.8,sy+jy-2.5,5.6,8,2); ctx.fill(); ctx.fillRect(sx+jx-1.1,sy+jy-6,2.2,4);
+      ctx.fillStyle="#8a6038"; ctx.fillRect(sx+jx-1.3,sy+jy-7.4,2.6,1.8); ctx.fillStyle="rgba(255,255,255,.35)"; ctx.fillRect(sx+jx-1.8,sy+jy-1,1,4.6); };
+    if(k==="sifa"){ bottle(10,11,"#4ea8ff"); bottle(18,11,"#6be07a"); bottle(26,11,"#c98a4b"); bottle(33,11,"#b07bff");
+      ctx.fillStyle="#4f8a45"; ctx.beginPath(); ctx.ellipse(sx+12,sy+29,6,3.6,0,0,7); ctx.fill(); jar(25,28,"#e8dcc0"); jar(33,28,"#f3d23a"); }
+    else if(k==="dukkan"){ jar(9,11,"#f3a23a"); jar(18,11,"#b8452f"); jar(27,11,"#f3d23a");
+      ctx.fillStyle="#c9b48a"; roundRect(sx+5,sy+23,12,10.5,3); ctx.fill(); ctx.fillStyle="#a8946c"; ctx.fillRect(sx+9,sy+22,4,2.4);      // a sack
+      ctx.fillStyle="#7fb04a"; ctx.beginPath(); ctx.arc(sx+23,sy+29.5,3.6,0,7); ctx.arc(sx+30,sy+29.5,3.6,0,7); ctx.fill(); }
+    else { jar(9,11,"#f3a23a"); jar(18,11,"#c98a4b"); jar(27,11,"#b8452f");
+      for(const [bx,bc,bh] of [[6,"#2f4a7a",11],[10.5,"#b8324a",9.5],[15,"#3f8a5a",11],[19.5,"#c9862e",8.5]]){ ctx.fillStyle=bc; ctx.fillRect(sx+bx,sy+33.5-bh,3.8,bh); }   // books
+      jar(30,28,"#4ea8ff"); }
+  } else if(t===T_BED){                            // a bed: headboard, pillow, a quilt in diamonds
+    const q = k==="sifa" ? "#6fae8a" : "#b8452f", q2 = k==="sifa" ? "#e6f1e6" : "#f3d7a0";
+    ctx.fillStyle="rgba(0,0,0,.18)"; roundRect(sx+4,sy+6,TILE-6,TILE-6,5); ctx.fill();
+    ctx.fillStyle="#5e3f26"; roundRect(sx+3,sy+1,TILE-6,TILE-3,5); ctx.fill();
+    ctx.fillStyle="#7a5232"; roundRect(sx+3,sy+1,TILE-6,8,4); ctx.fill();
+    ctx.fillStyle="#f4f1e8"; roundRect(sx+5.5,sy+7,TILE-11,TILE-12,3.5); ctx.fill();
+    ctx.fillStyle="#fff"; roundRect(sx+9,sy+8.5,TILE-18,8,3.5); ctx.fill();                            // pillow
+    ctx.fillStyle="rgba(0,0,0,.08)"; ctx.fillRect(sx+11,sy+14.5,TILE-22,1.2);
+    ctx.fillStyle=q; roundRect(sx+5.5,sy+18.5,TILE-11,TILE-23.5,3.5); ctx.fill();                      // quilt
+    ctx.fillStyle=q2; ctx.fillRect(sx+5.5,sy+18.5,TILE-11,2.4);
+    for(const dx of [11,20,29]){ ctx.beginPath(); ctx.moveTo(sx+dx,sy+24); ctx.lineTo(sx+dx+3.4,sy+28); ctx.lineTo(sx+dx,sy+32); ctx.lineTo(sx+dx-3.4,sy+28); ctx.closePath(); ctx.fill(); }
+  } else if(t===T_COUNTER){                        // a counter: panelled front, and on it the tools of the trade
     ctx.fillStyle="#5e3f26"; ctx.fillRect(sx,sy+8,TILE,TILE-10);
+    ctx.fillStyle="rgba(0,0,0,.2)"; for(const px of [0,13,26.5]) ctx.fillRect(sx+px,sy+17,1,TILE-19);
+    ctx.fillStyle="rgba(255,255,255,.08)"; for(const px of [2.5,15.5,29]) ctx.fillRect(sx+px,sy+19,8.5,TILE-24);
     ctx.fillStyle="#8a6038"; ctx.fillRect(sx,sy+4,TILE,12);
-    ctx.fillStyle="rgba(255,255,255,.12)"; ctx.fillRect(sx,sy+4,TILE,3);
+    ctx.fillStyle="rgba(255,255,255,.14)"; ctx.fillRect(sx,sy+4,TILE,2.6);
+    ctx.fillStyle="rgba(0,0,0,.25)"; ctx.fillRect(sx,sy+15.4,TILE,1.4);
+    const cx=sx+TILE/2, it=gx%3;
+    if(k==="sifa"){
+      if(it===0){ ctx.fillStyle="#bdb3a0"; ctx.beginPath(); ctx.moveTo(cx-6,sy+5); ctx.lineTo(cx+6,sy+5); ctx.lineTo(cx+4,sy+12); ctx.lineTo(cx-4,sy+12); ctx.closePath(); ctx.fill();   // mortar and pestle
+        ctx.strokeStyle="#8a7d66"; ctx.lineWidth=2; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(cx+1,sy+7); ctx.lineTo(cx+7,sy-1); ctx.stroke(); }
+      else if(it===1){ for(const [bx,bc] of [[-7,"#4ea8ff"],[0,"#6be07a"],[7,"#f3a23a"]]){ ctx.fillStyle=bc; roundRect(cx+bx-2.6,sy+4,5.2,8,2); ctx.fill(); ctx.fillRect(cx+bx-1,sy+0.5,2,4); ctx.fillStyle="#8a6038"; ctx.fillRect(cx+bx-1.2,sy-0.8,2.4,1.7); } }
+      else { ctx.fillStyle="#f4f1e8"; ctx.beginPath(); ctx.moveTo(cx-9,sy+5); ctx.lineTo(cx,sy+6.5); ctx.lineTo(cx+9,sy+5); ctx.lineTo(cx+9,sy+12); ctx.lineTo(cx,sy+13.5); ctx.lineTo(cx-9,sy+12); ctx.closePath(); ctx.fill();   // an open book of remedies
+        ctx.fillStyle="rgba(0,0,0,.25)"; ctx.fillRect(cx-0.5,sy+6.5,1,7); for(const ly of [7.5,9.5,11.5]){ ctx.fillRect(cx-7.5,sy+ly-0.8,5.5,0.8); ctx.fillRect(cx+2,sy+ly-0.8,5.5,0.8); } }
+    } else {
+      if(it===0){ ctx.strokeStyle="#2c2a2e"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(cx,sy+12); ctx.lineTo(cx,sy+1.5); ctx.moveTo(cx-9,sy+3); ctx.lineTo(cx+9,sy+3);   // a pair of scales
+        ctx.moveTo(cx-9,sy+3); ctx.lineTo(cx-9,sy+7); ctx.moveTo(cx+9,sy+3); ctx.lineTo(cx+9,sy+7); ctx.stroke();
+        ctx.fillStyle="#d9b24a"; ctx.beginPath(); ctx.ellipse(cx-9,sy+8,4.6,1.8,0,0,7); ctx.ellipse(cx+9,sy+8,4.6,1.8,0,0,7); ctx.fill();
+        ctx.fillStyle="#f3a23a"; ctx.beginPath(); ctx.arc(cx-9.6,sy+6.4,1.9,0,7); ctx.fill(); ctx.fillStyle="#2c2a2e"; ctx.fillRect(cx-4,sy+11.5,8,1.6); }
+      else if(it===1){ ctx.fillStyle="rgba(210,235,245,.75)"; roundRect(cx-5.5,sy+1,11,11.5,3.5); ctx.fill(); ctx.fillStyle="#8a6038"; ctx.fillRect(cx-4,sy-0.6,8,2.4);   // a jar of sweets
+        for(const [dx,dy,dc] of [[-2.5,5,"#e0532f"],[2,4.5,"#f3d23a"],[-0.5,8.5,"#6be07a"],[2.8,9,"#b07bff"],[-3,9.5,"#4ea8ff"]]){ ctx.fillStyle=dc; ctx.beginPath(); ctx.arc(cx+dx,sy+dy,1.6,0,7); ctx.fill(); } }
+      else { ctx.fillStyle="#b08a54"; ctx.beginPath(); ctx.moveTo(cx-9,sy+5.5); ctx.lineTo(cx+9,sy+5.5); ctx.lineTo(cx+7,sy+12.5); ctx.lineTo(cx-7,sy+12.5); ctx.closePath(); ctx.fill();   // a basket of bread
+        ctx.fillStyle="#d9a35a"; ctx.beginPath(); ctx.ellipse(cx-3,sy+4.6,5,2.8,-0.2,0,7); ctx.ellipse(cx+3.5,sy+4.2,5,2.8,0.2,0,7); ctx.fill(); }
+    }
   } else if(t===T_ALTAR){                          // the altar: five sockets, lit once the seals are back
     const lit=flag("ending");
     if(lit){ const g=ctx.createRadialGradient(sx+TILE/2,sy+12,2,sx+TILE/2,sy+12,46);

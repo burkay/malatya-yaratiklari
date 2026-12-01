@@ -134,31 +134,19 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       healer stands in each village beyond Tohma. ⑪ a few creature parts
       move (leaf, wings, tails, frill). Deferred to v2.5 with their story:
       buildings/interiors for the six later villages.
-- [x] v2.4 — **ses** (v2 plan, step 5; branch `v2`): ① music engine:
-      `schedStep(tk,i,t,sd,env)` plays one step; every theme's loop is
-      A A B A (16 bars). A sections are the v1.4 melodies untouched; B is
-      built from a chord list (`B:[[root,"M"|"m"],…]`, `B_TPL`) so it is
-      always consonant; the engine adds a third voice (octave/fifth pulses)
-      and drums (`kick`/`snare`/`hat`). ② new themes are `variant()`s of
-      existing ones: `title`, `trainer`, `rival`, `boss` (a trainer picks one
-      with `TRAINERS[id].music`). ③ adaptive: `musicEnv` → `night` softens a
-      village theme, `tense` tightens a fight when the player's creature is
-      under 25% HP. ④ **Anatolian-tint arrangements** — the Tohma trial (`kanyon_a`)
-      was approved by the user on 2026-11-30 and spread in v2.4.1: every
-      village has an `<id>_a` track (aksak metre, a makam colour with
-      quarter-tones as fractional midi, plucked `pluck` or blown `flute`
-      lead over a tonic–fifth drone, düm/tek drums), written in scale
-      degrees with `mel(scale, "5 5 | 4 5 | …")`. `SET.anadolu` (settings:
-      "Köy müzikleri") switches all of them against the classic themes;
-      `playingTrack()` picks. Battle, trainer and title themes stay
-      chiptune. ⑤ ambience: three looping noise beds
-      (water/rain/wind) follow the climate (`ambTargets`), plus crickets,
-      birds and embers (`updateAmbience`). ⑥ `cry(id)` (voice derived from
-      stats/type/name), `moveSound(move)` per type, `jingle("heal"|"evo")`,
-      menu sounds `confirm`/`error`/`buff`/`debuff`/`status`. ⑦ fixed a
-      long-standing click: gain nodes now start at 0 (`quietGain`).
-      Levels were balanced with offline renders (music ≈ 0.02 RMS, ambience
-      ≈ 0.005); nothing was judged by ear.
+- [x] v2.4 — **ses** (v2 plan, step 5; branch `v2`). Its chiptune voices,
+      `schedStep` and `variant()` tracks are gone (replaced in v2.5.1–v2.6).
+      What remains from it: ① adaptive `musicEnv` (`night` softens a village
+      theme, `tense` tightens a fight under 25% HP); ② the Anatolian-tint
+      village melodies written in scale degrees with `mel(scale, "5 5 | …")`;
+      `SET.anadolu` ("Köy müzikleri") picks them via `playingTrack()`
+      (approved by the user 2026-11-30); ③ ambience: three looping noise
+      beds (water/rain/wind) follow the climate (`ambTargets`), plus
+      crickets, birds and embers (`updateAmbience`); ④ `cry(id)` (voice
+      derived from stats/type/name), `moveSound(move)` per type,
+      `jingle("heal"|"evo")`; ⑤ gain nodes start at 0 (`quietGain`: no
+      click). Levels were balanced with offline renders; nothing was judged
+      by ear.
 - [x] v2.5 — **Perde 2–3** (v2 plan, step 6; branch `v2`): the story can be
       finished. ① everything new is in `act2.js`. `FACILITIES[area]` lays
       buildings (`bld`), props (`tiles`), extra exits, story `locks` and sign
@@ -263,7 +251,9 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       `drawWindow`, `drawDoorway`). `shadeHex` gives `rgb()`: re-shade via `hexShade`.
 - [x] v3.5 — **nature**: `treeKind` per climate (`leafy`, `trunk`), rocks, grass,
       water, paths (`PATH_COL`); `tone()` memoises shades. **v3.6**: landmarks.
-- [ ] **v2 plan (2026-11-30): all of v2.0–v3.6 done.** Left, the user's call:
+      **v3.7**: interiors — `roomKind()` (from the area id) styles `drawIndoor`
+      and `wallDecor`; rugs join across tiles.
+- [ ] **v2 plan (2026-11-30): all of v2.0–v3.7 done.** Left, the user's call:
       merge `v2` into `main`. `PLAN.md` (Turkish) has every decision. Rules:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
         version only after the user approves it. Stop after each version.

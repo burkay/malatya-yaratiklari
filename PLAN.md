@@ -1,8 +1,36 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3, v3.4, v3.5 ve v3.6 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.7 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.7'de yapılanlar (ev içleri)
+
+v3.6'daki özel yapılara onayın: "İyi, ev içlerine geç." Bu sürümde girilebilen bütün odalar yeniden çizildi.
+
+**Her oda türü artık kendine benziyor**
+
+| Oda | Zemin | Karşı duvarda | Eşyalar |
+|---|---|---|---|
+| Zeliha Nine'nin evi | ahşap döşeme | duvar kilimi, bakır tepsi, pencere, kandil | kavanoz ve kitap dolu raf, baklava desenli yorganlı yatak, çay masası, kilim |
+| Şifahaneler | açık renk karo | kurumaya asılmış otlar, artı işareti, pencere, kandil | şişe dolu raf; tezgâhta havan, şişeler, açık kitap; yeşil örtülü yataklar |
+| Bakkallar | ahşap döşeme | biber ve sarımsak dizileri, fiyat tahtası, pencere, kandil | kavanoz, çuval ve meyve dolu raflar; tezgâhta terazi, şeker kavanozu, ekmek sepeti |
+| Bekçi konakları | taş döşeme | mührün renginde sancak, kalkan ve çapraz mızraklar, kırmızı perdeli pencere | raflar, masalar, büyük kilim |
+| Saray ve kervansaray avlusu | taş döşeme, arada çatlak | sıra sıra kesme taş (sarayda meşaleler) | sunak, kilim |
+
+**Bütün odalarda**
+- Duvar: sıvanın altında ahşap lambri; taş odalarda kesme taş sıraları.
+- Pencereler: gündüz gökyüzü ve bulut, gece yıldızlar; gündüz pencereden yere ışık düşüyor.
+- Kilimler: desen karolar boyunca kesintisiz; bordür ve saçak yalnızca kilimin kenarında.
+- Masa: çay tepsisi, iki ince belli bardak, kayısılar. Çıkış: kapı aralığından giren gün ışığı ve paspas.
+
+**Denenenler:** Altı oda türünü önce ve sonra yan yana gördüm; oyunun içinde Battalgazi bakkalına girdim. Telefonda bakmadım.
+
+**Bilmen gerekenler:** Odaların düzeni ve eşyaların yeri aynı. Köprüler, çitler, tabelalar, çeşme, kayıt taşı, dolmuş ve savaş
+arka planı hâlâ eski çizim.
+
+**Bakmanı istediklerim:** Odalar birbirinden ayrışıyor mu? Sırada savaş arka planı ve kalan ufak eşyalar mı olsun, yoksa
+çizim işini burada bitirip başka bir şeye mi geçelim?
 
 ## v3.6'da yapılanlar (özel yapılar: şelale, Nemrut başları, aslanlar, zirve, höyük)
 
@@ -732,6 +760,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.7** | Ev içleri: oda türüne göre zemin, duvar süsleri ve eşyalar |
 | **v3.6** | Özel yapılar: şelale, Nemrut başları, aslanlar, zirve, höyük |
 | **v3.5** | Doğa: iklime göre ağaçlar, yeni kayalar, çimen, yollar ve su |
 | **v3.4** | Binalar: sekiz köyün her birine kendi mimarisi, ayrıntılı kapı ve pencereler |
