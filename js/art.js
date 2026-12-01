@@ -1,62 +1,289 @@
 "use strict";
 /* ============================================================
    art — programmatic creature mascots (no image assets)
+
+   drawCreature(id, cx, cy, scale, facing, mood)
+   mood (optional) picks the expression and the pose of hands and feet:
+     idle (default) · still (idle that never blinks: one-off card pictures)
+     happy · attack · hurt · tired · sick · dizzy · sleep · faint
+   Each species draws its own body in paint(); the rig above it gives every
+   one of them the same kit, all of it following the mood:
+     face(o)                    eyes with lids and brows, a mouth, sweat, Zs
+     arm / foot                 a stubby arm with a three-fingered hand, a foot with toes
+     leg / birdFoot / flipper   four-legged bodies, birds, swimmers
+   Local coordinates: body centre (0,0), about ±50, +x is the way it faces.
+   GROUND = where a species' soles are, so each one stands on its shadow.
    ============================================================ */
-/* --- creature art: simple programmatic mascots --- */
-function drawCreature(id, cx, cy, scale, facing){
+const GROUND={ tohmakan:30, caglakan:30, dutkus:34, pekmezkanat:34, sazkeler:29, sazejder:29,
+               korbaykus:42, korpuhu:42, bozkurt:38, kartilki:35, tipitilki:35, yagkurba:29, bulutkurba:29,
+               gunbas:28, kavurbas:28, komes:36, tankartal:43 };
+function drawCreature(id, cx, cy, scale, facing, mood){
   scale*=(SPECIES[id].size||1);                    // evolved forms are bigger
+  const still = mood==="still";
+  const M = (!mood || still) ? "idle" : mood;
   ctx.save();
   // soft contact shadow — grounded (does not bob with the idle sway)
   ctx.fillStyle="rgba(0,0,0,.20)";
   ctx.beginPath(); ctx.ellipse(cx, cy+46*scale, 30*scale, 8*scale, 0,0,7); ctx.fill();
-  const idleX=Math.sin(CLOCK*1.05+cx*0.045)*1.5;     // gentle, alive idle sway
-  const idleY=Math.sin(CLOCK*1.8 +cx*0.02 )*2;
-  const breath=1+Math.sin(CLOCK*2.1+cx*0.07)*0.013;  // subtle vertical breathing
+  const ph=cx*0.045;
+  let idleX=Math.sin(CLOCK*1.05+ph)*1.5;             // gentle, alive idle sway
+  let idleY=Math.sin(CLOCK*1.8 +cx*0.02 )*2;
+  let breath=1+Math.sin(CLOCK*2.1+cx*0.07)*0.013;    // subtle vertical breathing
+  let tilt=0;                                        // the whole body leans with the mood
+  if(M==="happy"){ idleY=-Math.abs(Math.sin(CLOCK*6.5+ph))*6; }                                  // hops
+  else if(M==="attack"){ tilt=0.09; }
+  else if(M==="hurt"){ tilt=-0.13; }
+  else if(M==="tired"){ idleX*=0.4; idleY=1.5+Math.sin(CLOCK*4.6)*1.2; breath=1+Math.sin(CLOCK*4.6)*0.03; tilt=0.05; }   // pants
+  else if(M==="sick"){ idleY=1+Math.sin(CLOCK*3)*1; tilt=Math.sin(CLOCK*1.5)*0.035; }
+  else if(M==="dizzy"){ tilt=Math.sin(CLOCK*3.1)*0.11; }
+  else if(M==="sleep"){ idleX=0; idleY=2; breath=1+Math.sin(CLOCK*1.3)*0.035; tilt=0.06; }
+  else if(M==="faint"){ idleX=0; idleY=0; breath=1; tilt=-0.2; }
   ctx.translate(cx+idleX, cy+idleY); ctx.scale(facing*scale, scale*breath);
+  ctx.translate(0,46); ctx.rotate(tilt); ctx.translate(0,-(GROUND[id]||46));   // lean from the feet; soles on the shadow
   const col = SPECIES[id].color;
   // volume helpers: derive light/dark tones from the species' single colour
   const shade=(h,f)=>{ const n=parseInt(h.slice(1),16), c=v=>Math.max(0,Math.min(255,v+f));
     return `rgb(${c(n>>16)},${c((n>>8)&255)},${c(n&255)})`; };
-  const dark=shade(col,-55);
+  const dark=shade(col,-55), limb=shade(col,-26);
   const bodyGrad=(x,y,r)=>{ const g=ctx.createRadialGradient(x-r*0.35,y-r*0.4,r*0.12, x,y,r*1.05);
     g.addColorStop(0,shade(col,62)); g.addColorStop(0.55,col); g.addColorStop(1,dark); return g; };
-  const blink = ((CLOCK + cx*0.013) % 3.0) < 0.12;   // occasional eye blink
-  const eye=(x,y)=>{
-    if(blink){ ctx.strokeStyle="#11161f"; ctx.lineWidth=2; ctx.beginPath();
-      ctx.moveTo(x-3.4,y); ctx.lineTo(x+3.4,y); ctx.stroke(); return; }
-    ctx.fillStyle="#11161f"; ctx.beginPath(); ctx.arc(x,y,3.4,0,7); ctx.fill();
-    ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(x-1,y-1,1.2,0,7); ctx.fill(); };
+  const INK="#11161f";
+  const blink = M==="idle" && !still && ((CLOCK + cx*0.013) % 3.4) < 0.13;   // occasional eye blink (only when calm)
+  const glance = still ? 0 : (g=> g<0.8 ? -1 : (g>3.2 && g<4.1) ? 1 : 0)((CLOCK*0.42+cx*0.011)%6.5);   // now and then a look aside
+  const sway = still ? 0 : Math.sin(CLOCK*2.2+ph);
   ctx.lineJoin="round";
+
+  /* ---------- face ---------- */
+  let faceOver=null;                                 // an evolved form can restyle its base form's face (paint(id,{…}))
+  const mouth=(x,y,w,rot,o)=>{
+    ctx.save(); ctx.translate(x,y); ctx.rotate(rot||0); ctx.lineCap="round"; ctx.lineJoin="round";
+    const mc=o.mc||INK; ctx.strokeStyle=mc; ctx.lineWidth=2;
+    const inside=(path)=>{                           // an open mouth: dark, with a tongue
+      ctx.fillStyle="#4a1a22"; ctx.beginPath(); path(); ctx.fill();
+      ctx.save(); ctx.beginPath(); path(); ctx.clip();
+      ctx.fillStyle="#f08a8a"; ctx.beginPath(); ctx.ellipse(0,w*1.05,w*0.62,w*0.5,0,0,7); ctx.fill(); ctx.restore();
+      ctx.lineWidth=1.6; ctx.beginPath(); path(); ctx.stroke(); };
+    const d=o.md||0.8;                               // how deep the smile is
+    ctx.beginPath();
+    switch(M){
+      case "happy": inside(()=>{ ctx.moveTo(-w,0); ctx.quadraticCurveTo(0,w*(d+0.9),w,0); ctx.closePath(); }); break;
+      case "attack":
+        inside(()=>ctx.ellipse(0,w*0.3,w*0.8,w*0.62,0,0,7));
+        ctx.fillStyle="#fff";                        // two small teeth
+        for(const s of [-1,1]){ ctx.beginPath(); ctx.moveTo(s*w*0.55,-w*0.2); ctx.lineTo(s*w*0.36,w*0.22); ctx.lineTo(s*w*0.16,-w*0.3); ctx.closePath(); ctx.fill(); }
+        break;
+      case "hurt": case "dizzy":
+        ctx.moveTo(-w,0); ctx.quadraticCurveTo(-w*0.5,-w*0.55,0,0); ctx.quadraticCurveTo(w*0.5,w*0.55,w,0); ctx.stroke(); break;
+      case "tired": ctx.moveTo(-w*0.7,w*0.3); ctx.quadraticCurveTo(0,-w*0.3,w*0.7,w*0.3); ctx.stroke(); break;
+      case "sick": ctx.moveTo(-w,0); ctx.lineTo(-w*0.5,-w*0.3); ctx.lineTo(0,w*0.1); ctx.lineTo(w*0.5,-w*0.3); ctx.lineTo(w,0); ctx.stroke(); break;
+      case "sleep": ctx.fillStyle="#4a1a22"; ctx.ellipse(0,w*0.25,w*0.3,w*0.36,0,0,7); ctx.fill(); break;
+      case "faint":
+        ctx.moveTo(-w*0.8,0); ctx.quadraticCurveTo(-w*0.3,-w*0.3,0,0); ctx.quadraticCurveTo(w*0.3,w*0.3,w*0.8,0); ctx.stroke();
+        ctx.fillStyle="#f08a8a"; ctx.beginPath(); ctx.ellipse(w*0.3,w*0.34,w*0.26,w*0.36,0,0,7); ctx.fill(); break;   // the tongue hangs out
+      default:
+        if(o.cat){ ctx.moveTo(-w,-w*0.1); ctx.quadraticCurveTo(-w*0.5,w*0.75,0,0); ctx.quadraticCurveTo(w*0.5,w*0.75,w,-w*0.1); }
+        else { ctx.moveTo(-w,0); ctx.quadraticCurveTo(0,w*d,w,0); }
+        ctx.stroke();
+    }
+    ctx.restore();
+  };
+  // o = { e:[[x,y],…] eye centres (one in profile, two from the front) · r eye radius · iris colour ·
+  //       m:[x,y,halfWidth] mouth (null for beaks) · ma mouth angle · md smile depth · cat: a cat's mouth ·
+  //       stern: brows always drawn · glow: colour of pupil-less spirit eyes · mc mouth colour }
+  const face=o=>{
+    if(faceOver) o=Object.assign({},o,faceOver);
+    const r=o.r||6.5, eyes=o.e, two=eyes.length>1, glow=o.glow||null, ink=glow||INK;
+    let kind = M==="happy"?"arc" : M==="hurt"?"squeeze" : M==="faint"?"cross" : M==="sleep"?"shut" : M==="dizzy"?"swirl" : "open";
+    if(kind==="open" && blink) kind="shut";
+    ctx.lineCap="round"; ctx.lineJoin="round";
+    eyes.forEach(([x,y],i)=>{
+      const side = two ? (i===0?-1:1) : 0, inn = side===0 ? 1 : -side;   // inn: the way the nose is from this eye
+      if(kind==="open"){
+        let lid=0, slant=0;                          // how much the lid covers, and how it slopes
+        if(M==="attack"){ lid=0.26; slant=0.42*inn; }
+        else if(M==="tired"){ lid=0.44; slant=-0.2*inn; }
+        else if(M==="sick"){ lid=side>=0?0.5:0.3; slant=-0.12*inn; }
+        else if(o.stern){ lid=0.16; slant=0.3*inn; }
+        const yl=-r*1.1+lid*2.2*r;
+        ctx.save(); ctx.translate(x,y);
+        ctx.save();
+        if(lid>0){ ctx.save(); ctx.rotate(slant); ctx.beginPath(); ctx.rect(-r*2.4,yl,r*4.8,r*3.4); ctx.restore(); ctx.clip(); }
+        if(glow){
+          ctx.save(); ctx.globalAlpha*=0.32; ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(0,0,r*1.45,0,7); ctx.fill(); ctx.restore();   // halo
+          ctx.fillStyle=glow; ctx.beginPath(); ctx.ellipse(0,0,r,r*0.7,0,0,7); ctx.fill();
+          ctx.fillStyle="rgba(255,255,255,.75)"; ctx.beginPath(); ctx.ellipse(0,0,r*0.45,r*0.28,0,0,7); ctx.fill();
+        } else {
+          const lx=(M==="attack"?0.3:glance*0.3)*r, ly=(M==="tired"?0.26:M==="sick"?0.16:0.05)*r;
+          ctx.fillStyle="#fbfbf4"; ctx.beginPath(); ctx.ellipse(0,0,r*0.9,r,0,0,7); ctx.fill();
+          ctx.fillStyle=o.iris||"#4a2f1a"; ctx.beginPath(); ctx.arc(lx,ly,r*0.66,0,7); ctx.fill();
+          ctx.fillStyle=INK; ctx.beginPath(); ctx.arc(lx,ly,r*0.38,0,7); ctx.fill();
+          ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(lx-r*0.22,ly-r*0.28,r*0.2,0,7); ctx.fill();
+          ctx.beginPath(); ctx.arc(lx+r*0.2,ly+r*0.22,r*0.09,0,7); ctx.fill();
+          ctx.strokeStyle=INK; ctx.lineWidth=1.3; ctx.beginPath(); ctx.ellipse(0,0,r*0.9,r,0,0,7); ctx.stroke();
+        }
+        ctx.restore();
+        if(lid>0 && !glow){ ctx.rotate(slant); ctx.strokeStyle=INK; ctx.lineWidth=2;
+          ctx.beginPath(); ctx.moveTo(-r,yl); ctx.lineTo(r,yl); ctx.stroke(); }
+        ctx.restore();
+      } else {
+        ctx.strokeStyle=ink; ctx.lineWidth=Math.max(1.5,Math.min(2.3,r*0.32)); ctx.beginPath();
+        if(kind==="shut") ctx.arc(x,y-r*0.25,r*0.85,Math.PI*0.12,Math.PI*0.88);            // ‿
+        else if(kind==="arc") ctx.arc(x,y+r*0.45,r*0.85,Math.PI*1.12,Math.PI*1.88);         // ⌒
+        else if(kind==="squeeze"){ ctx.moveTo(x-inn*r*0.75,y-r*0.62); ctx.lineTo(x+inn*r*0.55,y); ctx.lineTo(x-inn*r*0.75,y+r*0.62); }
+        else if(kind==="cross"){ ctx.moveTo(x-r*0.6,y-r*0.6); ctx.lineTo(x+r*0.6,y+r*0.6); ctx.moveTo(x+r*0.6,y-r*0.6); ctx.lineTo(x-r*0.6,y+r*0.6); }
+        else { const turns=r<5.5?8.4:12.6;
+               for(let a=0;a<=turns;a+=0.4){ const rr=a/turns*r*(r<5.5?1.05:0.85), an=a+CLOCK*5;   // a turning spiral
+                 if(a===0) ctx.moveTo(x,y); else ctx.lineTo(x+Math.cos(an)*rr,y+Math.sin(an)*rr); } }
+        ctx.stroke();
+      }
+      if(!glow && o.brow!==false){
+        ctx.strokeStyle=INK; ctx.beginPath();
+        if(M==="attack" || (o.stern && kind==="open" && M==="idle")){ ctx.lineWidth=2.4;
+          ctx.moveTo(x-inn*r*1.0,y-r*1.62); ctx.lineTo(x+inn*r*0.85,y-r*1.02); ctx.stroke(); }
+        else if(M==="tired" || M==="sick"){ ctx.lineWidth=1.8;
+          ctx.moveTo(x-inn*r*0.95,y-r*1.15); ctx.lineTo(x+inn*r*0.7,y-r*1.55); ctx.stroke(); }
+      }
+      if(M==="happy" && !glow){                      // a blush
+        ctx.fillStyle="rgba(255,110,125,.36)"; ctx.beginPath(); ctx.ellipse(x-inn*r*0.5,y+r*1.5,r*0.75,r*0.4,0,0,7); ctx.fill(); }
+    });
+    if(o.m) mouth(o.m[0],o.m[1],o.m[2],o.ma,o);
+    const [hx,hy]=eyes[eyes.length-1];
+    if(M==="tired"){                                 // a bead of sweat
+      const k=still?0.3:(CLOCK*0.9+ph)%1;
+      ctx.save(); ctx.globalAlpha*=1-k*0.7; ctx.translate(hx+r*2.3,hy-r*2+k*r*1.8);
+      ctx.fillStyle="#8fd3ff"; ctx.beginPath(); ctx.moveTo(0,-r*0.8); ctx.quadraticCurveTo(r*0.6,r*0.2,0,r*0.45); ctx.quadraticCurveTo(-r*0.6,r*0.2,0,-r*0.8); ctx.fill();
+      ctx.restore();
+    } else if(M==="sleep"){                          // Zs drifting up (drawn unmirrored, whichever way it faces)
+      for(let i=0;i<3;i++){ const k=still?(i+1)/4:((CLOCK*0.45+i/3)%1), s=2.6+k*3.4;
+        ctx.save(); ctx.globalAlpha*=Math.max(0,1-k); ctx.translate(hx+r*1.8+k*13,hy-r*2-k*24); ctx.scale(facing,1);
+        ctx.strokeStyle="#eaf0ff"; ctx.lineWidth=1.7; ctx.lineCap="round";
+        ctx.beginPath(); ctx.moveTo(-s,-s); ctx.lineTo(s,-s); ctx.lineTo(-s,s); ctx.lineTo(s,s); ctx.stroke(); ctx.restore(); }
+    }
+  };
+  const eye=(x,y)=>face({e:[[x,y]], r:4, m:null});    // older callers: one plain eye
+
+  /* ---------- hands and feet ---------- */
+  // how far an arm is raised: 0 hangs down · π/2 points sideways · π straight up.  s: −1 the back arm, +1 the front one
+  const armAngle=s=>{
+    switch(M){
+      case "happy": return 2.5+0.32*Math.sin(CLOCK*12+s);              // both up, waving
+      case "attack": return s>0 ? 1.8 : 0.9;                           // front arm thrown forward, the other drawn back
+      case "hurt": return 2.1+0.25*Math.sin(CLOCK*38+s);
+      case "dizzy": return 1.2+0.5*Math.sin(CLOCK*5+s*1.5);
+      case "sick": return s>0 ? 1.05 : 0.3;
+      case "tired": case "sleep": return 0.18;
+      case "faint": return 0.1;
+      default: return 0.55+0.1*sway*s;
+    }
+  };
+  const arm=(x,y,s,len,w,c,th,oc)=>{
+    const a = th!=null ? th : armAngle(s), ol=oc||dark;
+    if(M==="attack" && s>0 && th==null) len*=1.3;                       // the punch reaches
+    const hx=x+s*Math.sin(a)*len, hy=y+Math.cos(a)*len, dx=(hx-x)/len, dy=(hy-y)/len, hr=w*0.74;
+    ctx.lineCap="round";
+    ctx.strokeStyle=ol; ctx.lineWidth=w+2.2; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(hx,hy); ctx.stroke();
+    ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(hx,hy); ctx.stroke();
+    ctx.fillStyle=c; ctx.strokeStyle=ol; ctx.lineWidth=1.2;
+    for(const t of [-0.8,0,0.8]){ const ca=Math.cos(t), sa=Math.sin(t);    // three finger bumps round the palm
+      ctx.beginPath(); ctx.arc(hx+(dx*ca-dy*sa)*hr*1.05, hy+(dx*sa+dy*ca)*hr*1.05, hr*0.42,0,7); ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(hx,hy,hr,0,7); ctx.fill(); ctx.stroke();
+  };
+  // how high foot i is lifted: weight shifts in idle, a little dance when happy
+  const tap=i=> still ? 0 : M==="idle" ? Math.max(0,Math.sin(CLOCK*2.6+ph+i*Math.PI))*1.8
+              : M==="happy" ? Math.max(0,Math.sin(CLOCK*13+i*Math.PI))*3 : M==="hurt" ? 2.5 : 0;
+  // a foot with its sole at (x,y), toes pointing d (−1/+1)
+  const foot=(x,y,w,d,c,lift,oc)=>{
+    const ly=y-(lift||0), fx=x+d*w*0.2;
+    ctx.fillStyle=c; ctx.strokeStyle=oc||dark; ctx.lineWidth=1.3;
+    ctx.beginPath(); ctx.ellipse(fx,ly-w*0.44,w,w*0.5,0,0,7); ctx.fill(); ctx.stroke();
+    ctx.lineWidth=1.1; ctx.lineCap="round"; ctx.beginPath();
+    for(const k of [0.34,0.7]){ ctx.moveTo(fx+d*w*k,ly-w*0.56); ctx.lineTo(fx+d*w*(k+0.13),ly-w*0.12); } ctx.stroke();   // toes
+  };
+  // how a four-legged body holds leg i (0 far-back · 1 far-front · 2 near-back · 3 near-front), in radians from straight down
+  const legK=i=>{ const front=i%2===1;
+    switch(M){
+      case "attack": return front ? 0.75 : -0.25;                      // pounces
+      case "hurt": return front ? -0.35 : 0.3;
+      case "faint": return front ? 0.9 : -0.9;                         // splayed
+      case "happy": return 0.35*Math.sin(CLOCK*11+i*2.1);              // prances
+      case "tired": case "sleep": return front ? 0.2 : -0.2;
+      default: return still ? 0 : 0.07*Math.sin(CLOCK*2.4+ph+i*1.7);
+    } };
+  const leg=(x,y,len,w,c,k)=>{
+    const sx=Math.sin(k), sy=Math.cos(k), fx=x+sx*len, fy=y+sy*len, a=w*0.8, b=w*0.5;   // half-widths at hip and ankle
+    ctx.lineCap="round"; ctx.fillStyle=c; ctx.strokeStyle=dark; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(x-sy*a,y+sx*a); ctx.lineTo(x+sy*a,y-sx*a); ctx.lineTo(fx+sy*b,fy-sx*b); ctx.lineTo(fx-sy*b,fy+sx*b); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x,y,a*1.2,a*1.45,-k,0,7); ctx.fill(); ctx.stroke();                                     // haunch
+    ctx.beginPath(); ctx.ellipse(fx+w*0.35,fy+w*0.15,w*0.9,w*0.52,0,0,7); ctx.fill(); ctx.stroke();                     // paw
+    ctx.lineWidth=1; ctx.beginPath();
+    for(const t of [0.3,0.75]){ ctx.moveTo(fx+w*t,fy-w*0.15); ctx.lineTo(fx+w*(t+0.1),fy+w*0.45); } ctx.stroke();       // toes
+  };
+  // a bird's leg from (x,y): three toes forward and one back (profile), or fanned out (seen from the front)
+  const birdFoot=(x,y,len,c,front,lift)=>{
+    const fy=y+len-(lift||0);
+    ctx.strokeStyle=c; ctx.lineWidth=2.2; ctx.lineCap="round"; ctx.beginPath();
+    ctx.moveTo(x,y); ctx.lineTo(x,fy);
+    const toes = front ? [[-4.5,3],[0,4.2],[4.5,3]] : [[6.5,1.6],[4.6,3.4],[-3.6,2.4]];
+    for(const [tx,ty] of toes){ ctx.moveTo(x,fy); ctx.lineTo(x+tx,fy+ty); }
+    ctx.stroke();
+  };
+  // fins that do a hand's work: the angle swings from pointing down-back (idle) to thrown forward (attack)
+  const finA = M==="happy" ? -0.4+0.7*Math.sin(CLOCK*12) : M==="attack" ? -1.3 : M==="hurt" ? 1.25
+             : (M==="faint"||M==="sleep"||M==="tired") ? 0.12 : 0.5+0.18*sway;
+  const flipper=(x,y,len,w,c,a)=>{
+    ctx.save(); ctx.translate(x,y); ctx.rotate(a==null?finA:a);
+    ctx.fillStyle=c; ctx.strokeStyle=dark; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.ellipse(0,len*0.5,w,len*0.55,0,0,7); ctx.fill(); ctx.stroke(); ctx.restore();
+  };
+  // wings: 0 folded … 1 thrown wide
+  const wingUp = M==="happy" ? 0.5+0.5*Math.sin(CLOCK*13) : M==="attack" ? 1 : M==="hurt" ? 0.75
+               : (M==="faint"||M==="sleep"||M==="tired") ? -0.25 : 0.1+0.1*sway;
+
   // paint(id): the body of a base form, in the current colour. Evolved forms
   // (art2.js) call it and add their own parts around it.
-  const paint=id=>{
+  const paint=(id,fo)=>{
+  faceOver=fo||null;
   if(id==="kayisah"){                                   // apricot dragon
+    foot(-14,45,9,-1,limb,tap(0)); foot(14,45,9,1,limb,tap(1));
     ctx.fillStyle="#2f6b2f";                            // leaf
     ctx.beginPath(); ctx.ellipse(-6,-44,12,7,-0.5+Math.sin(CLOCK*2.4)*0.2,0,7); ctx.fill();
     ctx.fillStyle=bodyGrad(0,0,38); ctx.beginPath(); ctx.arc(0,0,38,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=2; ctx.stroke();
     ctx.strokeStyle="rgba(120,60,15,.4)"; ctx.lineWidth=2;
     ctx.beginPath(); ctx.moveTo(2,-32); ctx.quadraticCurveTo(-10,0,2,32); ctx.stroke();
-    ctx.fillStyle="rgba(255,255,255,.16)"; ctx.beginPath(); ctx.arc(-13,-13,12,0,7); ctx.fill();
-    eye(-12,-4); eye(12,-4);
-    ctx.strokeStyle="#11161f"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,9,9,0.15,Math.PI-0.15); ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.16)"; ctx.beginPath(); ctx.arc(-15,-20,11,0,7); ctx.fill();
+    arm(-34,7,-1,13,7,limb); arm(34,7,1,13,7,limb);
+    face({e:[[-13,-7],[13,-7]], r:7.5, iris:"#6a3a14", m:[0,11,8]});
   } else if(id==="tohmakan"){                           // water serpent
+    flipper(31,10,14,5,shade(col,-48));                 // the far flipper
     ctx.fillStyle=bodyGrad(8,-4,44);
     for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(-30+i*16, Math.sin(i+CLOCK*2.2)*9, 19-i*2,0,7); ctx.fill(); }
     ctx.beginPath(); ctx.arc(26,-6,22,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
-    ctx.fillStyle="rgba(255,255,255,.20)"; ctx.beginPath(); ctx.arc(20,-14,8,0,7); ctx.fill();
-    eye(20,-10); eye(33,-10);
+    ctx.fillStyle="rgba(255,255,255,.20)"; ctx.beginPath(); ctx.arc(14,-20,7,0,7); ctx.fill();
+    flipper(17,11,15,5.5,limb);
+    face({e:[[19,-11],[34,-11]], r:6.2, iris:"#1a4f8f", m:[27,4,6]});
   } else if(id==="aslatas"){                            // stone lion
+    const wag=Math.sin(CLOCK*(M==="happy"?9:3))*5;       // tail with a tuft
+    ctx.strokeStyle=shade(col,-45); ctx.lineWidth=4.5; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(-26,24); ctx.quadraticCurveTo(-50,30,-52,8+wag); ctx.stroke();
+    ctx.fillStyle="#8c7c5e"; ctx.beginPath(); ctx.ellipse(-52,5+wag,6,8,0,0,7); ctx.fill();
     ctx.fillStyle="#8c7c5e";                            // mane
     for(let a=0;a<12;a++){ const an=a/12*7+Math.sin(CLOCK*0.9)*0.07; ctx.beginPath();
       ctx.moveTo(0,0); ctx.lineTo(Math.cos(an)*48,Math.sin(an)*48);
       ctx.lineTo(Math.cos(an+.4)*40,Math.sin(an+.4)*40); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle=bodyGrad(0,0,40); roundRect(-30,-30,60,60,14); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=2; ctx.stroke();
-    eye(-12,-4); eye(12,-4);
-    ctx.fillStyle="#11161f"; ctx.beginPath(); ctx.moveTo(0,6); ctx.lineTo(-6,14); ctx.lineTo(6,14); ctx.closePath(); ctx.fill();
+    const pawC=shade(col,18);                           // front paws; one swipes when it attacks
+    const paw=(x,y)=>{ ctx.fillStyle=pawC; ctx.strokeStyle=dark; ctx.lineWidth=1.4;
+      ctx.beginPath(); ctx.ellipse(x,y,11,7.5,0,0,7); ctx.fill(); ctx.stroke();
+      ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(x-3.5,y-2); ctx.lineTo(x-3.5,y+5); ctx.moveTo(x+3.5,y-2); ctx.lineTo(x+3.5,y+5); ctx.stroke(); };
+    paw(-17,35-tap(0));
+    if(M==="attack") paw(36,2); else if(M==="happy") paw(30,12-tap(1)*3); else paw(17,35-tap(1));
+    ctx.fillStyle=INK; ctx.beginPath(); ctx.moveTo(-5.5,5); ctx.lineTo(5.5,5); ctx.lineTo(0,11.5); ctx.closePath(); ctx.fill();   // nose
+    face({e:[[-12,-7],[12,-7]], r:7, iris:"#9a6418", m:[0,13,7], cat:true});
   } else if(id==="nemralev"){                           // ember spirit
+    foot(-9,46,7,-1,"#4a3530",tap(0),"#241a18"); foot(9,46,7,1,"#4a3530",tap(1),"#241a18");   // little coal feet
     ctx.fillStyle=bodyGrad(0,-4,42); ctx.beginPath();
     ctx.moveTo(0,-42); ctx.quadraticCurveTo(34,-6,20,30);
     ctx.quadraticCurveTo(0,46,-20,30); ctx.quadraticCurveTo(-34,-6,0,-42); ctx.closePath(); ctx.fill();
@@ -64,7 +291,8 @@ function drawCreature(id, cx, cy, scale, facing){
     ctx.fillStyle="#ffd27a"; ctx.beginPath();
     ctx.moveTo(0,-18); ctx.quadraticCurveTo(15,4,8,24);
     ctx.quadraticCurveTo(0,32,-8,24); ctx.quadraticCurveTo(-15,4,0,-18); ctx.fill();
-    eye(-9,4); eye(9,4);
+    arm(-22,12,-1,12,6,shade(col,18)); arm(22,12,1,12,6,shade(col,18));
+    face({e:[[-9,2],[9,2]], r:6.5, iris:"#a8281a", m:[0,14,5.5]});
   } else if(id==="battalruh"){                          // the warrior spirit of the mound: helm, cloak, shield and blade
     const fl=Math.sin(CLOCK*2.2)*2;
     ctx.fillStyle="rgba(176,123,255,.14)"; ctx.beginPath(); ctx.arc(0,-4,52+fl,0,7); ctx.fill();          // aura
@@ -80,16 +308,22 @@ function drawCreature(id, cx, cy, scale, facing){
     ctx.fillStyle="#cfd6e4"; ctx.beginPath(); ctx.arc(0,-13,25,Math.PI,0); ctx.closePath(); ctx.fill();     // helm
     ctx.fillStyle="#e9e2ff"; ctx.beginPath(); ctx.moveTo(-4,-36); ctx.lineTo(0,-51); ctx.lineTo(4,-36); ctx.closePath(); ctx.fill();   // its spike
     ctx.fillStyle="#9aa6b8"; ctx.fillRect(-25,-15,50,4.5); ctx.fillRect(-2.5,-15,5,17);                     // brim and nose guard
-    if(blink){ ctx.strokeStyle="#fff7c2"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-14,-3); ctx.lineTo(-6,-3); ctx.moveTo(6,-3); ctx.lineTo(14,-3); ctx.stroke(); }
-    else { ctx.fillStyle="#fff7c2"; for(const ex of [-10,10]){ ctx.beginPath(); ctx.ellipse(ex,-3,4.4,3,0,0,7); ctx.fill(); } }   // eyes that glow under it
-    ctx.fillStyle="#6a5a8c"; ctx.beginPath(); ctx.arc(-25,13,14,0,7); ctx.fill();                           // round shield
+    face({e:[[-10,-3],[10,-3]], r:4.8, glow:"#fff7c2", m:null});                                           // eyes that glow under it
+    const sh = M==="attack" ? 4 : M==="hurt" ? -5 : 0;                                                    // shield arm: forward to strike, up to guard
+    ctx.fillStyle="#6a5a8c"; ctx.beginPath(); ctx.arc(-25+sh,13-Math.abs(sh),14,0,7); ctx.fill();           // round shield
     ctx.strokeStyle="#e9e2ff"; ctx.lineWidth=2; ctx.stroke();
-    ctx.fillStyle="#e9e2ff"; ctx.beginPath(); ctx.arc(-25,13,3.6,0,7); ctx.fill();
+    ctx.fillStyle="#e9e2ff"; ctx.beginPath(); ctx.arc(-25+sh,13-Math.abs(sh),3.6,0,7); ctx.fill();
+    ctx.save(); ctx.translate(20,3);                                                                       // sword arm
+    ctx.rotate(M==="attack" ? 0.75 : M==="hurt" ? -0.3 : M==="happy" ? -0.4+Math.sin(CLOCK*9)*0.12 : (M==="faint"||M==="tired") ? 0.9 : Math.sin(CLOCK*1.6)*0.04);
     ctx.lineCap="round";
-    ctx.strokeStyle="#e9e2ff"; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(24,0); ctx.quadraticCurveTo(54,-18,46,-56); ctx.stroke();   // curved blade
-    ctx.strokeStyle="#f3c23a"; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(17,5); ctx.lineTo(29,-4); ctx.stroke();                   // hilt
+    ctx.strokeStyle="#e9e2ff"; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(4,-3); ctx.quadraticCurveTo(34,-21,26,-59); ctx.stroke();   // curved blade
+    ctx.strokeStyle="#f3c23a"; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(-3,2); ctx.lineTo(9,-7); ctx.stroke();                     // hilt
+    ctx.fillStyle="#cfd6e4"; ctx.strokeStyle="#6a5a8c"; ctx.lineWidth=1.4;                                 // the gauntlet on it
+    ctx.beginPath(); ctx.arc(1,-1,5.6,0,7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-2,-4.5); ctx.lineTo(4.5,1.5); ctx.moveTo(-4,-1.5); ctx.lineTo(2,4); ctx.stroke();
+    ctx.restore();
   } else if(id==="tankartal"){                          // the stone eagle of Nemrut, lit by the dawn
-    const flap=Math.sin(CLOCK*2.6)*0.1;
+    const flap=Math.sin(CLOCK*2.6)*0.1 + Math.max(-0.2,wingUp)*0.42;
     ctx.fillStyle="rgba(255,190,110,.2)"; ctx.beginPath(); ctx.arc(0,-8,54,0,7); ctx.fill();               // the sun behind it
     for(const s of [-1,1]){ ctx.save(); ctx.scale(s,1); ctx.rotate(-flap);                                  // wings: stone, fire along the edge
       ctx.fillStyle=shade(col,-52); ctx.beginPath(); ctx.moveTo(12,-8); ctx.quadraticCurveTo(44,-46,64,-22);
@@ -104,43 +338,49 @@ function drawCreature(id, cx, cy, scale, facing){
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
     ctx.strokeStyle="rgba(0,0,0,.25)"; ctx.lineWidth=1.4;                                                  // cracks in the stone
     ctx.beginPath(); ctx.moveTo(-9,2); ctx.lineTo(-3,11); ctx.lineTo(-10,23); ctx.moveTo(9,6); ctx.lineTo(4,17); ctx.lineTo(8,26); ctx.stroke();
-    ctx.fillStyle="#f3c23a";                                                                              // talons
-    for(const tx of [-9,9]){ ctx.beginPath(); ctx.moveTo(tx-4,33); ctx.lineTo(tx,42); ctx.lineTo(tx+4,33); ctx.closePath(); ctx.fill(); }
+    birdFoot(-9,33,5,"#f3c23a",true,tap(0)); birdFoot(9,33,5,"#f3c23a",true,tap(1));                       // talons
     ctx.fillStyle=shade(col,-52); ctx.beginPath(); ctx.moveTo(-9,-34); ctx.lineTo(-2,-46); ctx.lineTo(3,-36); ctx.closePath(); ctx.fill();   // crest
     ctx.fillStyle=bodyGrad(0,-22,17); ctx.beginPath(); ctx.arc(0,-22,15,0,7); ctx.fill();                  // head
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
-    ctx.fillStyle="#f3c23a"; ctx.beginPath(); ctx.moveTo(-5.5,-19); ctx.lineTo(5.5,-19); ctx.lineTo(0,-6); ctx.closePath(); ctx.fill();   // beak
-    ctx.strokeStyle=dark; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-12,-30); ctx.lineTo(-3,-27); ctx.moveTo(12,-30); ctx.lineTo(3,-27); ctx.stroke();   // stern brows
-    eye(-7,-24); eye(7,-24);
+    const gape = (M==="attack"||M==="happy"||M==="hurt") ? 4 : 0;                                          // the beak opens to cry out
+    if(gape){ ctx.fillStyle="#b8862a"; ctx.beginPath(); ctx.moveTo(-4,-12); ctx.lineTo(4,-12); ctx.lineTo(0,-3); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle="#f3c23a"; ctx.beginPath(); ctx.moveTo(-5.5,-19); ctx.lineTo(5.5,-19); ctx.lineTo(0,-6-gape); ctx.closePath(); ctx.fill();   // beak
+    face({e:[[-7,-25],[7,-25]], r:4.8, iris:"#b8621e", stern:true, m:null});
   } else if(id==="dutkus"){                             // mulberry bird
     ctx.fillStyle=shade(col,-40); ctx.beginPath();        // tail
     ctx.moveTo(-18,4); ctx.quadraticCurveTo(-44,2,-42,20); ctx.quadraticCurveTo(-30,16,-16,14); ctx.closePath(); ctx.fill();
+    birdFoot(-3,21,9,"#caa24a",false,tap(0)); birdFoot(6,21,9,"#caa24a",false,tap(1));
     ctx.fillStyle=bodyGrad(-2,6,26); ctx.beginPath(); ctx.ellipse(-2,6,22,18,-0.15,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
-    ctx.fillStyle=shade(col,-22); ctx.beginPath(); ctx.ellipse(0,9,12,9,0.5+Math.sin(CLOCK*7)*0.25,0,7); ctx.fill();   // wing
+    ctx.fillStyle=shade(col,-22); ctx.strokeStyle=dark; ctx.lineWidth=1.2;                                 // the wing is its hand
+    ctx.save(); ctx.translate(-8,3); ctx.rotate(0.45-wingUp*1.5);
+    ctx.beginPath(); ctx.ellipse(8,6,13,8.5,0,0,7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(15,10); ctx.lineTo(21,8); ctx.moveTo(12,13); ctx.lineTo(18,13); ctx.stroke(); ctx.restore();
     ctx.fillStyle=bodyGrad(10,-15,15); ctx.beginPath(); ctx.arc(10,-14,13,0,7); ctx.fill();     // head
-    ctx.fillStyle="#f3c23a"; ctx.beginPath();             // beak
-    ctx.moveTo(22,-15); ctx.lineTo(34,-12); ctx.lineTo(22,-7); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle="#caa24a"; ctx.lineWidth=2;           // legs
-    ctx.beginPath(); ctx.moveTo(-2,22); ctx.lineTo(-2,30); ctx.moveTo(6,22); ctx.lineTo(6,30); ctx.stroke();
-    eye(12,-16);
+    ctx.strokeStyle=dark; ctx.lineWidth=1.2; ctx.stroke();
+    const gape = (M==="attack"||M==="happy"||M==="hurt") ? 5 : 0;                                // beak: opens to sing or squawk
+    ctx.fillStyle="#d99a1e"; ctx.beginPath(); ctx.moveTo(22,-11); ctx.lineTo(31,-9+gape); ctx.lineTo(22,-6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#f3c23a"; ctx.beginPath(); ctx.moveTo(22,-16); ctx.lineTo(34,-12); ctx.lineTo(22,-9.5); ctx.closePath(); ctx.fill();
+    face({e:[[14,-17]], r:5.2, m:null});
   } else if(id==="sazkeler"){                           // reed lizard
     ctx.strokeStyle=shade(col,-30); ctx.lineWidth=7; ctx.lineCap="round";
-    ctx.beginPath(); ctx.moveTo(-16,4); ctx.quadraticCurveTo(-40,2,-46,18); ctx.stroke();      // tail
-    ctx.fillStyle=shade(col,-30);
-    for(const lx of [-12,16]){ ctx.beginPath(); ctx.ellipse(lx,16,5,9,0.4,0,7); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(lx-7,15,5,9,-0.4,0,7); ctx.fill(); }
+    ctx.beginPath(); ctx.moveTo(-16,4); ctx.quadraticCurveTo(-40,2,-46,18+sway*2); ctx.stroke();      // tail
+    leg(-20,9,14,5,shade(col,-48),legK(0)); leg(9,9,14,5,shade(col,-48),legK(1));
     ctx.fillStyle=bodyGrad(0,2,32); ctx.beginPath(); ctx.ellipse(0,2,30,15,0,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
     ctx.fillStyle=shade(col,50);                          // back ridge
     for(let i=0;i<5;i++){ ctx.beginPath(); ctx.moveTo(-14+i*9,-10); ctx.lineTo(-9+i*9,-20); ctx.lineTo(-4+i*9,-10); ctx.closePath(); ctx.fill(); }
+    leg(-11,11,14,5.5,limb,legK(2)); leg(17,11,14,5.5,limb,legK(3));
     ctx.fillStyle=bodyGrad(28,-2,15); ctx.beginPath();    // head
     ctx.moveTo(20,-11); ctx.quadraticCurveTo(44,-8,42,2); ctx.quadraticCurveTo(40,11,20,12); ctx.closePath(); ctx.fill();
-    eye(34,-2);
+    ctx.strokeStyle=dark; ctx.lineWidth=1.2; ctx.stroke();
+    face({e:[[32,-3]], r:4.8, iris:"#c9962a", m:[35,5.5,4.5], ma:-0.12});
   } else if(id==="korbaykus"){                          // ember owl
-    ctx.fillStyle=shade(col,-30);                         // wings
-    ctx.beginPath(); ctx.ellipse(-22,4,11,20,0.2+Math.sin(CLOCK*3.2)*0.13,0,7); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(22,4,11,20,-0.2-Math.sin(CLOCK*3.2)*0.13,0,7); ctx.fill();
+    ctx.fillStyle=shade(col,-30); ctx.strokeStyle=dark; ctx.lineWidth=1.2;                       // wings: they spread and beat
+    const wu=Math.max(0,wingUp), wr=0.2+Math.sin(CLOCK*3.2)*0.1+wu*0.95;
+    ctx.beginPath(); ctx.ellipse(-22-wu*7,4-wu*9,11,20,wr,0,7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(22+wu*7,4-wu*9,11,20,-wr,0,7); ctx.fill(); ctx.stroke();
+    birdFoot(-7,31,5,"#caa24a",true,tap(0)); birdFoot(7,31,5,"#caa24a",true,tap(1));
     ctx.fillStyle=bodyGrad(0,6,32); ctx.beginPath(); ctx.ellipse(0,6,23,27,0,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
     ctx.fillStyle=shade(col,42); ctx.beginPath(); ctx.ellipse(0,12,12,16,0,0,7); ctx.fill();   // belly
@@ -148,70 +388,81 @@ function drawCreature(id, cx, cy, scale, facing){
     ctx.fillStyle=shade(col,-25); ctx.beginPath();        // ear tufts
     ctx.moveTo(-18,-30); ctx.lineTo(-10,-42); ctx.lineTo(-5,-27); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(18,-30); ctx.lineTo(10,-42); ctx.lineTo(5,-27); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=shade(col,48);                          // the pale discs round an owl's eyes
+    for(const s of [-1,1]){ ctx.beginPath(); ctx.arc(s*8.5,-18,9.5,0,7); ctx.fill(); }
+    const gape = (M==="attack"||M==="happy"||M==="hurt") ? 3.5 : 0;
+    if(gape){ ctx.fillStyle="#b8862a"; ctx.beginPath(); ctx.moveTo(-4,-6); ctx.lineTo(4,-6); ctx.lineTo(0,0+gape); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle="#f3c23a"; ctx.beginPath();             // beak
-    ctx.moveTo(0,-11); ctx.lineTo(-5,-3); ctx.lineTo(5,-3); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle="#caa24a"; ctx.lineWidth=2;
-    ctx.beginPath(); ctx.moveTo(-7,32); ctx.lineTo(-7,38); ctx.moveTo(7,32); ctx.lineTo(7,38); ctx.stroke();
-    eye(-8,-17); eye(8,-17);
+    ctx.moveTo(0,-11); ctx.lineTo(-5,-4); ctx.lineTo(5,-4); ctx.closePath(); ctx.fill();
+    face({e:[[-8.5,-18],[8.5,-18]], r:6.6, iris:"#f3a51e", m:null});
   } else if(id==="bozkurt"){                            // grey wolf
+    leg(-15,13,19,5.5,shade(col,-42),legK(0)); leg(13,13,19,5.5,shade(col,-42),legK(1));         // far legs
     ctx.fillStyle=shade(col,-35);
-    ctx.fillRect(-16,16,6,18); ctx.fillRect(12,16,6,18);  // far legs
-    ctx.beginPath(); ctx.moveTo(-20,2); ctx.quadraticCurveTo(-44,-4+Math.sin(CLOCK*5)*6,-40,20);  // tail (wags)
+    ctx.beginPath(); ctx.moveTo(-20,2); ctx.quadraticCurveTo(-44,-4+Math.sin(CLOCK*(M==="happy"?11:5))*6,-40,20);  // tail (wags)
     ctx.quadraticCurveTo(-30,16,-18,12); ctx.closePath(); ctx.fill();
     ctx.fillStyle=bodyGrad(-2,2,34); ctx.beginPath(); ctx.ellipse(-4,4,26,16,0,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
-    ctx.fillStyle=shade(col,-15); ctx.fillRect(-12,16,6,18); ctx.fillRect(16,16,6,18); // near legs
+    leg(-9,15,19,6,shade(col,-14),legK(2)); leg(19,15,19,6,shade(col,-14),legK(3));              // near legs
     ctx.fillStyle=bodyGrad(24,-10,18); ctx.beginPath();   // head
     ctx.moveTo(14,-18); ctx.lineTo(28,-22); ctx.lineTo(41,-5); ctx.lineTo(40,4);
     ctx.quadraticCurveTo(24,10,14,2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=1.2; ctx.stroke();
     ctx.fillStyle=shade(col,-25); ctx.beginPath();        // ear
     ctx.moveTo(16,-18); ctx.lineTo(18,-32); ctx.lineTo(27,-21); ctx.closePath(); ctx.fill();
-    ctx.fillStyle="#11161f"; ctx.beginPath(); ctx.arc(41,-1,2.4,0,7); ctx.fill(); // nose
-    eye(28,-8);
+    ctx.fillStyle=INK; ctx.beginPath(); ctx.arc(41,-1,2.4,0,7); ctx.fill(); // nose
+    face({e:[[27,-9]], r:4.8, iris:"#e0a030", m:[33,3.5,5], ma:-0.12, md:0.6});
   } else if(id==="kartilki"){                           // snow fox
     ctx.fillStyle=shade(col,-22); ctx.beginPath();        // bushy tail
-    ctx.moveTo(-16,4); ctx.quadraticCurveTo(-48,-6,-44,22); ctx.quadraticCurveTo(-34,26,-16,16); ctx.closePath(); ctx.fill();
-    ctx.fillStyle=shade(col,45); ctx.beginPath(); ctx.arc(-43,18,7,0,7); ctx.fill(); // tail tip
-    ctx.fillStyle=shade(col,-30); ctx.fillRect(-12,16,5,16); ctx.fillRect(10,16,5,16);
+    const tw=Math.sin(CLOCK*(M==="happy"?10:2.2))*3;
+    ctx.moveTo(-16,4); ctx.quadraticCurveTo(-48,-6+tw,-44,22+tw); ctx.quadraticCurveTo(-34,26,-16,16); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=shade(col,45); ctx.beginPath(); ctx.arc(-43,18+tw,7,0,7); ctx.fill(); // tail tip
+    leg(-13,13,17,5,shade(col,-52),legK(0)); leg(11,13,17,5,shade(col,-52),legK(1));
     ctx.fillStyle=bodyGrad(-2,4,30); ctx.beginPath(); ctx.ellipse(-2,4,24,15,0,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    leg(-7,14,17,5.4,shade(col,-30),legK(2)); leg(16,14,17,5.4,shade(col,-30),legK(3));          // dark socks
     ctx.fillStyle=bodyGrad(24,-8,16); ctx.beginPath();    // head
     ctx.moveTo(14,-15); ctx.lineTo(40,-3); ctx.lineTo(20,9); ctx.quadraticCurveTo(12,2,14,-15); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle=dark; ctx.lineWidth=1.2; ctx.stroke();
     ctx.fillStyle=shade(col,-25); ctx.beginPath();        // ears
     ctx.moveTo(14,-15); ctx.lineTo(12,-32); ctx.lineTo(25,-17); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(22,-13); ctx.lineTo(27,-30); ctx.lineTo(33,-11); ctx.closePath(); ctx.fill();
-    ctx.fillStyle="#11161f"; ctx.beginPath(); ctx.arc(40,-2,2.2,0,7); ctx.fill(); // nose
-    eye(24,-6);
+    ctx.fillStyle=INK; ctx.beginPath(); ctx.arc(40,-2,2.2,0,7); ctx.fill(); // nose
+    face({e:[[24,-7]], r:4.8, iris:"#3f86c8", m:[31,1.5,4], ma:-0.5, md:0.6});
   } else if(id==="yagkurba"){                           // rain frog
+    foot(-28,29,10,-1,limb,tap(0)); foot(28,29,10,1,limb,tap(1));                                 // webbed hind feet
     ctx.fillStyle=shade(col,-30); ctx.beginPath();        // hind legs
     ctx.ellipse(-24,16,12,8,0.5,0,7); ctx.fill();
     ctx.beginPath(); ctx.ellipse(24,16,12,8,-0.5,0,7); ctx.fill();
     ctx.fillStyle=bodyGrad(0,6,34); ctx.beginPath(); ctx.ellipse(0,6,30,22,0,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
     ctx.fillStyle=shade(col,38); ctx.beginPath(); ctx.ellipse(0,14,18+Math.sin(CLOCK*3.2)*1.6,11+Math.sin(CLOCK*3.2)*1.6,0,0,7); ctx.fill(); // belly (breathes)
+    const fa = M==="idle" ? 0.22+0.05*sway : null;        // front arms rest on the ground until something happens
+    arm(-15,16,-1,12,5.5,limb,fa); arm(15,16,1,12,5.5,limb,fa);
     ctx.fillStyle=bodyGrad(-11,-13,12); ctx.beginPath(); ctx.arc(-11,-14,11,0,7); ctx.fill(); // eye bumps
     ctx.fillStyle=bodyGrad(11,-13,12); ctx.beginPath(); ctx.arc(11,-14,11,0,7); ctx.fill();
-    ctx.strokeStyle="#11161f"; ctx.lineWidth=2;           // wide smile
-    ctx.beginPath(); ctx.arc(0,2,16,0.15,Math.PI-0.15); ctx.stroke();
-    eye(-11,-15); eye(11,-15);
+    face({e:[[-11,-15],[11,-15]], r:7.2, iris:"#c8641e", m:[0,3,14], md:0.5});
   } else if(id==="gunbas"){                             // sun lizard
-    ctx.fillStyle=shade(col,28);                          // sun-ray frill
+    ctx.fillStyle=shade(col,28);                          // sun-ray frill (it flares when the lizard is roused)
+    const flare = (M==="attack"||M==="happy") ? 6 : (M==="faint"||M==="tired"||M==="sleep") ? -6 : 0;
     for(let a=0;a<12;a++){ const an=a/12*7; ctx.beginPath();
-      const fr=32+Math.sin(CLOCK*3+a)*2.5;                // the frill shimmers
+      const fr=32+flare+Math.sin(CLOCK*3+a)*2.5;          // the frill shimmers
       ctx.moveTo(18,-6); ctx.lineTo(18+Math.cos(an)*fr,-6+Math.sin(an)*fr);
       ctx.lineTo(18+Math.cos(an+.45)*20,-6+Math.sin(an+.45)*20); ctx.closePath(); ctx.fill(); }
     ctx.strokeStyle=shade(col,-30); ctx.lineWidth=7; ctx.lineCap="round";
-    ctx.beginPath(); ctx.moveTo(-14,6); ctx.quadraticCurveTo(-42,4,-46,20); ctx.stroke(); // tail
-    ctx.fillStyle=shade(col,-25);
-    for(const lx of [-12,14]){ ctx.beginPath(); ctx.ellipse(lx,16,5,9,0.3,0,7); ctx.fill(); }
+    ctx.beginPath(); ctx.moveTo(-14,6); ctx.quadraticCurveTo(-42,4,-46,20+sway*2); ctx.stroke(); // tail
+    leg(-19,9,13,5,shade(col,-52),legK(0)); leg(7,9,13,5,shade(col,-52),legK(1));
     ctx.fillStyle=bodyGrad(-2,2,30); ctx.beginPath(); ctx.ellipse(-2,2,28,14,0,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
+    leg(-11,11,13,5.5,limb,legK(2)); leg(14,11,13,5.5,limb,legK(3));
     ctx.fillStyle=bodyGrad(20,-5,16); ctx.beginPath(); ctx.arc(20,-4,15,0,7); ctx.fill(); // head
-    eye(24,-6);
+    ctx.strokeStyle=dark; ctx.lineWidth=1.2; ctx.stroke();
+    face({e:[[24,-8]], r:5.4, iris:"#b8321e", m:[27,4,5], ma:-0.15});
   } else if(id==="yelyaprak"){                          // leaf / wind sprite
     ctx.strokeStyle="rgba(255,255,255,.22)"; ctx.lineWidth=2;   // wind wisps
     ctx.beginPath(); ctx.moveTo(-42,-18); ctx.quadraticCurveTo(-20,-24,-2,-15);
     ctx.moveTo(-40,28); ctx.quadraticCurveTo(-16,30,4,21); ctx.stroke();
+    ctx.strokeStyle="#5c3a1f"; ctx.lineWidth=3; ctx.lineCap="round";                              // twig legs and feet
+    for(const s of [-1,1]){ const l=tap(s<0?0:1); ctx.beginPath(); ctx.moveTo(s*5,36); ctx.lineTo(s*7,44-l); ctx.lineTo(s*13,45-l); ctx.stroke(); }
     ctx.fillStyle=bodyGrad(0,0,40); ctx.beginPath();      // leaf body
     ctx.moveTo(0,-44); ctx.quadraticCurveTo(40,-10,8,40);
     ctx.quadraticCurveTo(0,44,-8,40); ctx.quadraticCurveTo(-40,-10,0,-44); ctx.closePath(); ctx.fill();
@@ -219,12 +470,15 @@ function drawCreature(id, cx, cy, scale, facing){
     ctx.strokeStyle=shade(col,-42); ctx.lineWidth=2.5;    // mid vein + ribs
     ctx.beginPath(); ctx.moveTo(2,-40); ctx.lineTo(-2,38);
     for(let i=-3;i<=3;i++){ ctx.moveTo(0,i*9); ctx.lineTo(i<0?-15:15, i*9-7); } ctx.stroke();
-    ctx.strokeStyle="#5c3a1f"; ctx.lineWidth=3;           // stem
-    ctx.beginPath(); ctx.moveTo(-2,40); ctx.lineTo(-2,48); ctx.stroke();
-    eye(-7,-2); eye(7,-2);
+    for(const s of [-1,1]){                               // twig arms, three twig fingers each
+      const a=armAngle(s), x0=s*19, y0=8, len=(M==="attack"&&s>0)?17:13, hx=x0+s*Math.sin(a)*len, hy=y0+Math.cos(a)*len;
+      ctx.strokeStyle="#5c3a1f"; ctx.lineWidth=2.8; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(hx,hy);
+      for(const t of [-0.7,0,0.7]){ const an=Math.atan2(hy-y0,hx-x0)+t; ctx.moveTo(hx,hy); ctx.lineTo(hx+Math.cos(an)*5,hy+Math.sin(an)*5); }
+      ctx.stroke(); }
+    face({e:[[-8,-5],[8,-5]], r:6.6, iris:"#2f6b2f", m:[0,7,5.5]});
   } else if(id==="alapul"){                             // speckled trout
     ctx.fillStyle=shade(col,-34);
-    ctx.save(); ctx.translate(-28,2); ctx.rotate(Math.sin(CLOCK*5)*0.22);                    // the tail beats
+    ctx.save(); ctx.translate(-28,2); ctx.rotate(Math.sin(CLOCK*(M==="happy"?11:5))*0.22);     // the tail beats
     ctx.beginPath(); ctx.moveTo(4,0); ctx.lineTo(-20,-16); ctx.lineTo(-13,0); ctx.lineTo(-20,16); ctx.closePath(); ctx.fill(); ctx.restore();
     ctx.beginPath(); ctx.moveTo(-10,-13); ctx.lineTo(0,-30); ctx.lineTo(14,-14); ctx.closePath(); ctx.fill();   // dorsal fin
     ctx.fillStyle=bodyGrad(2,0,36); ctx.beginPath(); ctx.ellipse(2,2,34,19,0,0,7); ctx.fill();
@@ -232,17 +486,19 @@ function drawCreature(id, cx, cy, scale, facing){
     ctx.fillStyle=shade(col,62); ctx.beginPath(); ctx.ellipse(4,10,24,9,0,0,Math.PI); ctx.fill();   // pale belly
     ctx.fillStyle="#e0532f";                              // the red spots of a mountain trout
     for(const [x,y] of [[-16,-4],[-6,-8],[5,-4],[-9,3],[1,4],[13,-9]]){ ctx.beginPath(); ctx.arc(x,y,2.1,0,7); ctx.fill(); }
-    ctx.fillStyle=shade(col,-34); ctx.beginPath(); ctx.ellipse(8,13,9,5,0.5+Math.sin(CLOCK*6)*0.2,0,7); ctx.fill();   // pectoral fin
-    eye(24,-3);
-    ctx.strokeStyle="#11161f"; ctx.lineWidth=1.6; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(30,7); ctx.lineTo(35,5); ctx.stroke();
+    flipper(9,9,15,5.5,shade(col,-34));                   // the pectoral fin is its hand
+    face({e:[[23,-4]], r:5.4, iris:"#2a3a3a", m:[31,7,3.8], ma:-0.3});
   } else {                                              // komeş blob
+    foot(-11,35,8.5,-1,limb,tap(0)); foot(11,35,8.5,1,limb,tap(1));
     ctx.fillStyle=bodyGrad(0,4,30); ctx.beginPath(); ctx.ellipse(0,4,30,26,0,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
-    ctx.fillStyle="rgba(255,255,255,.14)"; ctx.beginPath(); ctx.arc(-10,-6,9,0,7); ctx.fill();
-    eye(-9,0); eye(9,0);
+    ctx.fillStyle="rgba(255,255,255,.14)"; ctx.beginPath(); ctx.arc(-13,-10,8,0,7); ctx.fill();
+    arm(-27,9,-1,11,6.5,limb); arm(27,9,1,11,6.5,limb);
+    face({e:[[-10,-3],[10,-3]], r:7, m:[0,11,6]});
   }
+  faceOver=null;
   };
   const evolved=ART2[id];
-  if(evolved) evolved({col,dark,shade,bodyGrad,eye,blink,paint}); else paint(id);
+  if(evolved) evolved({col,dark,limb,shade,bodyGrad,eye,face,arm,foot,flipper,tap,blink,paint,mood:M}); else paint(id);
   ctx.restore();
 }

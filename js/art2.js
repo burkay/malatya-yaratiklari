@@ -5,8 +5,10 @@
      h.col / h.dark           the species colour and its dark tone
      h.shade(hex,±f)          lighter / darker variant
      h.bodyGrad(x,y,r)        radial volume gradient in the species colour
-     h.eye(x,y)               a blinking eye
-     h.paint(baseId)          draw a base form's body here (in this colour)
+     h.face(o)                eyes, brows and mouth that follow the mood (art.js)
+     h.arm / h.foot / h.flipper / h.tap   the shared hands and feet
+     h.paint(baseId, faceO)   draw a base form's body here (in this colour);
+                              faceO restyles its face, e.g. {glow:"#d9c2ff"}
    Most evolutions paint their base form and grow new parts around it, so a
    line stays recognisable. Local coordinates: body centre (0,0), about ±50.
    ============================================================ */
@@ -54,7 +56,7 @@ const ART2={
     ctx.beginPath(); ctx.moveTo(14,-25); ctx.lineTo(20,-42); ctx.lineTo(27,-27); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(27,-27); ctx.lineTo(36,-40); ctx.lineTo(39,-23); ctx.closePath(); ctx.fill();
   },
-  selkagan(h){ const {col,dark,shade,bodyGrad,eye}=h;  // the flood itself: a crowned river serpent
+  selkagan(h){ const {col,dark,shade,bodyGrad}=h;  // the flood itself: a crowned river serpent
     ctx.strokeStyle="rgba(255,255,255,.28)"; ctx.lineWidth=3; ctx.lineCap="round";
     ctx.beginPath(); ctx.arc(-34,34,16,Math.PI*1.1,Math.PI*1.9); ctx.stroke();
     ctx.beginPath(); ctx.arc(30,36,12,Math.PI*1.1,Math.PI*1.9); ctx.stroke();
@@ -68,13 +70,14 @@ const ART2={
     ctx.fillStyle=shade(col,55);                         // crown fins
     for(const [x0,x1,x2,top] of [[6,12,19,-58],[18,26,32,-64],[31,39,43,-55]]){
       ctx.beginPath(); ctx.moveTo(x0,-40); ctx.lineTo(x1,top); ctx.lineTo(x2,-40); ctx.closePath(); ctx.fill(); }
+    h.flipper(20,4,17,6.5,h.limb);                        // a flipper for a hand
     ctx.fillStyle=bodyGrad(24,-26,26); ctx.beginPath(); ctx.arc(24,-26,24,0,7); ctx.fill();
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.stroke();
     ctx.fillStyle="rgba(255,255,255,.2)"; ctx.beginPath(); ctx.arc(17,-35,9,0,7); ctx.fill();
     ctx.strokeStyle=shade(col,60); ctx.lineWidth=2.5; ctx.lineCap="round";                 // whiskers
     ctx.beginPath(); ctx.moveTo(44,-20); ctx.quadraticCurveTo(58,-22,60,-8);
     ctx.moveTo(42,-14); ctx.quadraticCurveTo(54,-10,54,2); ctx.stroke();
-    eye(17,-30); eye(32,-30);
+    h.face({e:[[17,-30],[32,-30]], r:6.6, iris:"#143f78", m:[26,-15,6.5]});
   },
   // ---- Taş line ----
   aslakaya(h){ const {col,shade}=h;                    // mane grown into jagged rock
@@ -95,17 +98,14 @@ const ART2={
       ctx.moveTo(Math.cos(an-0.2)*36,Math.sin(an-0.2)*36);
       ctx.lineTo(Math.cos(an)*62,Math.sin(an)*62);
       ctx.lineTo(Math.cos(an+0.2)*36,Math.sin(an+0.2)*36); ctx.closePath(); ctx.fill(); }
-    h.paint("aslatas");
+    h.paint("aslatas",{glow:"#d9c2ff"});                                                    // spirit-lit eyes
     ctx.fillStyle=shade(col,-26); ctx.fillRect(-24,-50,48,20);                             // the keep
     ctx.fillStyle=shade(col,-8);  for(const x of [-24,-8,8]) ctx.fillRect(x,-60,16,10);     // merlons
     ctx.fillStyle=shade(col,-70); ctx.fillRect(-4,-44,8,12);                                // arrow slit
     ctx.strokeStyle=shade(col,-70); ctx.lineWidth=1.5; ctx.strokeRect(-24,-50,48,20);
-    for(const ex of [-12,12]){                                                              // spirit-lit eyes
-      ctx.fillStyle="rgba(190,140,255,.55)"; ctx.beginPath(); ctx.arc(ex,-4,6.5,0,7); ctx.fill();
-      ctx.fillStyle="#e9dcff"; ctx.beginPath(); ctx.arc(ex,-4,2.2,0,7); ctx.fill(); }
   },
   // ---- others ----
-  orcikan(h){ const {col,dark,shade,bodyGrad,eye}=h;   // walnuts on a string, dipped in molasses
+  orcikan(h){ const {col,dark,shade,bodyGrad}=h;   // walnuts on a string, dipped in molasses
     ctx.strokeStyle="#e8dcc0"; ctx.lineWidth=2.5;
     ctx.beginPath(); ctx.arc(0,-46,6,0,7); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0,-40); ctx.lineTo(0,-34); ctx.stroke();
@@ -113,13 +113,14 @@ const ART2={
       ctx.fillStyle="#8a6038"; ctx.beginPath(); ctx.ellipse(27*s,4,11,17,0.25*s,0,7); ctx.fill();
       ctx.strokeStyle="#5e3f26"; ctx.lineWidth=1.5; ctx.beginPath();
       ctx.moveTo(27*s,-11); ctx.lineTo(27*s,19); ctx.moveTo(21*s,-4); ctx.lineTo(33*s,12); ctx.stroke(); }
+    h.foot(-11,46,8.5,-1,h.limb,h.tap(0)); h.foot(11,46,8.5,1,h.limb,h.tap(1));
     ctx.fillStyle=bodyGrad(0,2,42);
     for(const [x,y,r] of [[0,-20,19],[0,2,26],[0,25,21]]){ ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); }
     ctx.strokeStyle=dark; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(0,2,26,-0.5,0.5); ctx.stroke();
     ctx.beginPath(); ctx.arc(0,2,26,Math.PI-0.5,Math.PI+0.5); ctx.stroke();
     ctx.fillStyle="rgba(255,255,255,.16)"; ctx.beginPath(); ctx.arc(-9,-24,8,0,7); ctx.fill();
-    eye(-9,-2); eye(9,-2);
-    ctx.strokeStyle="#11161f"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,8,7,0.2,Math.PI-0.2); ctx.stroke();
+    h.arm(-29,16,-1,11,6.5,h.limb); h.arm(29,16,1,11,6.5,h.limb);                           // hands below the pauldrons
+    h.face({e:[[-9,-22],[9,-22]], r:6.2, m:[0,-11,5.5]});
   },
   pekmezkanat(h){ const {col,shade}=h;                 // wings spread, dark as molasses
     for(const [dx,dy,f] of [[8,-6,-55],[0,0,-32]]){
@@ -144,12 +145,13 @@ const ART2={
     ctx.beginPath(); ctx.moveTo(24,-10); ctx.lineTo(22,-26); ctx.lineTo(31,-11); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(31,-10); ctx.lineTo(34,-24); ctx.lineTo(38,-8); ctx.closePath(); ctx.fill();
   },
-  nemrulkan(h){ const {col,eye}=h;                     // an ember spirit that put on a mountain
+  nemrulkan(h){ const {col}=h;                     // an ember spirit that put on a mountain
     const f=Math.sin(CLOCK*9)*3;
     ctx.fillStyle="#ffb43a"; ctx.beginPath(); ctx.moveTo(-15,-28);
     ctx.quadraticCurveTo(-8,-60+f,0,-40); ctx.quadraticCurveTo(9,-64-f,15,-28); ctx.closePath(); ctx.fill();
     ctx.fillStyle="#fff1a8"; ctx.beginPath(); ctx.moveTo(-7,-28);
     ctx.quadraticCurveTo(-2,-46-f,2,-36); ctx.quadraticCurveTo(6,-44+f,8,-28); ctx.closePath(); ctx.fill();
+    h.foot(-22,46,10,-1,"#5a4842",h.tap(0),"#33262a"); h.foot(22,46,10,1,"#5a4842",h.tap(1),"#33262a");   // feet of rock
     const g=ctx.createLinearGradient(0,-28,0,42);
     g.addColorStop(0,"#8a7068"); g.addColorStop(1,"#4a3a36");
     ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(-46,42); ctx.lineTo(-18,-28); ctx.lineTo(18,-28); ctx.lineTo(46,42); ctx.closePath(); ctx.fill();
@@ -158,8 +160,8 @@ const ART2={
     ctx.beginPath(); ctx.moveTo(-8,-27); ctx.quadraticCurveTo(-14,-6,-26,16);
     ctx.moveTo(8,-27); ctx.quadraticCurveTo(18,-2,12,24); ctx.stroke();
     ctx.fillStyle="#ffd27a"; ctx.beginPath(); ctx.ellipse(0,-28,18,5.5,0,0,7); ctx.fill();   // crater
-    eye(-10,8); eye(10,8);
-    ctx.strokeStyle="#ffd27a"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(0,18,8,0.2,Math.PI-0.2); ctx.stroke();
+    h.arm(-33,14,-1,13,8,"#7a6258",null,"#33262a"); h.arm(33,14,1,13,8,"#7a6258",null,"#33262a");   // fists of rock
+    h.face({e:[[-10,6],[10,6]], r:6.4, iris:"#a8281a", m:[0,20,7], mc:"#ffd27a"});
   },
   korpuhu(h){ const {col,shade}=h;                     // horned eagle-owl, silent and half spirit
     ctx.fillStyle="rgba(176,123,255,.2)"; ctx.beginPath(); ctx.ellipse(0,42,24,6,0,0,7); ctx.fill();

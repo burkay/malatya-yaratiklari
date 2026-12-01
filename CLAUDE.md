@@ -103,24 +103,19 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       HUD. Save format v4 (name, look); older saves get `starter`+`rival1`
       set so they skip the opening.
 - [x] v2.2 — **büyüme** (v2 plan, step 3; branch `v2`): ① **moves are data**:
-      one `MOVES` table (66 moves) and a per-line `learn` learnset in
-      `SPECIES`; a creature stores its own ≤4 `moves` in the roster.
-      `defaultMoves(id,lvl)` (last four learned) covers wild creatures,
-      trainers and old saves. The interim `MOVE_LV`/`TACKLE` hack is gone.
+      one `MOVES` table and a per-line `learn` learnset in `SPECIES`; a
+      creature stores its own ≤4 `moves` in the roster; `defaultMoves(id,lvl)`
+      (last four learned) covers wild creatures, trainers and old saves.
       ② **learning**: `grantExp` walks every level gained and calls
       `teachMove` (grow.js); with four moves known the player picks one to
-      forget through `ask()` — also mid-battle. ③ **evolution**: 14 new
-      species (28 total). Starters have 3 stages (Sv 16 / 30), eight others
-      2 stages; `SPECIES[id].evo = {to,lvl}`; `runEvolutions()` runs after
-      every battle's result screen (`evolveScene`, screen `evo`,
-      `drawEvo`), renaming the roster key via `applyEvolution`. ④ **dual
-      types** on six evolved forms (the chart is unchanged; multipliers
-      chain). The final starters form a real triangle: Hasatşah Meyve/Ruh,
-      Selkağan Su, Aslankale Taş/Ruh. ⑤ **art**: `drawCreature` wraps the
-      base drawings in `paint(id)`; evolved forms are `ART2[id](h)` in
-      `art2.js`, usually `h.paint(base)` plus new parts; `size` scales a
-      species. ⑥ **Yaratık Defteri** (K / 📖): `G.dex` (1 seen, 2 owned),
-      `DEX_ORDER`, screen `dex`. Saves keep `moves` per creature and `dex`.
+      forget through `ask()` — also mid-battle. ③ **evolution**:
+      `SPECIES[id].evo = {to,lvl}`; `runEvolutions()` runs after every
+      battle's result screen (`evolveScene`, screen `evo`, `drawEvo`),
+      renaming the roster key via `applyEvolution`. ④ **dual types** on six
+      evolved forms (multipliers chain): Hasatşah Meyve/Ruh, Selkağan Su,
+      Aslankale Taş/Ruh form a triangle. ⑤ **art**: base forms in
+      `paint(id)`, evolved forms `ART2[id](h)`; `size` scales a species.
+      ⑥ **Yaratık Defteri** (K): `G.dex` (1 seen, 2 owned), `DEX_ORDER`.
 - [x] v2.3 — **görsel dünya** (v2 plan, step 4; branch `v2`): ① `scenery.js`
       owns the outdoors. Ground: `grassBase` (hash-varied, no checkerboard),
       `drawPathTile` (joins neighbours, rounded ends), `drawWater` (banks +
@@ -263,9 +258,13 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       doubled on load. Layouts were scaled by rule, not redrawn by hand.
       **v3.1.1** (user: friendlier result screen): battle.js `buildResult` —
       a row per creature (`G.sum.*` by party slot), loot chips, a catch card.
-- [ ] **v2 improvement plan — agreed 2026-11-30; every version v2.0–v3.1 is done.**
-      Left, the user's call: merge `v2` into `main`, serve Pages from `main`.
-      `PLAN.md` (Turkish) has every decision. Rules overriding older notes:
+- [x] v3.2 — **creature art** (user: "hands, face, feet, expressions").
+      `drawCreature(…, mood)`: a shared rig in art.js (`face`, `arm`, `foot`,
+      `leg`, `birdFoot`, `flipper`) used by all 31; `moodOf(c,foe)` in
+      battle.js picks idle/happy/attack/hurt/tired/sick/dizzy/sleep/faint
+      (`castT`, `hurtT` timers); card pictures pass `"still"`.
+- [ ] **v2 plan (2026-11-30): all of v2.0–v3.2 done.** Left, the user's call:
+      merge `v2` into `main`. `PLAN.md` (Turkish) has every decision. Rules:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
         version only after the user approves it. Stop after each version.
       - Single-file rule is lifted for v2: no build, no deps, but plain
@@ -303,7 +302,7 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   - `tools/audio-harness.js` is a dev tool for measuring renders; the game
     does not load it.
   - `docs/HISTORY.md` — the per-version notes of v0.1–v1.9.
-  - `art.js` — `drawCreature` + the base forms' drawings (`paint`).
+  - `art.js` — `drawCreature`, the face/limb rig, base forms (`paint`).
   - `art2.js` — `ART2`: drawings of the evolved forms.
   - `story.js` — dialogue box (`say`/`ask`), story flags.
   - `battle.js` — Gen-1 math, arena (`BT`,`bg`,`drawBattle`), HUD sync,
@@ -343,8 +342,9 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   `types` — one or two of the 5 in `TYPES`, `color`, `catch`, `blurb`,
   `learn`, optional `evo`/`size`) **and** to `DEX_ORDER`. A base form needs a
   branch inside `paint` in `art.js`; an evolved form needs an `ART2` entry in
-  `art2.js` (prefer `h.paint(base)` + new parts so the line stays
-  recognisable; use `h.bodyGrad`/`h.shade`, keep within about ±60 px).
+  `art2.js` (prefer `h.paint(base)` + new parts; keep within about ±60 px).
+  Give it a `face({…})`, limbs from the rig and, if its soles are above
+  y=46, a `GROUND` entry; look at it in every mood before shipping.
   Check dual types against the chart: Meyve/Taş has no weakness at all.
 - New moves: add to `MOVES` (id → `mkMove(...)`), then reference the id in a
   learnset. A line shares one learnset (evolved forms use `learn:"<base>"`);

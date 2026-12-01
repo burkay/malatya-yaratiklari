@@ -130,7 +130,7 @@ function drawEvo(){
     drawCreature(flick?e.from:e.to, x, y, 1.5*(1+0.05*Math.sin(t*16)), 1);
     glow(0.3+0.7*k);
   } else {
-    drawCreature(e.to, x, y, 1.5, 1);
+    drawCreature(e.to, x, y, 1.5, 1, "happy");
     glow(Math.max(0,1-t/0.9));
     drawParts(false,0,0);
   }

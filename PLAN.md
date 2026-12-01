@@ -1,8 +1,53 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1 ve v3.1.1 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.2'de yapılanlar (yaratık çizimleri: yüz, el, ayak, mimik)
+
+PixiJS fikrini konuşurken söylediğin: "Çizimleri daha iyileştirmek gerek. El, yüz, ayaklar, mimikler." PixiJS çizimi kendiliğinden
+güzelleştirmediği için bu sürüm PixiJS'siz, doğrudan yaratıkların çizimine yapıldı. 31 yaratığın hepsi elden geçti.
+
+**Yüz**
+- Gözler artık nokta değil: akı, renkli irisi, bebeği ve parıltısı olan gözler. Her türün iris rengi kendine göre
+  (baykuşta kehribar, kar tilkisinde buz mavisi, yaprakta yeşil).
+- Göz kapağı ve kaş var; ara sıra göz kırpıyor, ara sıra yana bakıyorlar.
+- Her yaratığın ağzı var (gagalılar hariç; onların gagası açılıp kapanıyor). Aslanların kedi ağzı ve burnu var.
+
+**El ve ayak**
+- İki ayaklılar (Kayışah, Kömeş, Nemralev, Orcikan, Nemrulkan…): üç parmaklı elleri olan kollar ve parmaklı ayaklar.
+- Dört ayaklılar (Bozkurt, Kartilki, Sazkeler, Günbaş ve evrimleri): çubuk yerine kalçası ve patisi olan bacaklar.
+- Kuşlar: üç parmaklı kuş ayakları; kanat el gibi kalkıp iniyor. Balık ve yılanlar: el işi gören yüzgeçler.
+- Aslataş: ön patiler ve püsküllü kuyruk. Yelyaprak: dal kollar ve bacaklar. Battalruh: kabzayı tutan zırhlı el.
+- Herkes artık gölgesinin üstünde duruyor (kertenkeleler ve kurbağa havada asılı duruyordu).
+
+**Mimikler** (savaşta kendiliğinden değişir)
+
+| Durum | Yüz | Beden |
+|---|---|---|
+| Sakin | göz kırpar, etrafa bakar | kollar sallanır, ayak değiştirir |
+| Saldırırken | çatık kaş, açık ağız, dişler | öne eğilir, ön kol ileri fırlar |
+| Darbe alınca | sıkılmış gözler `> <`, titrek ağız | geri yaslanır, kollar havaya |
+| Canı azalınca | yarı kapalı göz, ter damlası | soluk soluğa, kollar sarkar |
+| Zehirli / yanık / felç | düşük kaş, zikzak ağız | hafif sallanır |
+| Kafası karışık | dönen sarmal gözler | sağa sola yalpalar |
+| Uyurken | kapalı göz, yükselen Z'ler | derin nefes |
+| Bayılınca | çarpı gözler, dışarıda dil | yana devrilir |
+| Rakip bayılınca | gülen gözler, al yanak | zıplar, kollar havada |
+
+- Aynı mimikler başka ekranlarda da kullanılıyor: takım ekranında bayılmış yaratık baygın görünür, savaş sonu ekranında seviye
+  atlayan sevinir, evrim sahnesinin sonunda yeni biçim sevinir.
+
+**Denenenler:** 31 yaratığın hepsini yan yana çizip tek tek baktım; dokuz mimiği dört yaratıkta yan yana, sekiz yaratıkta
+saldırı ve sevinç pozunda gördüm; savaş, açılış, takım ekranında yerlerine oturdular. Bu sefer sonucu gözümle görebildim
+(sesin aksine); ama hareketin akıcılığını yalnızca tek tek karelerden değerlendirdim, telefonda da bakmadım.
+
+**Bilmen gerekenler:** Gövde biçimleri aynı kaldı; değişen yüzler, uzuvlar ve pozlar. Yılan ve balığa ayak eklemedim
+(yüzgeç verdim), hayalet Battalruh'a da. Köylüler, oyuncu ve harita çizimlerine dokunmadım.
+
+**Bakmanı istediklerim:** Gözler ve eller istediğin gibi mi, yoksa fazla "çizgi film" mi oldu? Beğenmediğin yaratık hangisi?
+Sıradaki adım köylüler ve oyuncu mu olsun?
 
 ## v3.1.1'de yapılanlar (savaş sonu ekranı)
 
@@ -557,6 +602,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.2** | Yaratık çizimleri: yeni gözler ve ağızlar, eller, ayaklar, dokuz mimik |
 | **v3.1.1** | Savaş sonu ekranı: yaratık satırları, TP çubukları, ganimet etiketleri |
 | **v3.1** | Köyler 2 kat büyük, kayıt taşları, dört köy olayı, altı yan görev, koşma |
 | **v3.0** | Oyun sonu: arena, Nemrut'ta gün doğumu (Tankartal), Defter ödülleri, görev listesi; PWA (kurulum, çevrimdışı); Battalruh çizimi, efekt sesleri |

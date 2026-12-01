@@ -51,7 +51,7 @@ function makeCombatant(id, opts){
     exp, expCur:xpForLevel(lvl), expNext:xpForLevel(lvl+1),
     moveIds, moves: buildMoves(moveIds),
     types: sp.types,
-    shakeT:0, flashT:0, faintT:0,
+    shakeT:0, flashT:0, faintT:0, castT:0, hurtT:0,
   };
 }
 function stageMul(st){ return st>=0 ? (2+st)/2 : 2/(2-st); }
@@ -236,6 +236,19 @@ function addFloater(c, txt, opt){
                   txt, col:opt.col||"#fff", big:!!opt.big });
 }
 
+// What a creature's face, hands and feet show right now (the moods of art.js).
+function moodOf(c, foe){
+  if(c.faintT>0) return "faint";
+  if(c.hurtT>0) return "hurt";
+  if(c.hp<=0) return "faint";
+  if(c.castT>0 || c.lungeT>0) return "attack";
+  if(c.status==="slp") return "sleep";
+  if(c.volat && c.volat.conf>0) return "dizzy";
+  if(c.status) return "sick";
+  if(foe && foe.hp<=0) return "happy";
+  if(c.hp/c.maxHp<0.25) return "tired";
+  return "idle";
+}
 // Draws the whole battle scene: backdrop, both creatures, VFX, floaters.
 function drawBattle(){
   // damage-scaled screen shake (decays over SHAKE.t)
@@ -257,13 +270,13 @@ function drawBattle(){
     const eIn=(e.enterT||0)*(e.enterT||0)*300, pIn=(p.enterT||0)*(p.enterT||0)*300;   // slide in from the sides
     const eCX=BT.eX-eLu*30+eIn, eCY=BT.eY+eLu*12, pCX=BT.pX+pLu*30-pIn, pCY=BT.pY-pLu*12;
     ctx.save(); if(e.faintT>0) ctx.globalAlpha=1-e.faintT;
-    drawCreature(e.id, eCX+eShake, eCY+eY, e.faintT>0?BT.eS-e.faintT*.5:BT.eS, -1);
+    drawCreature(e.id, eCX+eShake, eCY+eY, e.faintT>0?BT.eS-e.faintT*.5:BT.eS, -1, moodOf(e,p));
     ctx.restore();
     if(e.flashT>0){ ctx.save(); ctx.globalAlpha=e.flashT; ctx.fillStyle="#fff";
       ctx.beginPath(); ctx.arc(eCX,eCY,50,0,7); ctx.fill(); ctx.restore(); }
 
     ctx.save(); if(p.faintT>0) ctx.globalAlpha=1-p.faintT;
-    drawCreature(p.id, pCX+pShake, pCY+pY, p.faintT>0?BT.pS-p.faintT*.6:BT.pS, 1);
+    drawCreature(p.id, pCX+pShake, pCY+pY, p.faintT>0?BT.pS-p.faintT*.6:BT.pS, 1, moodOf(p,e));
     ctx.restore();
     if(p.flashT>0){ ctx.save(); ctx.globalAlpha=p.flashT; ctx.fillStyle="#fff";
       ctx.beginPath(); ctx.arc(pCX,pCY,64,0,7); ctx.fill(); ctx.restore(); }
@@ -282,7 +295,7 @@ function drawBattle(){
   drawAmbient();                                   // same day/night tint in the arena
 }
 
-async function animHit(c){ c.shakeT=0.35; c.flashT=1; await waitHp(c); }
+async function animHit(c){ c.shakeT=0.35; c.flashT=1; c.hurtT=0.85; await waitHp(c); }
 function waitHp(c){ return new Promise(res=>{
   const iv=setInterval(()=>{ if(Math.abs(c.dispHp-c.hp)<0.6){c.dispHp=c.hp;clearInterval(iv);res();} }, 16);
 });}
@@ -527,6 +540,7 @@ async function applyMove(att, def, move, attackerIsPlayer){
   }
 
   if(move.kind==="damage"){
+    att.castT=0.65;                              // the attacker's face and arms (moodOf)
     if(move.type==="Yalın") att.lungeT=0.3;      // plain moves lunge; typed moves send something over
     else att.flashT=0.3;
     moveSound(move);
@@ -820,7 +834,7 @@ function resultRow(i){
   const c=G.partyMon[i], s=G.sum.start[i], up=c.level>s.level, learned=G.sum.learned[i]||[];
   const row=document.createElement("div"); row.className="res-row"+(up?" up":"");
   const cv=previewCanvas(46,42);
-  withCtx(cv.getContext("2d"), ()=>drawCreature(c.id, 23, 23, 0.4/(c.sp.size||1), 1));
+  withCtx(cv.getContext("2d"), ()=>drawCreature(c.id, 23, 23, 0.4/(c.sp.size||1), 1, up?"happy":"still"));
   const main=document.createElement("div"); main.className="res-main";
   const left = c.level>=100 ? "En yüksek seviyede"
              : `Sonraki seviyeye <b>${xpForLevel(c.level+1)-c.exp} TP</b>`;
@@ -845,7 +859,7 @@ function buildResult(r){
   mon.innerHTML=""; rows.innerHTML=""; loot.innerHTML="";
   if(r.mon){
     const sp=SPECIES[r.mon.id], cv=previewCanvas(96,84);
-    withCtx(cv.getContext("2d"), ()=>drawCreature(r.mon.id,48,45,0.8/(sp.size||1),1));
+    withCtx(cv.getContext("2d"), ()=>drawCreature(r.mon.id,48,45,0.8/(sp.size||1),1,"still"));
     const d=document.createElement("div");
     d.innerHTML=`<div class="nm">${sp.name} <span class="lv">Sv ${r.mon.level}</span></div>`+
                 `<div class="ty">${sp.types.join(" / ")}</div>`+

@@ -113,6 +113,8 @@ function loop(now){
     if(c.shakeT>0) c.shakeT=Math.max(0,c.shakeT-dt);
     if(c.flashT>0) c.flashT=Math.max(0,c.flashT-dt*3);
     if(c.lungeT>0) c.lungeT=Math.max(0,c.lungeT-dt);
+    if(c.castT>0) c.castT=Math.max(0,c.castT-dt);
+    if(c.hurtT>0) c.hurtT=Math.max(0,c.hurtT-dt);
     if(c.enterT>0) c.enterT=Math.max(0,c.enterT-dt*2.4*bs);
     if(c.dispHp!==c.hp){
       const d=c.hp-c.dispHp, step=Math.sign(d)*Math.max(0.4, Math.abs(d))*dt*4*bs;
@@ -191,7 +193,7 @@ function buildSelect(){
     const card=document.createElement("div"); card.className="choice";
     const c=previewCanvas(120,104);
     card.appendChild(c);
-    withCtx(c.getContext("2d"), ()=>drawCreature(id,60,56,1.0/(sp.size||1),1));   // mascot preview
+    withCtx(c.getContext("2d"), ()=>drawCreature(id,60,56,1.0/(sp.size||1),1,"still"));   // mascot preview
     const nm=document.createElement("div"); nm.className="nm"; nm.textContent=sp.name;
     const ty=document.createElement("div"); ty.className="ty";
     ty.textContent=sp.types.join("/")+" türü";
@@ -232,7 +234,7 @@ function partyCard(id, inParty){
   if(fainted) card.style.opacity="0.55";
   const c=previewCanvas(96,84);
   card.appendChild(c);
-  withCtx(c.getContext("2d"), ()=>drawCreature(id,48,45,0.8/(sp.size||1),1));
+  withCtx(c.getContext("2d"), ()=>drawCreature(id,48,45,0.8/(sp.size||1),1, fainted?"faint":"still"));
   const nm=document.createElement("div"); nm.className="nm"; nm.textContent=sp.name;
   const ty=document.createElement("div"); ty.className="ty"; ty.textContent=sp.types.join("/")+" türü";
   const st=document.createElement("div"); st.className="st";
@@ -286,7 +288,7 @@ function dexCard(id, n){
   }
   const c=previewCanvas(96,84);
   card.appendChild(c);
-  withCtx(c.getContext("2d"), ()=>drawCreature(id,48,45,0.8/(sp.size||1),1));
+  withCtx(c.getContext("2d"), ()=>drawCreature(id,48,45,0.8/(sp.size||1),1,"still"));
   const nm=document.createElement("div"); nm.className="nm"; nm.textContent=sp.name;
   const ty=document.createElement("div"); ty.className="ty"; ty.textContent=sp.types.join(" / ");
   card.append(nm,ty);
