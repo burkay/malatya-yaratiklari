@@ -28,30 +28,67 @@ function rr4(x,y,w,h,r){
 }
 
 /* ---------- ground ---------- */
+// shadeHex with a memo: ground and trees ask for the same few tones every frame
+const TONES={};
+function tone(hex,f){ const k=hex+f; return TONES[k] || (TONES[k]=shadeHex(hex,f)); }
+const climOf=()=>(AREAS[AREA]||{}).climate;
+const PATH_COL={iliman:"#caa86a", kanyon:"#b9ad8e", volkanik:"#93806a", bozkir:"#d2b77c", karli:"#d8cdb4", yagmurli:"#94876a", sicak:"#e0c48a", ruzgarli:"#c2ad7c"};
 function grassBase(sx,sy,gx,gy){
-  const h=hash2(gx,gy);
+  const h=hash2(gx,gy), h2=(h*97)%1, fl=CLIM.flora;
   ctx.fillStyle=CLIM.grassA; ctx.fillRect(sx,sy,TILE,TILE);
   if(h<0.5){                                           // soft lighter patch instead of a checkerboard
     ctx.fillStyle=CLIM.grassB; ctx.beginPath();
-    ctx.ellipse(sx+8+h*46, sy+9+((h*97)%1)*24, 12, 7, h*3, 0, 7); ctx.fill();
+    ctx.ellipse(sx+8+h*46, sy+9+h2*24, 12, 7, h*3, 0, 7); ctx.fill();
   }
-  ctx.fillStyle="rgba(0,0,0,.07)";                      // a tuft
-  const tx=sx+5+((h*53)%1)*27, ty=sy+7+((h*31)%1)*25;
-  ctx.fillRect(tx,ty,2,5); ctx.fillRect(tx+4,ty+1,2,4);
+  if(fl==="snow"){                                     // snow: blue hollows and a glint
+    ctx.fillStyle="rgba(120,160,200,.16)"; ctx.beginPath(); ctx.ellipse(sx+10+h2*20,sy+26-h*14,7,2.6,0,0,7); ctx.fill();
+    if(h>0.7){ ctx.fillStyle="rgba(255,255,255,.9)"; ctx.fillRect(sx+6+h2*26,sy+8+h*20,1.6,1.6); }
+    return;
+  }
+  if(fl==="ember"){                                    // scorched earth: cracks and cinders
+    const cx=sx+8+h*20, cy=sy+9+h2*16;
+    ctx.strokeStyle="rgba(40,20,10,.22)"; ctx.lineWidth=1; ctx.beginPath();
+    ctx.moveTo(cx,cy); ctx.lineTo(cx+6,cy+4); ctx.lineTo(cx+4,cy+10); ctx.moveTo(cx+6,cy+4); ctx.lineTo(cx+12,cy+3); ctx.stroke();
+    if(h>0.6){ ctx.fillStyle="rgba(30,18,14,.35)"; ctx.beginPath(); ctx.arc(sx+30-h2*18,sy+30-h*14,1.6,0,7); ctx.fill(); }
+    return;
+  }
+  const tuft=(x,y,c)=>{ ctx.fillStyle=c; ctx.beginPath();   // three blades
+    ctx.moveTo(x,y); ctx.lineTo(x-1.2,y-5.5); ctx.lineTo(x+1,y); ctx.lineTo(x+2.6,y-6.5); ctx.lineTo(x+3.2,y);
+    ctx.lineTo(x+5.8,y-4.5); ctx.lineTo(x+5.2,y); ctx.closePath(); ctx.fill(); };
+  tuft(sx+4+((h*53)%1)*27, sy+12+((h*31)%1)*22, fl==="steppe" ? "rgba(90,70,20,.22)" : "rgba(0,40,0,.16)");
+  tuft(sx+30-h2*24, sy+34-((h*19)%1)*20, "rgba(255,255,255,.13)");
+  if(h>0.86 && fl!=="steppe"){                         // a daisy or a buttercup now and then
+    ctx.fillStyle=h>0.93 ? "#fff6d8" : "#ffe27a"; ctx.beginPath(); ctx.arc(sx+12+h2*16,sy+10+h2*18,1.5,0,7); ctx.fill();
+  } else if(h<0.07){                                   // or a pebble
+    ctx.fillStyle="rgba(0,0,0,.14)"; ctx.beginPath(); ctx.ellipse(sx+10+h2*20,sy+28,2.6,1.6,0,0,7); ctx.fill();
+  }
 }
 function drawWater(sx,sy,gx,gy){
+  const h=hash2(gx*3+5,gy*5+1), cl=climOf();
   ctx.fillStyle=CLIM.water; ctx.fillRect(sx,sy,TILE,TILE);
-  ctx.strokeStyle="rgba(255,255,255,.22)"; ctx.lineWidth=2;
   const ph=CLOCK*1.7+(gx*7+gy*13)*0.6;                  // per-tile phase → no lockstep shimmer
-  for(let i=0;i<3;i++){ const yy=sy+9+i*11+Math.sin(ph+i*2.1)*1.6; ctx.beginPath();
-    ctx.moveTo(sx+4,yy); ctx.quadraticCurveTo(sx+TILE/2,yy+4+Math.sin(ph*1.3+i)*2,sx+TILE-4,yy); ctx.stroke(); }
+  ctx.strokeStyle="rgba(255,255,255,.22)"; ctx.lineWidth=1.6; ctx.lineCap="round";
+  for(let i=0;i<3;i++){ const yy=sy+8+i*12+Math.sin(ph+i*2.1)*1.6, x0=sx+4+((i*13+gx*5)%9), len=14+((i*7+gy*3)%10);
+    ctx.beginPath(); ctx.moveTo(x0,yy); ctx.quadraticCurveTo(x0+len/2,yy+2.5+Math.sin(ph*1.3+i)*1.6,x0+len,yy); ctx.stroke(); }
+  const g=(CLOCK*0.7+h*5)%1;                            // a glint of sun
+  if(h>0.5 && g<0.3){ ctx.fillStyle=`rgba(255,255,255,${(0.75*(1-g/0.3)).toFixed(2)})`; ctx.fillRect(sx+8+h*22,sy+6+((h*41)%1)*26,2,2); }
   const land=(dx,dy)=>{ const n=tileAt(gx+dx,gy+dy); return n!==T_WATER && n!==T_BRIDGE && n!==-1; };
-  if(land(0,-1)){ ctx.fillStyle="rgba(0,0,0,.2)"; ctx.fillRect(sx,sy,TILE,6); }      // the bank's shade
-  ctx.fillStyle="rgba(255,255,255,.3)";                                                  // foam along the shore
-  if(land(0,-1)) ctx.fillRect(sx,sy+5,TILE,2);
-  if(land(0,1))  ctx.fillRect(sx,sy+TILE-3,TILE,3);
-  if(land(-1,0)) ctx.fillRect(sx,sy,3,TILE);
-  if(land(1,0))  ctx.fillRect(sx+TILE-3,sy,3,TILE);
+  const N=land(0,-1), S=land(0,1), W=land(-1,0), E=land(1,0);
+  if(!N && !S && !W && !E){                             // open water: an ice floe or a lily pad now and then
+    if(cl==="karli"){ if(h>0.72){ ctx.fillStyle="rgba(240,248,255,.82)"; ctx.beginPath(); ctx.ellipse(sx+20+Math.sin(ph*0.3)*2,sy+20,9,5,h*3,0,7); ctx.fill(); } }
+    else if(cl!=="volkanik" && h>0.84){ const lx=sx+14+h*10, ly=sy+16+((h*29)%1)*10+Math.sin(ph*0.5)*0.8;
+      ctx.fillStyle="#3f8a4a"; ctx.beginPath(); ctx.moveTo(lx,ly); ctx.arc(lx,ly,6,0.35,6.0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#56a45c"; ctx.beginPath(); ctx.arc(lx-1.5,ly-1.5,2.6,0,7); ctx.fill();
+      if(h>0.93){ ctx.fillStyle="#ffd6e4"; ctx.beginPath(); ctx.arc(lx+2,ly+1,2.1,0,7); ctx.fill();
+        ctx.fillStyle="#f3d23a"; ctx.beginPath(); ctx.arc(lx+2,ly+1,0.8,0,7); ctx.fill(); } }
+  }
+  if(N){ ctx.fillStyle="rgba(0,0,0,.2)"; ctx.fillRect(sx,sy,TILE,6); }               // the bank's shade
+  ctx.fillStyle="rgba(255,255,255,.34)";                                              // foam that breathes along the shore
+  const f=1.5+Math.sin(ph)*0.35;
+  if(N) for(let i=0;i<4;i++){ ctx.beginPath(); ctx.ellipse(sx+5+i*10,sy+6.6+((i+gx)%2)*0.8,5.2,f,0,0,7); ctx.fill(); }
+  if(S) for(let i=0;i<4;i++){ ctx.beginPath(); ctx.ellipse(sx+5+i*10,sy+TILE-2.4-((i+gx)%2)*0.8,5.2,f,0,0,7); ctx.fill(); }
+  if(W) for(let i=0;i<4;i++){ ctx.beginPath(); ctx.ellipse(sx+2.2+((i+gy)%2)*0.8,sy+5+i*10,f,5.2,0,0,7); ctx.fill(); }
+  if(E) for(let i=0;i<4;i++){ ctx.beginPath(); ctx.ellipse(sx+TILE-2.2-((i+gy)%2)*0.8,sy+5+i*10,f,5.2,0,0,7); ctx.fill(); }
 }
 function drawPathTile(sx,sy,gx,gy){
   const p=(dx,dy)=>{ const n=tileAt(gx+dx,gy+dy); return n===-1 || PATHLIKE.has(n); };
@@ -59,11 +96,18 @@ function drawPathTile(sx,sy,gx,gy){
   const x=sx+(w?0:I), y=sy+(n?0:I), wd=TILE-(w?0:I)-(e?0:I), ht=TILE-(n?0:I)-(s?0:I);
   const rad=[(!n&&!w)?R:0,(!n&&!e)?R:0,(!s&&!e)?R:0,(!s&&!w)?R:0];
   ctx.fillStyle="rgba(0,0,0,.16)"; rr4(x,y+2,wd,ht,rad); ctx.fill();                   // worn edge
-  ctx.fillStyle=CLIM.flora==="snow" ? "#d8cdb4" : "#caa86a"; rr4(x,y,wd,ht,rad); ctx.fill();
-  const h=hash2(gx+11,gy+5);
-  ctx.fillStyle="rgba(0,0,0,.12)";
-  ctx.beginPath(); ctx.arc(sx+9+h*22,sy+10+((h*71)%1)*20,1.8,0,7);
+  ctx.fillStyle=PATH_COL[climOf()]||"#caa86a"; rr4(x,y,wd,ht,rad); ctx.fill();
+  const h=hash2(gx+11,gy+5), h2=(h*71)%1;
+  ctx.fillStyle="rgba(0,0,0,.12)";                                                     // pebbles
+  ctx.beginPath(); ctx.arc(sx+9+h*22,sy+10+h2*20,1.8,0,7);
   ctx.arc(sx+28-h*14,sy+29-((h*37)%1)*12,1.4,0,7); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.16)"; ctx.beginPath(); ctx.arc(sx+18+h2*14,sy+20-h*10,1.2,0,7); ctx.fill();
+  if(CLIM.flora!=="snow" && CLIM.flora!=="ember"){                                     // grass creeping in over the open edges
+    ctx.fillStyle=CLIM.grassB;
+    const blade=(bx,by,d)=>{ ctx.beginPath(); ctx.moveTo(bx-2.2,by); ctx.lineTo(bx,by+d*5.5); ctx.lineTo(bx+2.2,by); ctx.closePath(); ctx.fill(); };
+    if(!n){ blade(sx+8+h*24,sy+I,1); if(h>0.4) blade(sx+30-h2*18,sy+I,1); }
+    if(!s){ blade(sx+10+h2*22,sy+TILE-I,-1); if(h<0.6) blade(sx+28-h*16,sy+TILE-I,-1); }
+  }
 }
 function drawBridgeTile(sx,sy){
   ctx.fillStyle="#8a5a2f"; ctx.fillRect(sx+2,sy,TILE-4,TILE);
@@ -81,57 +125,117 @@ function drawGround(t,sx,sy,gx,gy){
 }
 
 /* ---------- tall things on single tiles ---------- */
+// Which tree grows here: every climate has its own one or two.
 function treeKind(h){
-  const c=AREAS[AREA].climate;
+  const c=climOf();
   if(c==="karli") return "pine";
-  if(c==="bozkir"||c==="ruzgarli") return h<0.55 ? "poplar" : "round";
   if(c==="volkanik") return "charred";
+  if(c==="kanyon") return h<0.45 ? "willow" : "round";
+  if(c==="yagmurli") return h<0.3 ? "willow" : "round";
+  if(c==="bozkir") return h<0.55 ? "poplar" : "dry";
+  if(c==="ruzgarli") return h<0.5 ? "poplar" : "round";
+  if(c==="sicak") return h<0.6 ? "umbrella" : "round";
   return "round";
 }
+// a crown of leaves: every blob gets shade underneath, a lit side and a highlight
+function leafy(cx,cy,blobs,A,B){
+  ctx.fillStyle=tone(A,-28); for(const [dx,dy,r] of blobs){ ctx.beginPath(); ctx.arc(cx+dx+1.5,cy+dy+2.6,r,0,7); ctx.fill(); }
+  ctx.fillStyle=A;           for(const [dx,dy,r] of blobs){ ctx.beginPath(); ctx.arc(cx+dx,cy+dy,r,0,7); ctx.fill(); }
+  ctx.fillStyle=B;           for(const [dx,dy,r] of blobs){ ctx.beginPath(); ctx.arc(cx+dx-r*0.28,cy+dy-r*0.3,r*0.62,0,7); ctx.fill(); }
+  ctx.fillStyle=tone(B,22);  for(const [dx,dy,r] of blobs){ ctx.beginPath(); ctx.arc(cx+dx-r*0.42,cy+dy-r*0.46,r*0.26,0,7); ctx.fill(); }
+}
+// a trunk that flares at the root; `lean` tips its top sideways
+function trunk(cx,by,w,hgt,lean,col){
+  const tx=cx+(lean||0);
+  ctx.fillStyle=col||CLIM.treeTrunk; ctx.beginPath();
+  ctx.moveTo(cx-w/2-2.2,by); ctx.quadraticCurveTo(cx-w/2,by-3,cx-w/2+(tx-cx)*0.4,by-hgt*0.45); ctx.lineTo(tx-w/2+0.6,by-hgt);
+  ctx.lineTo(tx+w/2-0.6,by-hgt); ctx.lineTo(cx+w/2+(tx-cx)*0.4,by-hgt*0.45); ctx.quadraticCurveTo(cx+w/2,by-3,cx+w/2+2.2,by); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="rgba(0,0,0,.2)"; ctx.fillRect(cx+w/2-2.2+(tx-cx)*0.3,by-hgt*0.9,1.6,hgt*0.8);          // its shaded side
+  ctx.fillRect(cx-w/2+1.6,by-hgt*0.55,0.9,hgt*0.3);                                                    // a line of bark
+}
 function drawTree(sx,sy,gx,gy){
-  const h=hash2(gx*3+1,gy*7+2), cx=sx+TILE/2, by=sy+TILE-4, kind=treeKind(h);
-  const sway=Math.sin(CLOCK*1.1+gx*0.9+gy*1.7)*1.1;
+  const h=hash2(gx*3+1,gy*7+2), cx=sx+TILE/2, by=sy+TILE-4, kind=treeKind(h), windy=CLIM.weather==="wind";
+  const sway=Math.sin(CLOCK*(windy?1.9:1.1)+gx*0.9+gy*1.7)*(windy?2.2:1.1), lean=windy?4:0;
+  const A=CLIM.treeA, B=CLIM.treeB;
   ctx.fillStyle="rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(cx+3,by+1,15,6,0,0,7); ctx.fill();
-  ctx.fillStyle=CLIM.treeTrunk;
-  if(kind==="pine"){
-    ctx.fillRect(cx-3,by-12,6,12);
-    for(let i=0;i<3;i++){ const w=17-i*4, y0=by-10-i*12;
-      ctx.fillStyle=i%2?CLIM.treeB:CLIM.treeA; ctx.beginPath();
-      ctx.moveTo(cx-w,y0); ctx.lineTo(cx+sway*(i+1)*0.3,y0-18); ctx.lineTo(cx+w,y0); ctx.closePath(); ctx.fill();
-      ctx.fillStyle="rgba(255,255,255,.85)"; ctx.beginPath();                              // snow on the boughs
-      ctx.moveTo(cx-w*0.5,y0-9); ctx.lineTo(cx,y0-18); ctx.lineTo(cx+w*0.5,y0-9); ctx.closePath(); ctx.fill(); }
-  } else if(kind==="poplar"){                           // kavak: tall and narrow
-    ctx.fillRect(cx-2.5,by-16,5,16);
-    ctx.fillStyle=CLIM.treeA; ctx.beginPath(); ctx.ellipse(cx+sway*0.6,by-34,9,26,0,0,7); ctx.fill();
-    ctx.fillStyle=CLIM.treeB; ctx.beginPath(); ctx.ellipse(cx-3+sway*0.6,by-38,4.5,17,0,0,7); ctx.fill();
-  } else {
-    ctx.fillRect(cx-4,by-15,8,15);
-    const charred=kind==="charred";
-    ctx.fillStyle=charred ? "#3a2a24" : CLIM.treeA;
-    for(const [dx,dy,r] of [[-8,-25,12],[8,-24,12],[sway,-34,14]]){ ctx.beginPath(); ctx.arc(cx+dx,by+dy,r,0,7); ctx.fill(); }
-    ctx.fillStyle=charred ? "#5a3a2a" : CLIM.treeB;
-    ctx.beginPath(); ctx.arc(cx-5+sway,by-36,8,0,7); ctx.fill();
-    if(charred){ ctx.fillStyle=CLIM.accent; for(const [dx,dy] of [[-9,-22],[7,-30],[1,-40]]){ ctx.beginPath(); ctx.arc(cx+dx,by+dy,2,0,7); ctx.fill(); } }
-    else if(CLIM.flora==="apricot" && flag("ending")){   // the seal is back: the orchards blossom
+  if(kind==="pine"){                                   // dark boughs under snow
+    trunk(cx,by,6,13,0);
+    for(let i=0;i<3;i++){ const w=18-i*4, y0=by-9-i*12, tipx=cx+sway*(i+1)*0.3;
+      ctx.fillStyle=i%2 ? "#2f5d4a" : "#244a3c"; ctx.beginPath(); ctx.moveTo(cx-w,y0);
+      ctx.quadraticCurveTo(cx-w*0.5,y0+3.5,cx,y0+1); ctx.quadraticCurveTo(cx+w*0.5,y0+3.5,cx+w,y0); ctx.lineTo(tipx,y0-19); ctx.closePath(); ctx.fill();
+      ctx.fillStyle=A; ctx.beginPath(); ctx.moveTo(cx-w*0.62,y0-7);                         // snow lying on the bough
+      ctx.quadraticCurveTo(cx-w*0.3,y0-3.5,cx,y0-6.5); ctx.quadraticCurveTo(cx+w*0.3,y0-3,cx+w*0.6,y0-7.5); ctx.lineTo(tipx,y0-19); ctx.closePath(); ctx.fill();
+      ctx.fillStyle=B; ctx.beginPath(); ctx.moveTo(cx+w*0.1,y0-6.3); ctx.quadraticCurveTo(cx+w*0.34,y0-3,cx+w*0.6,y0-7.5); ctx.lineTo(tipx+1,y0-17); ctx.closePath(); ctx.fill(); }
+  } else if(kind==="poplar"){                          // kavak: tall and narrow
+    trunk(cx,by,5,17,lean*0.5);
+    const q=lean*0.5+sway;
+    leafy(cx,by,[[q*0.2,-23,8],[q*0.45,-33,9],[q*0.7,-43,8],[q,-52,5.6]],A,B);
+  } else if(kind==="willow"){                          // söğüt: a dome with hanging strands
+    trunk(cx,by,6.5,17,0);
+    ctx.lineCap="round"; ctx.lineWidth=2.6;
+    for(let i=0;i<7;i++){ const x0=cx-16+i*5.4, dr=sway*1.6+Math.sin(CLOCK*1.4+i)*0.8;
+      ctx.strokeStyle=i%2 ? A : tone(A,-22); ctx.beginPath(); ctx.moveTo(x0,by-30);
+      ctx.quadraticCurveTo(x0+(i-3)*0.8,by-20,x0+(i-3)*0.9+dr,by-9-((i*3)%4)); ctx.stroke(); }
+    leafy(cx,by,[[-10,-29,10],[10,-29,10],[sway*0.5,-36,13]],A,B);
+  } else if(kind==="umbrella"){                        // a wide flat crown on a tall bare trunk
+    trunk(cx,by,5,25,sway*0.4);
+    ctx.strokeStyle=CLIM.treeTrunk; ctx.lineWidth=2.2; ctx.lineCap="round"; ctx.beginPath();
+    ctx.moveTo(cx,by-22); ctx.lineTo(cx-9+sway*0.5,by-31); ctx.moveTo(cx,by-22); ctx.lineTo(cx+9+sway*0.5,by-31); ctx.stroke();
+    const q=sway*0.6;
+    leafy(cx,by,[[-13+q,-33,7.5],[13+q,-33,7.5],[-5+q,-37,8.5],[6+q,-38,8.5],[q,-34,7]],A,B);
+  } else if(kind==="dry"){                             // a steppe tree: more branch than leaf
+    trunk(cx,by,6,13,0);
+    ctx.strokeStyle=CLIM.treeTrunk; ctx.lineWidth=2.6; ctx.lineCap="round"; ctx.beginPath();
+    ctx.moveTo(cx,by-11); ctx.lineTo(cx-9,by-24); ctx.moveTo(cx,by-11); ctx.lineTo(cx+8,by-26); ctx.moveTo(cx,by-13); ctx.lineTo(cx+sway,by-33); ctx.stroke();
+    leafy(cx,by,[[-10,-27,7],[9,-29,7.5],[sway,-37,8]],A,B);
+  } else if(kind==="charred"){                         // burnt bare, with embers still alive in it
+    trunk(cx,by,7,20,0,"#2a1c18");
+    ctx.strokeStyle="#2a1c18"; ctx.lineWidth=3; ctx.lineCap="round"; ctx.beginPath();
+    ctx.moveTo(cx,by-17); ctx.lineTo(cx-11,by-30); ctx.lineTo(cx-13,by-38); ctx.moveTo(cx,by-18); ctx.lineTo(cx+10,by-31); ctx.lineTo(cx+15,by-34);
+    ctx.moveTo(cx,by-19); ctx.lineTo(cx+1+sway*0.5,by-42); ctx.moveTo(cx-6,by-25); ctx.lineTo(cx-3,by-33); ctx.stroke();
+    ctx.fillStyle="#3a2a24"; for(const [dx,dy,r] of [[-12,-37,5],[13,-34,4.5],[1,-42,5.5]]){ ctx.beginPath(); ctx.arc(cx+dx,by+dy,r,0,7); ctx.fill(); }
+    for(const [dx,dy,k] of [[-11,-33,0],[9,-30,1.7],[2,-40,3.1],[-3,-26,4.4]]){ const g=0.55+0.45*Math.sin(CLOCK*3+k+gx);
+      ctx.fillStyle=`rgba(255,150,60,${(0.22*g).toFixed(2)})`; ctx.beginPath(); ctx.arc(cx+dx,by+dy,5,0,7); ctx.fill();
+      ctx.fillStyle=CLIM.accent; ctx.beginPath(); ctx.arc(cx+dx,by+dy,1.4+g*0.8,0,7); ctx.fill(); }
+  } else {                                             // a round crown: the apricot of the orchards, or its cousins
+    trunk(cx,by,7.5,16,lean);
+    const q=lean+sway;
+    leafy(cx,by,[[-9+lean*0.6,-25,11],[9+lean*0.8,-24,11],[lean*0.7,-23,9],[q,-35,13]],A,B);
+    if(CLIM.flora==="apricot" && flag("ending")){       // the seal is back: the orchards blossom
       for(const [dx,dy,c] of [[-11,-25,0],[-4,-20,1],[6,-22,0],[12,-29,1],[2,-38,0],[-6,-33,1],[8,-36,0],[-1,-28,1]]){
-        ctx.fillStyle=c ? "#ffc4d9" : "#fff3f8"; ctx.beginPath(); ctx.arc(cx+dx+sway*0.5,by+dy,2.8,0,7); ctx.fill(); } }
+        ctx.fillStyle=c ? "#ffc4d9" : "#fff3f8"; ctx.beginPath(); ctx.arc(cx+dx+q*0.5,by+dy,2.8,0,7); ctx.fill(); } }
     else if(CLIM.flora==="apricot" && h>0.35){           // fruit on the branch
-      ctx.fillStyle="#f3a23a";
-      for(const [dx,dy] of [[-10,-24],[6,-21],[2,-37],[11,-30]]){ ctx.beginPath(); ctx.arc(cx+dx+sway*0.5,by+dy,2.6,0,7); ctx.fill(); } }
+      for(const [dx,dy] of [[-10,-24],[6,-21],[2,-37],[11,-30]]){
+        ctx.fillStyle="#f3a23a"; ctx.beginPath(); ctx.arc(cx+dx+q*0.5,by+dy,2.7,0,7); ctx.fill();
+        ctx.fillStyle="rgba(255,255,255,.45)"; ctx.beginPath(); ctx.arc(cx+dx+q*0.5-0.8,by+dy-0.9,0.9,0,7); ctx.fill(); } }
   }
 }
 function drawRock(sx,sy,gx,gy){
-  const h=hash2(gx*5+3,gy*3+7), cx=sx+TILE/2, by=sy+TILE-5;
+  const h=hash2(gx*5+3,gy*3+7), h2=(h*13)%1, cx=sx+TILE/2, by=sy+TILE-5, R=CLIM.rock, fl=CLIM.flora, cl=climOf();
   ctx.fillStyle="rgba(0,0,0,.16)"; ctx.beginPath(); ctx.ellipse(cx+2,by+2,17,6,0,0,7); ctx.fill();
-  const a=14+h*4, b=18+((h*13)%1)*5;
-  ctx.fillStyle=shadeHex(CLIM.rock,-26); ctx.beginPath();
+  const a=14+h*4, b=18+h2*5, k=0.8+((h*29)%1)*0.32, mossy=((h*7)%1)>0.5, cracked=((h*11)%1)>0.35;
+  ctx.save(); ctx.translate(cx,by); ctx.scale(h2>0.5?-k:k,k); ctx.translate(-cx,-by);   // each rock its own size, some mirrored
+  if(h>0.4){ ctx.fillStyle=tone(R,-34); ctx.beginPath(); ctx.ellipse(cx+14,by-2,5.5,4,0,0,7); ctx.fill();          // a smaller stone beside it
+    ctx.fillStyle=tone(R,-6); ctx.beginPath(); ctx.ellipse(cx+13.4,by-3,4,2.6,0,0,7); ctx.fill(); }
+  ctx.fillStyle=tone(R,-28); ctx.beginPath();                                                                      // the mass of it
   ctx.moveTo(cx-17,by); ctx.lineTo(cx-a,by-b*0.7); ctx.lineTo(cx-5,by-b-6); ctx.lineTo(cx+9,by-b-2);
   ctx.lineTo(cx+17,by-b*0.45); ctx.lineTo(cx+16,by); ctx.closePath(); ctx.fill();
-  ctx.fillStyle=CLIM.rock; ctx.beginPath();
+  ctx.fillStyle=R; ctx.beginPath();                                                                                // the face it shows
   ctx.moveTo(cx-a+1,by-b*0.7); ctx.lineTo(cx-5,by-b-6); ctx.lineTo(cx+9,by-b-2); ctx.lineTo(cx+4,by-b*0.5); ctx.lineTo(cx-8,by-b*0.4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle=tone(R,20); ctx.beginPath();                                                                       // lit from the upper left
+  ctx.moveTo(cx-a+1,by-b*0.7); ctx.lineTo(cx-5,by-b-6); ctx.lineTo(cx-1,by-b*0.62); ctx.lineTo(cx-8,by-b*0.4); ctx.closePath(); ctx.fill();
   ctx.fillStyle="rgba(255,255,255,.14)"; ctx.beginPath();
   ctx.moveTo(cx-5,by-b-6); ctx.lineTo(cx+9,by-b-2); ctx.lineTo(cx+2,by-b+3); ctx.closePath(); ctx.fill();
-  if(CLIM.flora==="snow"){ ctx.fillStyle="rgba(255,255,255,.9)"; ctx.beginPath(); ctx.ellipse(cx+1,by-b-3,9,3.5,0.1,0,7); ctx.fill(); }
+  ctx.strokeStyle = fl==="ember" ? `rgba(255,130,50,${(0.5+0.3*Math.sin(CLOCK*2.2+gx*3)).toFixed(2)})` : "rgba(0,0,0,.22)";   // a crack (it glows on the volcano)
+  if(cracked || fl==="ember"){ ctx.lineWidth=1.1; ctx.beginPath(); ctx.moveTo(cx+4,by-b*0.5); ctx.lineTo(cx+7,by-b*0.25); ctx.lineTo(cx+5,by-3); ctx.moveTo(cx+7,by-b*0.25); ctx.lineTo(cx+12,by-b*0.2); ctx.stroke(); }
+  if(fl==="snow"){ ctx.fillStyle="rgba(255,255,255,.92)"; ctx.beginPath(); ctx.ellipse(cx+1,by-b-3,9.5,3.6,0.1,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx-9,by-b*0.66,4.5,2,-0.5,0,7); ctx.fill(); }
+  else if(mossy && (cl==="iliman"||cl==="kanyon"||cl==="yagmurli"||cl==="ruzgarli")){                               // moss where it is damp
+    ctx.fillStyle="rgba(70,130,60,.55)"; ctx.beginPath(); ctx.ellipse(cx-7,by-b*0.72,6,2.6,-0.5,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx-12,by-3,5,2.2,0,0,7); ctx.fill(); }
+  else if(fl==="steppe"){ ctx.fillStyle="rgba(226,206,120,.6)";                                                     // lichen where it is dry
+    for(const [dx,dy] of [[-6,-b*0.6],[2,-b*0.8],[-10,-b*0.35]]){ ctx.beginPath(); ctx.arc(cx+dx,by+dy,1.5,0,7); ctx.fill(); } }
+  ctx.restore();
 }
 function drawSign(sx,sy){
   ctx.fillStyle="rgba(0,0,0,.16)"; ctx.beginPath(); ctx.ellipse(sx+TILE/2+2,sy+TILE-4,9,3.5,0,0,7); ctx.fill();

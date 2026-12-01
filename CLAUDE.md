@@ -117,11 +117,9 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       `paint(id)`, evolved forms `ART2[id](h)`; `size` scales a species.
       ⑥ **Yaratık Defteri** (K): `G.dex` (1 seen, 2 owned), `DEX_ORDER`.
 - [x] v2.3 — **görsel dünya** (v2 plan, step 4; branch `v2`): ① `scenery.js`
-      owns the outdoors. Ground: `grassBase` (hash-varied, no checkerboard),
-      `drawPathTile` (joins neighbours, rounded ends), `drawWater` (banks +
-      foam). ② **depth**: `drawWorld` paints the ground, then sorts trees,
-      rocks, signs, props, buildings, landmarks and actors by baseline — the
-      player walks behind tree tops and roofs. ③ **buildings** are found per
+      owns the outdoors (ground: `grassBase`, `drawPathTile`, `drawWater`).
+      ② **depth**: `drawWorld` paints the ground, then sorts trees, rocks,
+      props, buildings, landmarks and actors by baseline. ③ **buildings** are found per
       area (`structuresOf`: connected `T_BLD`/`T_DOOR`) and drawn whole;
       `kind` comes from where the door leads (healer / shop / hall / usta /
       house). ④ **landmarks** (`LANDMARKS`, `drawLandmark`); props
@@ -263,7 +261,9 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
 - [x] v3.4 — **buildings**: `BUILD_STYLE` in scenery.js gives each climate
       its walls, roof kind (flat / tile / snow) and shutters (`drawBuilding`,
       `drawWindow`, `drawDoorway`). `shadeHex` gives `rgb()`: re-shade via `hexShade`.
-- [ ] **v2 plan (2026-11-30): all of v2.0–v3.4 done.** Left, the user's call:
+- [x] v3.5 — **nature**: `treeKind` picks a tree per climate (`leafy`, `trunk`);
+      rocks, grass, water, paths (`PATH_COL`) redrawn; `tone()` memoises shades.
+- [ ] **v2 plan (2026-11-30): all of v2.0–v3.5 done.** Left, the user's call:
       merge `v2` into `main`. `PLAN.md` (Turkish) has every decision. Rules:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
         version only after the user approves it. Stop after each version.

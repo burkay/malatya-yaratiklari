@@ -597,11 +597,12 @@ function drawTile(t,sx,sy,gx,gy){
   if(t>=T_FLOOR){ drawIndoor(t,sx,sy,gx,gy); return; }
   grassBase(sx,sy,gx,gy);                         // scenery.js
   if(t===T_TALL){
-    ctx.fillStyle=CLIM.tall;
     const sw=Math.sin(CLOCK*2.3+gx*1.7+gy*0.9);      // per-tile rustle phase (tips only)
-    for(let i=0;i<6;i++){ const bx=sx+6+(i%3)*11, by=sy+13+Math.floor(i/3)*13;
+    for(let i=0;i<7;i++){ const bx=sx+2+(i%4)*9.6+(i>3?4.5:0), by=sy+14+(i>3?15:0);   // curved blades in two tones
       const tip=sw*(1.6+(i%3)*0.5);
-      ctx.beginPath(); ctx.moveTo(bx,by+8); ctx.lineTo(bx+4+tip,by-6); ctx.lineTo(bx+8,by+8); ctx.fill(); }
+      ctx.fillStyle=i%2 ? CLIM.tall : tone(CLIM.tall,20);
+      ctx.beginPath(); ctx.moveTo(bx,by+8); ctx.quadraticCurveTo(bx+1+tip*0.4,by,bx+4+tip,by-7);
+      ctx.quadraticCurveTo(bx+5.5+tip*0.4,by+1,bx+7.5,by+8); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle=CLIM.accent;
     if(CLIM.flora==="reed"){                                   // sazlık başakları
       ctx.fillRect(sx+13,sy+8,2,9); ctx.fillRect(sx+26,sy+20,2,9);
@@ -645,9 +646,13 @@ function drawTile(t,sx,sy,gx,gy){
       ctx.fillStyle="rgba(255,255,255,.85)";
       ctx.beginPath(); ctx.arc(sx+15,sy+24,3,0,7); ctx.arc(sx+25,sy+23,2.4,0,7); ctx.fill();
     } else {                                                   // bahar çiçekleri
-      for(const [fx,fy,fc] of [[12,14,"#ff6b6b"],[27,18,"#f3d23a"],[18,28,"#b07bff"]]){
-        ctx.fillStyle="#2f6b34"; ctx.fillRect(sx+fx-1,sy+fy,2,8);
-        ctx.fillStyle=fc; ctx.beginPath(); ctx.arc(sx+fx,sy+fy,4,0,7); ctx.fill(); }
+      for(const [fx,fy,fc] of [[12,14,"#ff6b6b"],[27,18,"#f3d23a"],[18,28,"#b07bff"]]){     // five petals on a stem that nods
+        const nod=Math.sin(CLOCK*1.6+gx*2+fx)*0.9, px=sx+fx+nod, py=sy+fy;
+        ctx.strokeStyle="#2f6b34"; ctx.lineWidth=1.7; ctx.lineCap="round";
+        ctx.beginPath(); ctx.moveTo(sx+fx,py+9); ctx.quadraticCurveTo(sx+fx+nod*0.4,py+4,px,py); ctx.stroke();
+        ctx.fillStyle="#3f8a3a"; ctx.beginPath(); ctx.ellipse(sx+fx+2.6,py+6,2.6,1.2,-0.5,0,7); ctx.fill();
+        ctx.fillStyle=fc; for(let k=0;k<5;k++){ const an=k*1.2566+0.3; ctx.beginPath(); ctx.arc(px+Math.cos(an)*2.5,py+Math.sin(an)*2.5,2,0,7); ctx.fill(); }
+        ctx.fillStyle="#fff3b0"; ctx.beginPath(); ctx.arc(px,py,1.5,0,7); ctx.fill(); }
     }
   } else if(t===T_SNOW){                                       // yer yer kar (yürünür)
     ctx.fillStyle="#e8f1f9"; ctx.fillRect(sx,sy,TILE,TILE);

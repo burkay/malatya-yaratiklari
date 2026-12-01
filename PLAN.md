@@ -1,8 +1,49 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3 ve v3.4 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3, v3.4 ve v3.5 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.5'te yapılanlar (doğa: ağaçlar, kayalar, çimen, yol, su)
+
+v3.4'teki binalara onayın: "İyi, doğaya geç." Bu sürümde haritadaki doğa yeniden çizildi.
+
+**Ağaçlar: her iklime kendi türü**
+
+| Köy | Ağaçlar |
+|---|---|
+| Battalgazi | yuvarlak taçlı kayısı ağaçları, dallarında meyve (oyun sonunda çiçek) |
+| Tohma | salkım söğütler ve yuvarlak taçlı ağaçlar |
+| Köz | yanmış çıplak ağaçlar, dallarında hâlâ parlayan közler |
+| Höyük | kavaklar ve seyrek yapraklı bozkır ağaçları |
+| Beydağı | dallarında kar olan koyu çamlar |
+| Sürgü | koyu yapraklı ağaçlar ve söğütler |
+| Günova | uzun gövdeli, yayvan taçlı ağaçlar |
+| Rüzgârtepe | rüzgârda yana yatmış kayısılar ve kavaklar; daha çok sallanıyorlar |
+
+- Taçlar artık tek renk top değil: altta gölge, üstte ışık alan yüz ve parlak nokta var. Gövdeler kökte genişliyor.
+
+**Kayalar**
+- Üç tonlu yüzeyler, çatlaklar, yanında küçük bir taş. Her kaya kendi boyunda, bazıları ters dönük; yan yana duranlar birbirinin aynısı değil.
+- İklime göre: nemli köylerde yosun, bozkırda liken, Beydağı'nda kar, Köz'de çatlaklardan sızan kor ışığı.
+
+**Zemin**
+- Çimen: iki tonda ot tutamları, arada papatya, düğünçiçeği ya da çakıl. Köz'de kavrulmuş toprak çatlakları, Beydağı'nda karın mavi gölgeleri ve parıltısı.
+- Uzun otlar: iki tonda, kıvrık yapraklar. Çiçekler: beş yapraklı, sapı sallanan çiçekler.
+- Yollar: her köyde toprağın rengi başka (kanyonda açık çakıl, Köz'de kül, Sürgü'de ıslak çamur); kenarlardan ot giriyor.
+
+**Su**
+- Kıyı boyunca nefes alır gibi kıpırdayan köpük, güneş parıltıları, dalga çizgileri.
+- Açık suda arada nilüfer yaprağı (bazısı çiçekli); Beydağı'nda buz parçaları.
+
+**Denenenler:** Sekiz iklimi önce ve sonra yan yana gördüm; Tohma'da oyunun içinde baktım. Telefonda bakmadım.
+
+**Bilmen gerekenler:** Haritaların düzeni aynı; yalnızca görünüş değişti. Şelale, Nemrut başları, höyük, aslanlar ve zirveye,
+köprülere, çitlere, tabelalara ve ev içlerine dokunmadım. Her karede biraz daha fazla çizim yapılıyor; eski bir telefonda
+yavaşlama olursa söyle.
+
+**Bakmanı istediklerim:** Köylerin doğası birbirinden ayrışıyor mu? Kaya tarlaları (köy kenarlarındaki sıra sıra kayalar)
+hâlâ tekdüze mi? Sırada özel yapılar (şelale, taş başlar, höyük) ve ev içleri mi olsun?
 
 ## v3.4'te yapılanlar (binalar: her köyün kendi mimarisi)
 
@@ -669,6 +710,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.5** | Doğa: iklime göre ağaçlar, yeni kayalar, çimen, yollar ve su |
 | **v3.4** | Binalar: sekiz köyün her birine kendi mimarisi, ayrıntılı kapı ve pencereler |
 | **v3.3** | Köylüler ve oyuncu: yeni figürler, canlı portreler, on mimik |
 | **v3.2** | Yaratık çizimleri: yeni gözler ve ağızlar, eller, ayaklar, dokuz mimik |
