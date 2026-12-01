@@ -28,9 +28,10 @@ function rr4(x,y,w,h,r){
 }
 
 /* ---------- ground ---------- */
-// shadeHex with a memo: ground and trees ask for the same few tones every frame
+// shadeHex with a memo: ground and trees ask for the same few tones every frame.
+// (Named tint, not tone: audio.js has a tone() and a later script silently replaces an earlier one's function.)
 const TONES={};
-function tone(hex,f){ const k=hex+f; return TONES[k] || (TONES[k]=shadeHex(hex,f)); }
+function tint(hex,f){ const k=hex+f; return TONES[k] || (TONES[k]=shadeHex(hex,f)); }
 const climOf=()=>(AREAS[AREA]||{}).climate;
 const PATH_COL={iliman:"#caa86a", kanyon:"#b9ad8e", volkanik:"#93806a", bozkir:"#d2b77c", karli:"#d8cdb4", yagmurli:"#94876a", sicak:"#e0c48a", ruzgarli:"#c2ad7c"};
 function grassBase(sx,sy,gx,gy){
@@ -139,10 +140,10 @@ function treeKind(h){
 }
 // a crown of leaves: every blob gets shade underneath, a lit side and a highlight
 function leafy(cx,cy,blobs,A,B){
-  ctx.fillStyle=tone(A,-28); for(const [dx,dy,r] of blobs){ ctx.beginPath(); ctx.arc(cx+dx+1.5,cy+dy+2.6,r,0,7); ctx.fill(); }
+  ctx.fillStyle=tint(A,-28); for(const [dx,dy,r] of blobs){ ctx.beginPath(); ctx.arc(cx+dx+1.5,cy+dy+2.6,r,0,7); ctx.fill(); }
   ctx.fillStyle=A;           for(const [dx,dy,r] of blobs){ ctx.beginPath(); ctx.arc(cx+dx,cy+dy,r,0,7); ctx.fill(); }
   ctx.fillStyle=B;           for(const [dx,dy,r] of blobs){ ctx.beginPath(); ctx.arc(cx+dx-r*0.28,cy+dy-r*0.3,r*0.62,0,7); ctx.fill(); }
-  ctx.fillStyle=tone(B,22);  for(const [dx,dy,r] of blobs){ ctx.beginPath(); ctx.arc(cx+dx-r*0.42,cy+dy-r*0.46,r*0.26,0,7); ctx.fill(); }
+  ctx.fillStyle=tint(B,22);  for(const [dx,dy,r] of blobs){ ctx.beginPath(); ctx.arc(cx+dx-r*0.42,cy+dy-r*0.46,r*0.26,0,7); ctx.fill(); }
 }
 // a trunk that flares at the root; `lean` tips its top sideways
 function trunk(cx,by,w,hgt,lean,col){
@@ -174,7 +175,7 @@ function drawTree(sx,sy,gx,gy){
     trunk(cx,by,6.5,17,0);
     ctx.lineCap="round"; ctx.lineWidth=2.6;
     for(let i=0;i<7;i++){ const x0=cx-16+i*5.4, dr=sway*1.6+Math.sin(CLOCK*1.4+i)*0.8;
-      ctx.strokeStyle=i%2 ? A : tone(A,-22); ctx.beginPath(); ctx.moveTo(x0,by-30);
+      ctx.strokeStyle=i%2 ? A : tint(A,-22); ctx.beginPath(); ctx.moveTo(x0,by-30);
       ctx.quadraticCurveTo(x0+(i-3)*0.8,by-20,x0+(i-3)*0.9+dr,by-9-((i*3)%4)); ctx.stroke(); }
     leafy(cx,by,[[-10,-29,10],[10,-29,10],[sway*0.5,-36,13]],A,B);
   } else if(kind==="umbrella"){                        // a wide flat crown on a tall bare trunk
@@ -215,14 +216,14 @@ function drawRock(sx,sy,gx,gy){
   ctx.fillStyle="rgba(0,0,0,.16)"; ctx.beginPath(); ctx.ellipse(cx+2,by+2,17,6,0,0,7); ctx.fill();
   const a=14+h*4, b=18+h2*5, k=0.8+((h*29)%1)*0.32, mossy=((h*7)%1)>0.5, cracked=((h*11)%1)>0.35;
   ctx.save(); ctx.translate(cx,by); ctx.scale(h2>0.5?-k:k,k); ctx.translate(-cx,-by);   // each rock its own size, some mirrored
-  if(h>0.4){ ctx.fillStyle=tone(R,-34); ctx.beginPath(); ctx.ellipse(cx+14,by-2,5.5,4,0,0,7); ctx.fill();          // a smaller stone beside it
-    ctx.fillStyle=tone(R,-6); ctx.beginPath(); ctx.ellipse(cx+13.4,by-3,4,2.6,0,0,7); ctx.fill(); }
-  ctx.fillStyle=tone(R,-28); ctx.beginPath();                                                                      // the mass of it
+  if(h>0.4){ ctx.fillStyle=tint(R,-34); ctx.beginPath(); ctx.ellipse(cx+14,by-2,5.5,4,0,0,7); ctx.fill();          // a smaller stone beside it
+    ctx.fillStyle=tint(R,-6); ctx.beginPath(); ctx.ellipse(cx+13.4,by-3,4,2.6,0,0,7); ctx.fill(); }
+  ctx.fillStyle=tint(R,-28); ctx.beginPath();                                                                      // the mass of it
   ctx.moveTo(cx-17,by); ctx.lineTo(cx-a,by-b*0.7); ctx.lineTo(cx-5,by-b-6); ctx.lineTo(cx+9,by-b-2);
   ctx.lineTo(cx+17,by-b*0.45); ctx.lineTo(cx+16,by); ctx.closePath(); ctx.fill();
   ctx.fillStyle=R; ctx.beginPath();                                                                                // the face it shows
   ctx.moveTo(cx-a+1,by-b*0.7); ctx.lineTo(cx-5,by-b-6); ctx.lineTo(cx+9,by-b-2); ctx.lineTo(cx+4,by-b*0.5); ctx.lineTo(cx-8,by-b*0.4); ctx.closePath(); ctx.fill();
-  ctx.fillStyle=tone(R,20); ctx.beginPath();                                                                       // lit from the upper left
+  ctx.fillStyle=tint(R,20); ctx.beginPath();                                                                       // lit from the upper left
   ctx.moveTo(cx-a+1,by-b*0.7); ctx.lineTo(cx-5,by-b-6); ctx.lineTo(cx-1,by-b*0.62); ctx.lineTo(cx-8,by-b*0.4); ctx.closePath(); ctx.fill();
   ctx.fillStyle="rgba(255,255,255,.14)"; ctx.beginPath();
   ctx.moveTo(cx-5,by-b-6); ctx.lineTo(cx+9,by-b-2); ctx.lineTo(cx+2,by-b+3); ctx.closePath(); ctx.fill();
@@ -605,13 +606,13 @@ function drawLandmark(l,camX,camY){
       for(const lx of [x+34,x+86]){ ctx.beginPath(); ctx.arc(lx,by-44,16,0,7); ctx.fill(); } ctx.restore(); }
   } else if(l.kind==="selale"){                           // Tohma: the waterfall into the pool
     const R=CLIM.rock, fw=34, fx=x+w/2-fw/2, mid=y+h*0.44, bh=(h+4)/9;
-    ctx.fillStyle=tone(R,-40); ctx.fillRect(x-4,y-8,w+8,h+8);
+    ctx.fillStyle=tint(R,-40); ctx.fillRect(x-4,y-8,w+8,h+8);
     for(let i=0;i<9;i++){ const yy=y-4+i*bh;                                               // the strata of the cliff
-      ctx.fillStyle=i%2 ? tone(R,-28) : tone(R,-46); ctx.fillRect(x-4,yy,w+8,bh-2);
+      ctx.fillStyle=i%2 ? tint(R,-28) : tint(R,-46); ctx.fillRect(x-4,yy,w+8,bh-2);
       ctx.fillStyle="rgba(255,255,255,.06)"; ctx.fillRect(x-4,yy,w+8,1.4); }
     for(let i=0;i<7;i++){ const r=hash2(i*3,l.x), bx=x+((i%2)?w-10:10)+r*8, byy=y+10+i*23;  // ledges either side
-      ctx.fillStyle=tone(R,-14); ctx.beginPath(); ctx.ellipse(bx,byy,15,12,r,0,7); ctx.fill();
-      ctx.fillStyle=tone(R,10); ctx.beginPath(); ctx.ellipse(bx-3,byy-4.5,9,4.6,r,0,7); ctx.fill();
+      ctx.fillStyle=tint(R,-14); ctx.beginPath(); ctx.ellipse(bx,byy,15,12,r,0,7); ctx.fill();
+      ctx.fillStyle=tint(R,10); ctx.beginPath(); ctx.ellipse(bx-3,byy-4.5,9,4.6,r,0,7); ctx.fill();
       if(i%2===0){ ctx.fillStyle="rgba(64,138,74,.8)"; ctx.beginPath(); ctx.ellipse(bx-2,byy-9,9,3.2,0,0,7); ctx.fill();   // moss and ferns on them
         ctx.strokeStyle="#3f8a4a"; ctx.lineWidth=1.4; ctx.lineCap="round"; ctx.beginPath();
         for(const d of [-5,-1,3]){ ctx.moveTo(bx+d,byy-10); ctx.quadraticCurveTo(bx+d+2,byy-16,bx+d+5+Math.sin(CLOCK*1.5+i+d),byy-17); } ctx.stroke(); } }
@@ -620,8 +621,8 @@ function drawLandmark(l,camX,camY){
     ctx.fillStyle="rgba(255,255,255,.78)";                                                  // streaks, each at its own speed
     for(let i=0;i<12;i++){ const t=(CLOCK*(0.7+((i*7)%5)*0.12)+i*0.137)%1;
       ctx.fillRect(fx+2+((i*11)%30), y-8+t*(h+2), 2.2, 11+((i*5)%9)); }
-    ctx.fillStyle=tone(R,-18); ctx.beginPath(); ctx.ellipse(x+w/2,mid,fw/2+7,5.5,0,0,7); ctx.fill();   // a lip half-way down: the water breaks on it
-    ctx.fillStyle=tone(R,6); ctx.beginPath(); ctx.ellipse(x+w/2-3,mid-1.5,fw/2,2.4,0,0,7); ctx.fill();
+    ctx.fillStyle=tint(R,-18); ctx.beginPath(); ctx.ellipse(x+w/2,mid,fw/2+7,5.5,0,0,7); ctx.fill();   // a lip half-way down: the water breaks on it
+    ctx.fillStyle=tint(R,6); ctx.beginPath(); ctx.ellipse(x+w/2-3,mid-1.5,fw/2,2.4,0,0,7); ctx.fill();
     ctx.fillStyle="rgba(255,255,255,.85)";
     for(let i=0;i<5;i++){ ctx.beginPath(); ctx.arc(fx+3+i*7, mid+5+Math.sin(CLOCK*6+i)*1.5, 4.2, 0, 7); ctx.fill(); }
     ctx.fillStyle=CLIM.grassA;                                                              // turf hanging over the top
@@ -636,9 +637,9 @@ function drawLandmark(l,camX,camY){
       ["#ff6b6b","#f3d23a","#6be07a","#4ea8ff","#b07bff"].forEach((c2,i)=>{ ctx.strokeStyle=c2; ctx.beginPath(); ctx.arc(x+w/2+14,by+6,34-i*2.2,Math.PI*1.08,Math.PI*1.72); ctx.stroke(); });
       ctx.restore(); }
   } else if(l.kind==="baslar"){                           // Köz: the stone heads of Nemrut
-    ctx.fillStyle=tone(CLIM.rock,-40); ctx.beginPath(); ctx.moveTo(x-6,by);                // the tumulus of broken stone behind them
+    ctx.fillStyle=tint(CLIM.rock,-40); ctx.beginPath(); ctx.moveTo(x-6,by);                // the tumulus of broken stone behind them
     ctx.lineTo(x+14,by-34); ctx.lineTo(x+w/2,by-54); ctx.lineTo(x+w-14,by-34); ctx.lineTo(x+w+6,by); ctx.closePath(); ctx.fill();
-    ctx.fillStyle=tone(CLIM.rock,-26);
+    ctx.fillStyle=tint(CLIM.rock,-26);
     for(let i=0;i<26;i++){ const r=hash2(i,l.x+1), r2=hash2(i+31,l.y), px=x+4+r*(w-8), top=by-6-(1-Math.abs(px-(x+w/2))/(w/2))*40*r2;
       ctx.beginPath(); ctx.ellipse(px,top,3.4+r2*2.4,2.2+r*1.4,r*3,0,7); ctx.fill(); }
     const head=(hx,hy,s,type)=>{ const st="#b9ab90", dk="#8a7d66", lt="#d2c6ad", ln="#5e5442";
@@ -737,7 +738,7 @@ function drawLandmark(l,camX,camY){
     for(const [ty,ins] of [[y+58,34],[y+86,18],[y+112,9]]){ ctx.moveTo(x+ins,ty); ctx.quadraticCurveTo(cx,ty-7,x+w-ins,ty); }
     ctx.stroke();
     for(let i=0;i<12;i++){ const r=hash2(i+3,l.x), r2=hash2(i+17,l.y+1), gx2=x+24+r*(w-48), gy2=y+48+r2*(h-96);   // tufts and loose stones
-      if(i%3){ ctx.fillStyle=tone(CLIM.grassA,-58); ctx.beginPath(); ctx.moveTo(gx2,gy2); ctx.lineTo(gx2-1.5,gy2-6); ctx.lineTo(gx2+1,gy2);
+      if(i%3){ ctx.fillStyle=tint(CLIM.grassA,-58); ctx.beginPath(); ctx.moveTo(gx2,gy2); ctx.lineTo(gx2-1.5,gy2-6); ctx.lineTo(gx2+1,gy2);
         ctx.lineTo(gx2+3,gy2-7); ctx.lineTo(gx2+3.6,gy2); ctx.lineTo(gx2+6,gy2-5); ctx.lineTo(gx2+5.6,gy2); ctx.closePath(); ctx.fill(); }
       else { ctx.fillStyle="#b3a283"; ctx.beginPath(); ctx.ellipse(gx2,gy2,3.6,2.3,r*3,0,7); ctx.fill();
         ctx.fillStyle="rgba(255,255,255,.2)"; ctx.beginPath(); ctx.ellipse(gx2-0.8,gy2-0.8,1.8,1,r*3,0,7); ctx.fill(); } }
@@ -923,7 +924,7 @@ function bg(platforms){
     ctx.fillStyle=cTop;   for(const [dx,dy,rx,ry] of puffs){ ctx.beginPath(); ctx.ellipse(cx+(dx-rx*0.25)*sc,cy+(dy-ry*0.35)*sc,rx*0.55*sc,ry*0.5*sc,0,0,7); ctx.fill(); }
   }
   const dx=Math.sin(CLOCK*0.07)*5;                       // far ridge: paler, drifts a little
-  ctx.fillStyle=tone(mtn,26); ctx.beginPath(); ctx.moveTo(-20,hz);
+  ctx.fillStyle=tint(mtn,26); ctx.beginPath(); ctx.moveTo(-20,hz);
   for(const [px,ph] of [[60,60],[150,28],[250,84],[340,40],[450,96],[560,36],[660,70],[760,30]]) ctx.lineTo(px+dx,hz-ph);
   ctx.lineTo(W+20,hz); ctx.closePath(); ctx.fill();
   const peaks=[[0,120*k,230*k,100],[230*k,360*k,520*k,130],[520*k,650*k,W,80]];      // near ridge: three peaks, each with a lit face
@@ -931,7 +932,7 @@ function bg(platforms){
   for(const [l,p,r,ph] of peaks){ ctx.lineTo(p,hz-ph); ctx.lineTo(r,hz); }
   ctx.closePath(); ctx.fill();
   if(!inside){
-    ctx.fillStyle=tone(mtn,16);
+    ctx.fillStyle=tint(mtn,16);
     for(const [l,p,r,ph] of peaks){ ctx.beginPath(); ctx.moveTo(l,hz); ctx.lineTo(p,hz-ph); ctx.lineTo(p+(r-p)*0.16,hz-ph*0.42); ctx.lineTo(p-(p-l)*0.1,hz); ctx.closePath(); ctx.fill(); }
     ctx.strokeStyle="rgba(0,0,0,.12)"; ctx.lineWidth=1.2; ctx.beginPath();           // ribs running down from the peaks
     for(const [l,p,r,ph] of peaks){ ctx.moveTo(p+(r-p)*0.16,hz-ph*0.42); ctx.lineTo(p+(r-p)*0.34,hz); ctx.moveTo(p-(p-l)*0.3,hz-ph*0.5); ctx.lineTo(p-(p-l)*0.42,hz); }
@@ -940,7 +941,7 @@ function bg(platforms){
       for(const [l,p,r,ph] of peaks){ ctx.beginPath(); ctx.moveTo(p,hz-ph); ctx.lineTo(p+(r-p)*0.2,hz-ph*0.7); ctx.lineTo(p+(r-p)*0.1,hz-ph*0.76); ctx.lineTo(p+(r-p)*0.02,hz-ph*0.62);
         ctx.lineTo(p-(p-l)*0.08,hz-ph*0.78); ctx.lineTo(p-(p-l)*0.2,hz-ph*0.7); ctx.closePath(); ctx.fill(); } }
     if(cl!=="volkanik" && cl!=="bozkir" && cl!=="sicak"){                              // a line of trees along the foot of the hills
-      ctx.fillStyle=tone(mtn,-26);
+      ctx.fillStyle=tint(mtn,-26);
       for(let i=0;i<58;i++){ const r=hash2(i,61), px=i*14+r*8, th=7+r*8;
         if(cl==="karli"){ ctx.beginPath(); ctx.moveTo(px-4.5,hz); ctx.lineTo(px,hz-th-4); ctx.lineTo(px+4.5,hz); ctx.closePath(); ctx.fill(); }
         else { ctx.beginPath(); ctx.arc(px,hz-th*0.55,th*0.62,0,7); ctx.fill(); } }
@@ -963,7 +964,7 @@ function bg(platforms){
       if(i%3===0){ ctx.fillStyle=`rgba(255,130,50,${(0.5+0.35*Math.sin(CLOCK*2.4+i)).toFixed(2)})`; ctx.beginPath(); ctx.ellipse(x,yy-0.6*s,2.6*s,1.1*s,0,0,7); ctx.fill(); } }
     else if(cl==="yagmurli"){ if(i%2===0){ ctx.fillStyle="rgba(150,185,210,.3)"; ctx.beginPath(); ctx.ellipse(x,yy,17*s,3.4*s,0,0,7); ctx.fill();   // puddles the rain rings
         const t=(CLOCK*0.9+r*3)%1; ctx.strokeStyle=`rgba(255,255,255,${(0.4*(1-t)).toFixed(2)})`; ctx.lineWidth=1; ctx.beginPath(); ctx.ellipse(x+3*s,yy,t*9*s,t*2*s,0,0,7); ctx.stroke(); } }
-    else if(fl==="steppe"){ ctx.fillStyle=i%2 ? "rgba(0,0,0,.14)" : tone(gnd,24); ctx.beginPath(); ctx.ellipse(x,yy,5*s,2.4*s,0,0,7); ctx.fill(); }   // stones
+    else if(fl==="steppe"){ ctx.fillStyle=i%2 ? "rgba(0,0,0,.14)" : tint(gnd,24); ctx.beginPath(); ctx.ellipse(x,yy,5*s,2.4*s,0,0,7); ctx.fill(); }   // stones
     else { ctx.fillStyle=["#ffe27a","#fff6d8","#ff9a8a","#c9a4ff"][i%4]; ctx.beginPath(); ctx.arc(x,yy,1.3+s*1.1,0,7); ctx.fill();            // meadow flowers
       ctx.fillStyle="rgba(0,60,0,.2)"; ctx.fillRect(x-0.6,yy+1,1.2,3*s); }
   }
@@ -972,7 +973,7 @@ function bg(platforms){
     for(let j=1;j<6;j++){ const yy=hz+j*j*9; ctx.moveTo(0,yy); ctx.lineTo(W,yy); }
     ctx.stroke(); }
   for(let i=0;i<(inside?0:16);i++){ const r=hash2(i,3), tx=r*W, ty=hz+46+((r*91)%1)*70, s=0.8+((r*13)%1)*0.9;       // tufts near the viewer, in two tones
-    ctx.fillStyle = fl==="snow" ? "rgba(255,255,255,.8)" : i%2 ? tone(BC.tall||"#3f7d3a",-6) : tone(BC.tall||"#3f7d3a",16);
+    ctx.fillStyle = fl==="snow" ? "rgba(255,255,255,.8)" : i%2 ? tint(BC.tall||"#3f7d3a",-6) : tint(BC.tall||"#3f7d3a",16);
     ctx.beginPath(); ctx.moveTo(tx-5*s,ty); ctx.lineTo(tx-2*s,ty-11*s); ctx.lineTo(tx,ty-2*s); ctx.lineTo(tx+3*s,ty-13*s); ctx.lineTo(tx+6*s,ty); ctx.closePath(); ctx.fill(); }
   if(platforms){
     platform(BT.eX, BT.eY+50, 118, 19, gnd, BC, inside);   // enemy
@@ -984,8 +985,8 @@ function bg(platforms){
 function platform(cx,cy,rw,rh,gnd,BC,inside){
   BC=BC||CLIM; const fl=BC.flora, top=BC.grassA||gnd;
   ctx.fillStyle="rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(cx,cy+6,rw*1.03,rh*1.05,0,0,7); ctx.fill();
-  ctx.fillStyle=tone(gnd,-46); ctx.beginPath(); ctx.ellipse(cx,cy+3.5,rw,rh,0,0,7); ctx.fill();          // its side
-  ctx.fillStyle=tone(top,-14); ctx.beginPath(); ctx.ellipse(cx,cy,rw,rh,0,0,7); ctx.fill();               // its top
+  ctx.fillStyle=tint(gnd,-46); ctx.beginPath(); ctx.ellipse(cx,cy+3.5,rw,rh,0,0,7); ctx.fill();          // its side
+  ctx.fillStyle=tint(top,-14); ctx.beginPath(); ctx.ellipse(cx,cy,rw,rh,0,0,7); ctx.fill();               // its top
   ctx.fillStyle=top; ctx.beginPath(); ctx.ellipse(cx-rw*0.06,cy-rh*0.12,rw*0.9,rh*0.78,0,0,7); ctx.fill();
   ctx.fillStyle="rgba(255,255,255,.14)"; ctx.beginPath(); ctx.ellipse(cx-rw*0.2,cy-rh*0.3,rw*0.55,rh*0.36,0,0,7); ctx.fill();
   const n=Math.round(rw/9);                                // round the front of the rim
@@ -994,7 +995,7 @@ function platform(cx,cy,rw,rh,gnd,BC,inside){
     else if(fl==="snow"){ ctx.fillStyle="#f4f9ff"; ctx.beginPath(); ctx.ellipse(px,py,5+r*3,2.6+r,0,0,7); ctx.fill(); }
     else if(fl==="ember"){ ctx.fillStyle="#3a2a24"; ctx.beginPath(); ctx.ellipse(px,py+1,3.6+r*2,2.2,0,0,7); ctx.fill();
       if(i%3===0){ ctx.fillStyle=`rgba(255,130,50,${(0.55+0.35*Math.sin(CLOCK*2.6+i)).toFixed(2)})`; ctx.beginPath(); ctx.arc(px,py+0.4,1.3,0,7); ctx.fill(); } }
-    else { const hgt=5+r*6; ctx.fillStyle = i%2 ? tone(BC.tall||"#3f7d3a",-8) : tone(BC.tall||"#3f7d3a",14);
+    else { const hgt=5+r*6; ctx.fillStyle = i%2 ? tint(BC.tall||"#3f7d3a",-8) : tint(BC.tall||"#3f7d3a",14);
       ctx.beginPath(); ctx.moveTo(px-2.6,py+1); ctx.lineTo(px-1,py-hgt); ctx.lineTo(px+0.4,py+1); ctx.lineTo(px+2.2,py-hgt*0.8); ctx.lineTo(px+3,py+1); ctx.closePath(); ctx.fill(); }
   }
 }

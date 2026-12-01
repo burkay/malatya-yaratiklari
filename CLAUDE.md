@@ -255,6 +255,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       and `wallDecor`; rugs join across tiles. **v3.8**: the battle backdrop
       (`bg`, `platform`, a lake for Sürgü in `horizonMark`); under sunny
       weather `drawSun()` paints a second disc — keep the two suns aligned.
+- [x] v3.8.1 — **the freeze** (v3.5–v3.8): scenery.js's `tone()` replaced
+      audio.js's `tone()`, so sounds threw and stopped the loop. Now `tint()`.
 - [ ] **v2 plan (2026-11-30): all of v2.0–v3.8 done.** Left, the user's call:
       merge `v2` into `main`. `PLAN.md` (Turkish) has every decision. Rules:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
@@ -446,6 +448,12 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   `?sw`, so a local test always runs the files on disk. The built-in
   browser pane cannot register service workers; test them in headless Edge
   over CDP (Node 22 has `WebSocket`).
+- **Before every release run `node tools/release-check.mjs`** (asked by the
+  user 2026-12-01); publish only if it passes, then run it again with the
+  live URL. It plays the game WITH SOUND in headless Edge/Chrome and fails on
+  any uncaught error or a stopped loop (screenshots prove nothing about sound).
+- Scripts share one global scope: a `function` declared again in a later file
+  silently replaces the earlier one (the check lists duplicates).
 - One tile with its own script: `SPOT_TALK["area:x,y"]` (checked before
   `TILE_TALK`). A WebAudio lowpass/highpass takes its `Q` in **dB**.
 - **Two kinds of map position.** Village builders, `FACILITIES`,

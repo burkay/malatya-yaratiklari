@@ -600,7 +600,7 @@ function drawTile(t,sx,sy,gx,gy){
     const sw=Math.sin(CLOCK*2.3+gx*1.7+gy*0.9);      // per-tile rustle phase (tips only)
     for(let i=0;i<7;i++){ const bx=sx+2+(i%4)*9.6+(i>3?4.5:0), by=sy+14+(i>3?15:0);   // curved blades in two tones
       const tip=sw*(1.6+(i%3)*0.5);
-      ctx.fillStyle=i%2 ? CLIM.tall : tone(CLIM.tall,20);
+      ctx.fillStyle=i%2 ? CLIM.tall : tint(CLIM.tall,20);
       ctx.beginPath(); ctx.moveTo(bx,by+8); ctx.quadraticCurveTo(bx+1+tip*0.4,by,bx+4+tip,by-7);
       ctx.quadraticCurveTo(bx+5.5+tip*0.4,by+1,bx+7.5,by+8); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle=CLIM.accent;

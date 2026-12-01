@@ -105,3 +105,9 @@ the roadmap, and **`PLAN.md`** (Turkish) for the v2 improvement plan.
 
 Original work. Reproduces game *mechanics/formulas* (general knowledge),
 never copyrighted Pokémon content (sprites, music, maps, names, text).
+
+## Release check
+
+`node tools/release-check.mjs` plays the game in headless Edge or Chrome with sound on
+(a new game, every sound, a fight, every menu, area, creature and person) and fails on
+any uncaught error. It is run before every release.

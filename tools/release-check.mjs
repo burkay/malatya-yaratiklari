@@ -1,0 +1,192 @@
+// Release check — run before EVERY release:   node tools/release-check.mjs
+//
+// 1. Static: every script parses; no top-level function is declared in two files (a later
+//    script silently replaces an earlier one's function — a second `tone()` did exactly that
+//    in v3.5–v3.8 and froze the game at the first line of dialogue); index.html loads every
+//    file in js/ once, with the current ?v=.
+// 2. In a real browser, WITH SOUND ON: a new game from the title screen through the opening
+//    lines, every sound effect, a fight through to the result screen, every menu, every
+//    village and room (by day, and one by night), a battle backdrop per climate, every
+//    creature in every mood, every person and portrait, and a few steps on foot.
+//    It fails on any uncaught error, and whenever the game loop stops.
+//
+// After publishing, run the browser part against the live site too:   node tools/release-check.mjs <url>
+// Needs Node 22+ and Edge or Chrome (set BROWSER=<path> if it is not found). Exit code 0 = pass.
+import { spawn, spawnSync } from "node:child_process";
+import { createServer } from "node:http";
+import { readFileSync, readdirSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { join, extname, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let failed = 0;
+const ok = (name, extra) => console.log("  ok    " + name + (extra ? "  — " + extra : ""));
+const bad = (name, why) => { failed++; console.log("  FAIL  " + name + "\n        " + String(why).split("\n").slice(0, 4).join("\n        ")); };
+
+/* ---------------- 1. static ---------------- */
+console.log("Static checks");
+const jsFiles = readdirSync(join(ROOT, "js")).filter(f => f.endsWith(".js")).sort();
+{
+  const broken = jsFiles.concat(["../sw.js"]).filter(f => spawnSync(process.execPath, ["--check", join(ROOT, "js", f)]).status !== 0);
+  broken.length ? bad("every script parses", broken.join(", ")) : ok("every script parses", jsFiles.length + " files");
+
+  const where = new Map();                           // top-level name → files that declare it
+  for (const f of jsFiles) {
+    const src = readFileSync(join(ROOT, "js", f), "utf8");
+    for (const m of src.matchAll(/^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/gm)) (where.get(m[1]) || where.set(m[1], []).get(m[1])).push(f);
+  }
+  const dup = [...where].filter(([, fs]) => fs.length > 1).map(([n, fs]) => `${n}() in ${fs.join(" and ")}`);
+  dup.length ? bad("no function is declared in two files", dup.join("; ")) : ok("no function is declared in two files", where.size + " functions");
+
+  const html = readFileSync(join(ROOT, "index.html"), "utf8");
+  const ver = (readFileSync(join(ROOT, "js", "data.js"), "utf8").match(/const VERSION="v([^"]+)"/) || [])[1];
+  const tags = [...html.matchAll(/<script src="js\/([\w-]+\.js)\?v=([^"]+)"/g)].map(m => ({ f: m[1], v: m[2] }));
+  const missing = jsFiles.filter(f => tags.filter(t => t.f === f).length !== 1);
+  const stale = tags.filter(t => t.v !== ver).map(t => t.f + "?v=" + t.v);
+  missing.length ? bad("index.html loads every js file once", missing.join(", ")) : ok("index.html loads every js file once");
+  stale.length || !ver ? bad("every ?v= matches VERSION (v" + ver + ")", stale.join(", ") || "VERSION not found") : ok("every ?v= matches VERSION", "v" + ver);
+}
+
+/* ---------------- 2. in a browser ---------------- */
+console.log("In the browser, with sound");
+const BROWSER = [process.env.BROWSER,
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/microsoft-edge"].find(p => p && existsSync(p));
+if (!BROWSER) { bad("a browser to run the game in", "Edge or Chrome not found; set BROWSER=<path>"); process.exit(1); }
+
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json" };
+const server = createServer((req, res) => {
+  const p = join(ROOT, decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/, "") || "index.html");
+  if (!p.startsWith(ROOT) || !existsSync(p)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { "content-type": MIME[extname(p)] || "application/octet-stream", "cache-control": "no-store" }); res.end(readFileSync(p));
+});
+await new Promise(r => server.listen(0, "127.0.0.1", r));
+const URL0 = /^https?:/.test(process.argv[2]||"") ? process.argv[2] : `http://127.0.0.1:${server.address().port}/index.html`;
+console.log("  (" + URL0 + ")");
+const profile = mkdtempSync(join(tmpdir(), "malatya-check-")), DBG = 9300 + Math.floor(Math.random() * 500);
+const browser = spawn(BROWSER, ["--headless=new", "--disable-gpu", "--autoplay-policy=no-user-gesture-required", "--window-size=1100,700",
+  `--remote-debugging-port=${DBG}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+const finish = code => { try { browser.kill(); } catch (e) {} server.close(); setTimeout(() => { try { rmSync(profile, { recursive: true, force: true }); } catch (e) {} process.exit(code); }, 300); };
+
+let target = null;
+for (let i = 0; i < 60 && !target; i++) { await sleep(200); try { target = (await (await fetch(`http://127.0.0.1:${DBG}/json/list`)).json()).find(t => t.type === "page"); } catch (e) {} }
+if (!target) { bad("the browser starts", "no page to attach to"); finish(1); }
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise(r => ws.addEventListener("open", r));
+let seq = 0; const pending = new Map(), errors = [];
+ws.addEventListener("message", e => { const m = JSON.parse(e.data);
+  if (m.method === "Runtime.exceptionThrown") { const d = m.params.exceptionDetails; errors.push(String((d.exception && d.exception.description) || d.text).slice(0, 300)); }
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } });
+const cdp = (method, params = {}) => new Promise(r => { const id = ++seq; pending.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+await cdp("Page.enable"); await cdp("Runtime.enable");
+await cdp("Page.navigate", { url: URL0 }); await sleep(2500);
+
+// helpers that live in the page
+await cdp("Runtime.evaluate", { expression: `
+  window.T = {
+    wait: ms => new Promise(r => setTimeout(r, ms)),
+    async alive(what){ const c = CLOCK; await T.wait(450); if(!(CLOCK > c)) throw new Error("the game loop has stopped" + (what ? " (" + what + ")" : "")); },
+    key(k){ document.dispatchEvent(new KeyboardEvent("keydown", {key:k, bubbles:true})); document.dispatchEvent(new KeyboardEvent("keyup", {key:k, bubbles:true})); },
+    async until(fn, ms, what){ const t0 = performance.now(); while(!fn()){ if(performance.now() - t0 > ms) throw new Error("timed out waiting for " + what); await T.wait(60); } },
+    fresh(){ resetGame(0); G.name = "Deneme"; G.look = "p1"; G.roster = {kayisah:{level:14, exp:xpForLevel(14)+10, dv:AVG_DV}}; G.party = ["kayisah"]; syncLead();
+      for(const k of ["intro","starter","rival1","t_rival1","nine1"]) G.flags[k] = true; },
+    go(id){ G.flags.respawn = id; delete G.flags.rsp; enterWorld(true); G.cut = false; }
+  }; "ready"` });
+
+const step = async (name, body) => {
+  const before = errors.length;
+  const m = await Promise.race([cdp("Runtime.evaluate", { expression: `(async()=>{ ${body} })()`, awaitPromise: true, returnByValue: true }),
+                                sleep(90000).then(() => ({ result: { exceptionDetails: { text: "the step did not finish in 90 s" } } }))]);
+  const ex = m.result && m.result.exceptionDetails;
+  await sleep(120);
+  if (ex) bad(name, (ex.exception && ex.exception.description) || ex.text);
+  else if (errors.length > before) bad(name, errors.slice(before).join(" | "));
+  else ok(name, m.result && m.result.result && m.result.result.value);
+};
+
+await step("the title screen runs", `await T.alive("title"); return VERSION + ", screen " + G.screen;`);
+
+await step("sound is really on", `ensureAudio(); await T.wait(200);
+  if(!AC) throw new Error("no AudioContext"); if(AC.state !== "running") throw new Error("AudioContext is " + AC.state + " — sounds would not be exercised");
+  return "AudioContext " + AC.state;`);
+
+await step("a new game: name, then the opening lines to the first fight or to free walking", `
+  SET.text = 2;                                       // fast text, still typed (and ticking) letter by letter
+  document.querySelector("#btn-start").click(); await T.wait(300);
+  if(G.screen !== "name") throw new Error("expected the name screen, got " + G.screen);
+  document.querySelector("#name-input").value = "Deneme"; document.querySelector("#btn-name-ok").click();
+  let lines = 0, picked = 0, typed = 0;
+  for(let i = 0; i < 140; i++){
+    if(G.screen === "select"){ document.querySelector("#choices .choice").click(); picked++; await T.wait(300); continue; }
+    if(G.screen === "battle") break;
+    if(DLG.active){
+      if(DLG.cur && DLG.cur.text.length > 4){ await T.until(()=>DLG.done || !DLG.active, 9000, "a line of dialogue to finish typing (stuck at \\"" + document.querySelector("#dialog .txt").textContent + "\\")"); typed++; }
+      T.key("Enter"); lines++; await T.wait(140); continue; }
+    if(G.screen === "world" && !G.cut && lines > 0) break;
+    await T.wait(120);
+  }
+  await T.alive("after the opening");
+  if(lines < 3 || typed < 2) throw new Error("only " + lines + " lines went by");
+  return lines + " lines, starter picked: " + (picked ? "yes" : "no") + ", ended on screen " + G.screen;`);
+
+const SFX = [...readFileSync(join(ROOT, "js", "audio.js"), "utf8").matchAll(/case "([a-z_]+)":/g)].map(m => m[1]);
+await step("every sound effect, cry, jingle and move sound", `
+  const names = ${JSON.stringify([...new Set(SFX)])};
+  for(const n of names) sfx(n);
+  for(const id of DEX_ORDER.slice(0, 6)){ cry(id); cry(id, true); }
+  jingle("heal"); jingle("evo");
+  const seen = new Set(); for(const k in MOVES){ const m = MOVES[k]; if(!seen.has(m.type + m.kind)){ seen.add(m.type + m.kind); moveSound(m); } }
+  for(const s of ["battle","title","victory","world"]) setMusic(s);
+  await T.alive("after the sounds"); return names.length + " effects, " + seen.size + " move sounds";`);
+
+await step("a fight: a move, a knock-out, the result screen, back to the world", `
+  T.fresh(); T.go("bahce"); beginBattle([makeCombatant("sazkeler", {level:5})], null); await T.wait(600);
+  G.busy = true; lockMenu();
+  const mv = G.player.moveIds.map(id => MOVES[id]).find(m => m.kind === "damage");
+  await applyMove(G.player, G.enemy, mv, true);
+  G.enemy.hp = 0; knockout(G.enemy);
+  await T.until(()=>G.screen === "result", 30000, "the result screen");
+  await T.wait(700); document.querySelector("#btn-again").click();
+  await T.until(()=>G.screen === "world" || G.screen === "evo", 8000, "the world after the fight");
+  await T.alive("after the fight"); return "result: " + document.querySelector("#result-title").textContent;`);
+
+await step("every menu opens and closes", `
+  T.fresh(); T.go("bahce"); await T.wait(200); const seen = [];
+  for(const [o, c] of [[openParty, closeParty],[openBag, closeBag],[openDex, closeDex],[openMap, closeMap],[openQuests, closeQuests],[openSettings, closeSettings]]){
+    o(); await T.wait(180); seen.push(G.screen); c(); await T.wait(120); }
+  await T.alive("after the menus"); return seen.join(", ");`);
+
+await step("every village and room draws, by day and (one) by night; a battle backdrop per climate", `
+  T.fresh(); const ids = Object.keys(AREAS), seen = [];
+  for(const id of ids){
+    T.go(id); await T.wait(260); if(DLG.active){ for(let i = 0; i < 12 && DLG.active; i++){ T.key("Enter"); await T.wait(120); } }
+    if(!AREAS[id].interior){ beginBattle([makeCombatant("sazkeler", {level:5})], null); await T.wait(320); G.over = true; G.battleDone = null; G.trainer = null; resumeWorld(); await T.wait(80); }
+    seen.push(id); }
+  const day = CLOCK; for(let t = 0; t < 300; t += 3){ CLOCK = t; if(nightF() > 0.95) break; }
+  T.go("bahce"); await T.wait(300); beginBattle([makeCombatant("sazkeler", {level:5})], null); await T.wait(320); G.over = true; resumeWorld(); CLOCK = day;
+  await T.alive("after the villages"); return seen.length + " areas";`);
+
+await step("every creature in every mood, every person and portrait", `
+  const cv = previewCanvas(120, 110), moods = ["idle","still","happy","attack","hurt","tired","sick","dizzy","sleep","faint"];
+  withCtx(cv.getContext("2d"), ()=>{
+    for(const id of DEX_ORDER) for(const m of moods) for(const f of [1,-1]) drawCreature(id, 60, 55, 0.8, f, m);
+    for(const k in LOOKS){ for(const d of ["down","up","left","right"]) for(const mv of [false,true]) drawAvatar(40, 40, d, mv, 0.3, LOOKS[k]);
+      for(const m of Object.keys(PORTRAIT_MOODS)) drawPortrait(LOOKS[k], m, 0.6); } });
+  return DEX_ORDER.length + " creatures x " + moods.length + " moods, " + Object.keys(LOOKS).length + " looks";`);
+
+await step("walking: a few steps on foot", `
+  T.fresh(); T.go("bahce"); await T.wait(250); const w = G.world, from = w.tx + "," + w.ty;
+  for(const k of ["ArrowRight","ArrowDown","ArrowLeft","ArrowUp"]){
+    document.dispatchEvent(new KeyboardEvent("keydown", {key:k, bubbles:true})); await T.wait(650);
+    document.dispatchEvent(new KeyboardEvent("keyup", {key:k, bubbles:true})); await T.wait(120);
+    if(G.screen !== "world"){ G.over = true; resumeWorld(); await T.wait(100); }
+    if(w.tx + "," + w.ty !== from) break; }
+  if(w.tx + "," + w.ty === from) throw new Error("the player did not move from " + from);
+  await T.alive("after walking"); return from + " to " + w.tx + "," + w.ty;`);
+
+if (errors.length) console.log("Uncaught errors seen:\n  " + [...new Set(errors)].join("\n  "));
+console.log(failed ? `\nFAILED: ${failed} check(s). Do not release.` : "\nAll checks passed.");
+ws.close(); finish(failed ? 1 : 0);

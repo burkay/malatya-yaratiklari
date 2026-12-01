@@ -1,8 +1,34 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.8 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.8.1 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.8.1'de yapılanlar (oyunu donduran hata ve yayın öncesi testler)
+
+Bildirdiğin hata: "Yeni oyun deyip adımı giriyorum ama oyun takılıyor." İsteğin: "Bu testleri ekle ve release öncesi yap."
+
+**Hata bendendi ve v3.5'ten beri vardı.** v3.5'te doğa çizimleri için `tone` adında bir yardımcı işlev eklemiştim. Ses kodunda
+aynı adda bir işlev zaten vardı; sonradan yüklenen dosyadaki işlev öncekini sessizce ezdi. O andan itibaren `tone` kullanan
+her ses (diyalogdaki harf tıkırtısı dahil) hata verip oyun döngüsünü durduruyordu: yazı "Ba"da kalıyor, oyun donuyordu.
+Yani v3.5, v3.6, v3.7 ve v3.8 sesi açık olan herkes için ilk diyalogda donuyordu.
+
+**Neden fark etmedim:** Denemelerimi tarayıcıyı ekransız çalıştırarak yapıyordum; orada ses açılmadığı için bu sesler hiç
+çalmıyor, hata da ortaya çıkmıyordu. Resimlere bakıp "çalışıyor" dedim; sesli bir oyunu baştan oynatmadım.
+
+**Düzeltme:** Çizim yardımcısının adı `tint` oldu; ses işlevi yerine geldi.
+
+**Yayın öncesi test (`node tools/release-check.mjs`)** — artık her sürümden önce çalıştırıyorum, geçmezse yayınlamıyorum:
+- Dosyalar: her betik derleniyor mu; aynı adda iki işlev var mı (bu hatanın ta kendisi); `index.html` her dosyayı güncel sürümle yüklüyor mu.
+- Gerçek tarayıcıda, **ses açıkken**: açılış ekranı → yeni oyun → ad girme → açılış diyalogları; bütün ses efektleri; bir dövüş
+  (hamle, bayıltma, sonuç ekranı, haritaya dönüş); bütün menüler; 32 köy ve odanın hepsi (bir de gece); her iklimde savaş arka
+  planı; 31 yaratığın bütün mimikleri, 24 insanın figürü ve portresi; yürüyüş.
+- Yakalanmamış tek bir hata ya da oyun döngüsünün durması testi başarısız sayıyor.
+- Testi bozuk v3.8'de çalıştırdım: hatayı hem dosya denetiminde hem tarayıcıda yakaladı. Düzeltilmiş sürümde hepsi geçti.
+- Yayından sonra aynı test canlı adrese karşı da çalışıyor.
+
+**Testin kapsamadığı:** Telefon ve dokunmatik; hikâyenin tamamı (yalnızca açılış ve tek bir dövüş oynanıyor); sesin kulağa
+nasıl geldiği.
 
 ## v3.8'de yapılanlar (savaş sahnesi)
 
@@ -785,6 +811,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.8.1** | Oyunu donduran ses hatası düzeltildi; yayın öncesi test eklendi |
 | **v3.8** | Savaş sahnesi: gökyüzü, dağlar, iklime göre zemin ve platformlar |
 | **v3.7** | Ev içleri: oda türüne göre zemin, duvar süsleri ve eşyalar |
 | **v3.6** | Özel yapılar: şelale, Nemrut başları, aslanlar, zirve, höyük |
