@@ -85,8 +85,9 @@ function fitStage(){
   // portrait phone: keep the stage near the top so the on-screen pad has room below
   const y = (TOUCH && vh>vw*1.1) ? (vh-H*s)*0.16 : (vh-H*s)/2;
   stage.style.transform=`translate(${x}px,${y}px) scale(${s})`;
-  // crisp vector art at any window size: backing store follows DPR × scale (capped)
-  const bw=Math.round(W*Math.max(1, Math.min(3, (window.devicePixelRatio||1)*s)));
+  // crisp vector art at any window size: backing store follows DPR × scale (capped at 3; at 2 on
+  // touch devices, where a third of the pixels to fill buys frames and costs nothing the eye can see)
+  const bw=Math.round(W*Math.max(1, Math.min(TOUCH?2:3, (window.devicePixelRatio||1)*s)));
   if(cv.width!==bw){ cv.width=bw; cv.height=Math.round(bw*H/W); }
   DPR=cv.width/W;
   mainCtx.setTransform(DPR,0,0,DPR,0,0);

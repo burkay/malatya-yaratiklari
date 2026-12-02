@@ -125,6 +125,39 @@ function drawGround(t,sx,sy,gx,gy){
   grassBase(sx,sy,gx,gy);                               // under trees, rocks, buildings, props
 }
 
+/* ---------- ground cache ----------
+   Most of the ground never changes, yet painting it tile by tile was half the cost of every frame.
+   It is painted once into canvases of 8×8 tiles (at the stage's backing scale) and blitted; only the
+   tiles that move — water, tall grass, flowers — are still drawn live on top. The cache belongs to
+   one area at one scale; the least recently used chunk goes when there are more than 18. */
+const GCH=8, GROUND_CACHE={area:null, scale:0, chunks:new Map(), tick:0};
+const groundMoves=t=>t===T_WATER||t===T_BRIDGE||t===T_TALL||t===T_FLOW;
+function groundChunk(cx,cy){
+  const key=cx+","+cy, GC=GROUND_CACHE; let c=GC.chunks.get(key);
+  if(!c){
+    const sz=GCH*TILE, cv=document.createElement("canvas"); cv.width=cv.height=Math.ceil(sz*GC.scale);
+    const g=cv.getContext("2d"); g.setTransform(GC.scale,0,0,GC.scale,0,0);
+    withCtx(g,()=>{ ctx.fillStyle=CLIM.grassA; ctx.fillRect(0,0,sz,sz);
+      for(let y=cy*GCH;y<Math.min(MAPH,(cy+1)*GCH);y++) for(let x=cx*GCH;x<Math.min(MAPW,(cx+1)*GCH);x++){
+        const t=MAP[y][x]; if(t===T_WATER||t===T_BRIDGE) continue;            // repainted whole every frame
+        drawGround((t===T_TALL||t===T_FLOW) ? T_GRASS : t, (x-cx*GCH)*TILE, (y-cy*GCH)*TILE, x, y); } });
+    c={cv, used:0}; GC.chunks.set(key,c);
+  }
+  return c;
+}
+function drawGroundCached(camX,camY,x0,y0,x1,y1){
+  const GC=GROUND_CACHE, sc=TOUCH ? Math.min(DPR,2) : DPR, sz=GCH*TILE;
+  if(GC.area!==AREA || GC.scale!==sc){ GC.chunks.clear(); GC.area=AREA; GC.scale=sc; }
+  GC.tick++;
+  ctx.fillStyle=CLIM.grassA; ctx.fillRect(0,0,W,H);      // no hairline seams between chunks at odd scales
+  for(let cy=Math.floor(y0/GCH); cy<=Math.floor(y1/GCH); cy++) for(let cx=Math.floor(x0/GCH); cx<=Math.floor(x1/GCH); cx++){
+    const c=groundChunk(cx,cy); c.used=GC.tick; ctx.drawImage(c.cv, cx*sz-camX, cy*sz-camY, sz, sz); }
+  if(GC.chunks.size>18){ let old=null, ok=null; for(const [k,c] of GC.chunks) if(!old || c.used<old.used){ old=c; ok=k; } GC.chunks.delete(ok); }
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const t=MAP[y][x]; if(!groundMoves(t)) continue;    // what moves is drawn live
+    const sx=x*TILE-camX, sy=y*TILE-camY;
+    if(t===T_WATER) drawWater(sx,sy,x,y); else if(t===T_BRIDGE){ drawWater(sx,sy,x,y); drawBridgeTile(sx,sy); } else drawTile(t,sx,sy,x,y,true); }
+}
+
 /* ---------- tall things on single tiles ---------- */
 // Which tree grows here: every climate has its own one or two.
 function treeKind(h){
@@ -903,8 +936,7 @@ function drawWorld(){
     ctx.fillStyle="#090c13"; ctx.fillRect(0,0,W,H);      // rooms are smaller than the stage
     for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) drawIndoor(MAP[y][x], x*TILE-camX, y*TILE-camY, x, y);
   } else {
-    ctx.fillStyle=CLIM.grassA; ctx.fillRect(0,0,W,H);    // no hairline seams between tiles at odd scales
-    for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) drawGround(MAP[y][x], x*TILE-camX, y*TILE-camY, x, y);
+    drawGroundCached(camX,camY,x0,y0,x1,y1);             // the ground: cached chunks, then the tiles that move
     if(CLIM.weather==="sun") drawSun();
     const S=structuresOf(AREA);
     const ex0=Math.max(0,x0-4), ex1=Math.min(MAPW-1,x1+4), ey0=Math.max(0,y0-3), ey1=Math.min(MAPH-1,y1+3);   // tall and wide things (gatehouses) poke in from outside the view

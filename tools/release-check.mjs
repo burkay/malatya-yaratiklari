@@ -203,6 +203,24 @@ await step("walking: a few steps on foot", `
   if(w.tx + "," + w.ty === from) throw new Error("the player did not move from " + from);
   await T.alive("after walking"); return from + " to " + w.tx + "," + w.ty;`);
 
+await step("walking is even: no frame stands still between tiles, a tile takes the time it should, a frame is cheap", `
+  T.fresh(); T.go("bahce"); await T.wait(200);
+  let row = -1, x0 = 0, best = 0;                       // the longest straight stretch of road
+  for(let y = 0; y < MAPH; y++){ let run = 0; for(let x = 0; x < MAPW; x++){ if(MAP[y][x] === T_PATH && !npcAt(x, y)){ run++; if(run > best){ best = run; row = y; x0 = x - run + 1; } } else run = 0; } }
+  placePlayer(x0, row, "right"); const w = G.world; w.encCD = 999; await T.wait(300);
+  const adv = [], work = []; let lp = null, on = false; const orig = loop;
+  loop = function(t){ const a = performance.now(); orig(t); if(on){ work.push(performance.now() - a); if(lp != null) adv.push(Math.abs(w.px - lp)); lp = w.px; } };
+  document.dispatchEvent(new KeyboardEvent("keydown", {key:"ArrowRight", bubbles:true})); await T.wait(350);
+  on = true; const px0 = w.px, t0 = performance.now(); await T.wait(Math.min(2200, (best - 8) * 160));
+  on = false; const tiles = +((w.px - px0) / TILE).toFixed(1), ms = performance.now() - t0;
+  document.dispatchEvent(new KeyboardEvent("keyup", {key:"ArrowRight", bubbles:true})); loop = orig; await T.wait(200);
+  const still = adv.filter(d => d < 0.05).length, per = ms / Math.max(1, tiles), avg = work.reduce((a, b) => a + b, 0) / Math.max(1, work.length);
+  if(tiles < 6) throw new Error("walked only " + tiles + " tiles along a road of " + best);
+  if(still > Math.max(1, tiles * 0.1)) throw new Error(still + " frames stood still over " + tiles + " tiles (the player must glide from tile to tile)");
+  if(per > 176) throw new Error("a tile takes " + per.toFixed(0) + " ms; it should take about 160");
+  if(avg > 10) throw new Error("a frame costs " + avg.toFixed(1) + " ms of script on this machine");
+  return tiles + " tiles, " + still + " still frames, " + per.toFixed(0) + " ms per tile, " + avg.toFixed(1) + " ms of script per frame";`);
+
 if (errors.length) console.log("Uncaught errors seen:\n  " + [...new Set(errors)].join("\n  "));
 console.log(failed ? `\nFAILED: ${failed} check(s). Do not release.` : "\nAll checks passed.");
 ws.close(); finish(failed ? 1 : 0);

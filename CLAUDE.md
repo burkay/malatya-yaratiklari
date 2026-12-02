@@ -243,19 +243,19 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
 - [x] v3.3 — **people art**: `js/people.js` — `drawAvatar` (map figure),
       `drawPortrait` (dialogue box; `paintFace` redraws it every frame),
       `lineMood(text,look)` picks an expression, or pass `{mood}`.
-- [x] v3.4 — **buildings**: `BUILD_STYLE` in scenery.js gives each climate
-      its walls, roof kind (flat / tile / snow) and shutters (`drawBuilding`,
+- [x] v3.4 — **buildings**: `BUILD_STYLE` per climate (`drawBuilding`,
       `drawWindow`, `drawDoorway`). `shadeHex` gives `rgb()`: re-shade via `hexShade`.
 - [x] v3.5 — **nature**: `treeKind` per climate (`leafy`, `trunk`), rocks, grass,
-      water, paths (`PATH_COL`); `tone()` memoises shades. **v3.6**: landmarks.
-      **v3.7**: interiors — `roomKind()` (from the area id) styles `drawIndoor`
-      and `wallDecor`; rugs join across tiles. **v3.8**: the battle backdrop
-      (`bg`, `platform`); `drawSun()` adds a disc in sunny weather — align them.
+      water, paths (`PATH_COL`); `tint()` memoises shades. **v3.6**: landmarks.
+      **v3.7**: interiors (`roomKind()`, `drawIndoor`, `wallDecor`). **v3.8**:
+      battle backdrop (`bg`, `platform`; `drawSun()` adds a second sun disc).
 - [x] v3.8.1 — **the freeze** (v3.5–v3.8): scenery.js's `tone()` replaced
       audio.js's `tone()`, so sounds threw and stopped the loop. Now `tint()`.
-- [x] v3.9 — **gates and orientation**: gates are two tiles wide and
-      `queueGate` draws a gatehouse naming the destination; `js/ipucu.js`
-      (`poisOf`/`drawPois`) floats balloons over places to know (`poi_<kind>`).
+- [x] v3.9 — **gates and orientation**: two-tile gates, `queueGate` draws a
+      gatehouse naming the destination; `js/ipucu.js` balloons (`poi_<kind>`).
+- [x] v3.9.2 — **smooth walking on phones**: the next step starts in the
+      frame the last ends (`updateWorld`); static ground is cached in 8×8-tile
+      canvases (`drawGroundCached`); touch caps the backing scale at 2.
 - [ ] **v2 plan (2026-11-30): all of v2.0–v3.8 done.** Left, the user's call:
       merge `v2` into `main`. `PLAN.md` (Turkish) has every decision. Rules:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a

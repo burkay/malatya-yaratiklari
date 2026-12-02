@@ -533,18 +533,23 @@ function updateWorld(dt){
          w.camX+=(cx-w.camX)*k; w.camY+=(cy-w.camY)*k; }
   updateFish(dt);                                    // yan.js: a line in the water keeps going through the cutscene lock
   if(w.lock || DLG.active || G.cut) return;
+  const STEP = RUN ? 0.10 : TOUCH ? 0.135 : 0.16;    // seconds per tile: ~160 ms; 100 running (Shift); a little brisker on touch, which cannot run
+  const glide=()=>{ w.px=(w.fromX+(w.toX-w.fromX)*w.t)*TILE; w.py=(w.fromY+(w.toY-w.fromY)*w.t)*TILE; };
   if(w.moving){
-    w.t += dt/(RUN ? 0.10 : TOUCH ? 0.135 : 0.16);   // ~160 ms per tile; 100 running (Shift); a little brisker on touch, which cannot run
+    w.t += dt/STEP;
     if(w.t>=1){
+      const over=w.t-1;                              // what is left of this frame once the tile is reached
       w.moving=false; w.t=0;
       w.tx=w.toX; w.ty=w.toY; w.px=w.tx*TILE; w.py=w.ty*TILE;
       onStep();
-    } else {
-      w.px=(w.fromX+(w.toX-w.fromX)*w.t)*TILE;
-      w.py=(w.fromY+(w.toY-w.fromY)*w.t)*TILE;
-    }
+      // Still walking? The next step starts in this same frame and takes the leftover time with it.
+      // (It used to start a frame later, from zero: the player stood still for a frame at every tile.)
+      if(!w.lock && !DLG.active && !G.cut && G.screen==="world"){
+        const d=curDir(); if(d){ tryStep(d); if(w.moving){ w.t=Math.min(0.99,over); glide(); } } }
+    } else glide();
   } else {
-    const d=curDir(); if(d) tryStep(d);
+    const d=curDir();
+    if(d){ tryStep(d); if(w.moving){ w.t=Math.min(0.99,dt/STEP); glide(); } }   // and the first step starts moving at once
   }
 }
 // Talk to / read whatever is on the tile the player faces. All text goes
@@ -595,9 +600,9 @@ async function useHealer(who){
    drawTile paints grass and its flora (tall grass, flowers, snow) and hands
    interior tiles to drawIndoor. Paths, water, trees, rocks, buildings and
    landmarks — and drawWorld itself — live in scenery.js. */
-function drawTile(t,sx,sy,gx,gy){
+function drawTile(t,sx,sy,gx,gy,noBase){
   if(t>=T_FLOOR){ drawIndoor(t,sx,sy,gx,gy); return; }
-  grassBase(sx,sy,gx,gy);                         // scenery.js
+  if(!noBase) grassBase(sx,sy,gx,gy);             // scenery.js (noBase: the ground cache has painted it already)
   if(t===T_TALL){
     const sw=Math.sin(CLOCK*2.3+gx*1.7+gy*0.9);      // per-tile rustle phase (tips only)
     for(let i=0;i<7;i++){ const bx=sx+2+(i%4)*9.6+(i>3?4.5:0), by=sy+14+(i>3?15:0);   // curved blades in two tones

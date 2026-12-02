@@ -1,8 +1,33 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.2 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.9.2'de yapılanlar (telefonda takılan yürüyüş)
+
+Geri bildirimin: "Telefonda karakterin yürüme animasyonu hızı biraz tuhaf, fps'te düşme mi var anlamadım. İlerleme hafif
+takılarak oluyor sanki."
+
+Ölçtüm (telefon boyutunda sayfa, yavaşlatılmış işlemci, düz bir yolda yürüyüş) ve iki ayrı neden buldum:
+
+1. **Her karenin sonunda bir çerçevelik duraklama.** Karakter bir kareye varınca duruyor, sonraki adım ancak bir sonraki
+   çerçevede başlıyordu. Ölçümde 16 karede tam 16 çerçeve boş geçti; bir kare 135 ms yerine 164 ms sürüyordu. Bu hata eskiden
+   beri vardı, bilgisayarda da; telefonda çerçeve sayısı düştükçe daha çok göze batıyor.
+   **Düzeltme:** Yürümeye devam ediyorsan sonraki adım aynı çerçevede başlıyor ve artan süreyi devralıyor. Ölçümde boş çerçeve 0,
+   kare başına 137 ms.
+2. **Her çerçevede fazla çizim.** Son sürümlerdeki ayrıntılı zemin (ot tutamları, çiçekler, yol kenarları) her çerçevede kare
+   kare baştan çiziliyordu; çerçeve süresinin yaklaşık yarısı buna gidiyordu.
+   **Düzeltme:** Zemin bir kez çizilip saklanıyor (8×8 karelik parçalar); her çerçevede yalnızca kıpırdayanlar (su, uzun ot,
+   çiçek) çiziliyor. Ayrıca telefonlarda tuval çözünürlüğü ekran pikselinin en çok 2 katı (eskiden 3); doldurulacak piksel
+   yaklaşık üçte bir azaldı. Ölçümde çerçeve başına betik süresi 5,8 ms'den 3,9 ms'ye indi.
+
+Yayın testine yeni bir denetim eklendi: düz yolda yürürken hiçbir çerçeve boş geçmemeli, bir kare olması gereken sürede
+bitmeli, bir çerçevenin betik süresi sınırı aşmamalı. Bu denetim eski sürümde başarısız oluyor, yenisinde geçiyor.
+
+**Bilmen gerekenler:** Ölçümler bilgisayarda, telefon taklidiyle yapıldı; gerçek telefonda denemedim. Senin telefonunda hâlâ
+takılma olursa telefonun modelini yaz; sıradaki adım ağaçları ve binaları da önbelleğe almak olur (ölçümde zeminden sonraki en
+pahalı parçalar).
 
 ## v3.9'da yapılanlar (heybetli köy kapıları ve yönlendirme balonları)
 
@@ -847,6 +872,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.9.2** | Telefonda takılan yürüyüş: kare arası duraklama kaldırıldı, zemin önbelleğe alındı |
 | **v3.9** | Heybetli köy kapıları (kuleler, isim levhası, ok işaretleri) ve yönlendirme balonları |
 | **v3.8.1** | Oyunu donduran ses hatası düzeltildi; yayın öncesi test eklendi |
 | **v3.8** | Savaş sahnesi: gökyüzü, dağlar, iklime göre zemin ve platformlar |

@@ -63,12 +63,14 @@ function poiIcon(k,x,y){
   else { ctx.fillStyle="#e0532f"; roundRect(x-1.6,y-6.5,3.2,8.4,1.6); ctx.fill(); ctx.beginPath(); ctx.arc(x,y+5,1.9,0,7); ctx.fill(); }
 }
 let POI_T={}, POI_LAST=0;                             // seconds each kind's label has been on screen
+const POI_W={};                                       // label text → its width
 function drawPois(camX,camY){
   if(G.cut || !G.world || (AREAS[AREA]||{}).interior) return;
   const w=G.world, dt=Math.min(0.1,Math.max(0,CLOCK-POI_LAST)); POI_LAST=CLOCK;
-  const list=poisOf(AREA).slice();
+  let list=poisOf(AREA);
   if(typeof ERRANDS!=="undefined") for(const e of ERRANDS) if(e.area===AREA && !flag(e.flag)){        // someone here still wants something
-    const n=npcsHere().find(m=>m.id===e.npc); if(n) list.push({k:"quest",x:n.x,y:n.y,up:14}); }
+    const n=(NPCS[AREA]||[]).find(m=>m.id===e.npc && (!m.show || m.show()));
+    if(n){ if(list===poisOf(AREA)) list=list.slice(); list.push({k:"quest",x:n.x,y:n.y,up:14}); } }
   const pcx=w.px+TILE/2, pcy=w.py+TILE/2; let near=null, nd=1e9;
   for(const p of list){
     const wx=(p.x+0.5)*TILE, wy=p.y*TILE-p.up, sx=wx-camX, sy=wy-camY;
@@ -88,8 +90,9 @@ function drawPois(camX,camY){
   POI_T[near.p.k]=(POI_T[near.p.k]||0)+dt;
   if(POI_T[near.p.k]>1.6 && !flag("poi_"+near.p.k)) G.flags["poi_"+near.p.k]=true;                        // read: saved with the next step
   ctx.save();
-  ctx.font="bold 12px 'Segoe UI',system-ui,sans-serif"; const tw=ctx.measureText(info.t).width;
-  ctx.font="11px 'Segoe UI',system-ui,sans-serif"; const hw=ctx.measureText(hint).width;
+  let tw=POI_W[info.t], hw=POI_W[hint];                                                                // text widths, measured once
+  if(tw==null){ ctx.font="bold 12px 'Segoe UI',system-ui,sans-serif"; tw=POI_W[info.t]=ctx.measureText(info.t).width; }
+  if(hw==null){ ctx.font="11px 'Segoe UI',system-ui,sans-serif"; hw=POI_W[hint]=ctx.measureText(hint).width; }
   const bw=Math.max(tw,hw)+20, bh=36, bx=Math.max(6,Math.min(W-6-bw,near.sx-bw/2)), by=Math.max(84,near.sy-30-bh);   // never under the HUD along the top
   ctx.fillStyle="rgba(0,0,0,.3)"; roundRect(bx+1,by+2,bw,bh,9); ctx.fill();
   ctx.fillStyle="rgba(15,23,42,.92)"; roundRect(bx,by,bw,bh,9); ctx.fill();
