@@ -216,16 +216,13 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       melody data only and `setMusic` checks `SONGS`. Console-tested; times
       and prices were chosen by arithmetic, not balanced by play.
 - [x] v3.0 — **oyun sonu, PWA, son cila.** ① `js/son.js`, all behind
-      `ending`: the arena (`AREAS.arena`, climate `avlu`; `ARENA` = seven
-      `a_*` trainers Sv 29–36, all `soft`, re-fightable; `flags.arena`,
-      `arena_done`), the dawn at Nemrut (`SPOT_TALK` → `legendFight(
-      "tankartal",32)`; back every dawn until caught), journal rewards
-      (`d12`, `d22`, `usta`), `postLv` (+8 wild levels), `questList()` (G)
-      and `postObjective()`. ② PWA: `manifest.webmanifest`, `icons/`
-      (`tools/make-icons.py`), `sw.js` — version-agnostic: reads index.html
-      for the asset list, page network-first past the HTTP cache, assets
-      cache-first, older `?v=` pruned. Verified in headless Edge over CDP,
-      not on a phone. ③ menu sounds are cura plucks (`uiPluck`).
+      `ending`: the arena (`AREAS.arena`; `ARENA` = seven `a_*` trainers
+      Sv 29–36, `soft`, re-fightable), the dawn at Nemrut (`SPOT_TALK` →
+      `legendFight("tankartal",32)`), journal rewards, `postLv` (+8 wild
+      levels), `questList()` (G), `postObjective()`. ② PWA:
+      `manifest.webmanifest`, `icons/`, `sw.js` — version-agnostic: reads
+      index.html for the asset list; page network-first, assets cache-first.
+      Not verified on a phone. ③ menu sounds are cura plucks (`uiPluck`).
 - [x] v3.1 — **büyük köyler** (user after playing v3.0: maps too cramped,
       more story, save points; a sign in Tohma was unreachable). ① the eight
       villages run on 48×32 maps: `bigMap()` in world.js doubles the 24×16
@@ -256,6 +253,9 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       **v3.9.4**: fleeing skips the result screen (`endBattle`, `ran`); fight
       menu "Tekrarla: <move>" (`lastMove`, roster `last`, key T). **v3.9.5**:
       touch B opens nothing — held, it runs (`RUN`); `team` icon = a creature.
+- [x] v3.9.6 — **wear**: `drawCreature(…, mood, wear)` (`wearLevel(hp/max)`:
+      scuff → bruise → plasters, placed from the eyes); a hit sheds by kind
+      (`COAT`, `shed`, `shedShape`, `c.litter`). **Never blood or wounds.**
 - [ ] **v2 plan (2026-11-30): all of v2.0–v3.8 done.** Left, the user's call:
       merge `v2` into `main`. `PLAN.md` (Turkish) has every decision. Rules:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
@@ -450,8 +450,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   over CDP (Node 22 has `WebSocket`).
 - **Before every release run `node tools/release-check.mjs`** (asked by the
   user 2026-12-01); publish only if it passes, then run it again with the
-  live URL. It plays the game WITH SOUND in headless Edge/Chrome and fails on
-  any uncaught error or a stopped loop (screenshots prove nothing about sound).
+  live URL. It plays the game with sound on but `--mute-audio` (the user wants
+  quiet test runs: mute any browser a test starts) and fails on any uncaught error.
 - Scripts share one global scope: a `function` declared again in a later file
   silently replaces the earlier one (the check lists duplicates).
 - One tile with its own script: `SPOT_TALK["area:x,y"]` (checked before

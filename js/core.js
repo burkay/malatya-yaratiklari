@@ -153,10 +153,70 @@ function spawnPart(o){ PARTS.push(Object.assign(
 function stepParts(dt){
   for(let i=PARTS.length-1;i>=0;i--){ const p=PARTS[i];
     p.t+=dt; if(p.t>=p.life){ PARTS.splice(i,1); continue; }
-    p.vy+=p.grav*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; }
+    p.vy+=p.grav*dt;
+    if(p.drag){ p.vx*=Math.max(0,1-p.drag*dt); if(p.vy>p.vmax) p.vy=p.vmax; }     // light things: they slow down and drift
+    p.x+=p.vx*dt+(p.flut ? Math.cos((p.t+p.ph)*p.flut)*p.amp*dt : 0); p.y+=p.vy*dt;
+    if(p.vr) p.rot+=p.vr*dt; }
+}
+/* Shed pieces — what a creature loses when it is hit (battle.js shed()), flying or lying at its feet.
+   Drawn round the origin; s is half its length. */
+function shedShape(kind,s,col){
+  const edge="rgba(18,24,34,.38)"; ctx.lineJoin="round"; ctx.lineCap="round";
+  switch(kind){
+    case "leaf": case "petal":
+      ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(-s,0); ctx.quadraticCurveTo(0,-s*0.85,s,0); ctx.quadraticCurveTo(0,s*0.85,-s,0); ctx.fill();
+      ctx.strokeStyle=edge; ctx.lineWidth=0.8; ctx.stroke();
+      if(kind==="leaf"){ ctx.strokeStyle="rgba(20,54,20,.5)"; ctx.lineWidth=0.9; ctx.beginPath(); ctx.moveTo(-s*0.8,0); ctx.lineTo(s*0.75,0); ctx.stroke(); }
+      break;
+    case "feather":
+      ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(-s,0); ctx.quadraticCurveTo(-s*0.2,-s*0.9,s,-s*0.12); ctx.quadraticCurveTo(-s*0.1,s*0.8,-s,0); ctx.fill();
+      ctx.strokeStyle=edge; ctx.lineWidth=0.8; ctx.stroke();
+      ctx.strokeStyle="rgba(255,255,255,.78)"; ctx.lineWidth=0.9; ctx.beginPath(); ctx.moveTo(-s*1.3,s*0.06); ctx.lineTo(s*0.8,-s*0.1); ctx.stroke();
+      break;
+    case "fur":
+      for(const [w,cl] of [[Math.max(2.6,s*0.5),edge],[Math.max(1.6,s*0.32),col]]){
+        ctx.strokeStyle=cl; ctx.lineWidth=w; ctx.beginPath();
+        for(const k of [-0.55,0,0.55]){ ctx.moveTo(-s*0.75,0); ctx.quadraticCurveTo(0,k*s*1.1,s*0.8,k*s*1.5); }
+        ctx.stroke(); }
+      break;
+    case "scale":
+      ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(-s*0.62,-s*0.3); ctx.quadraticCurveTo(0,-s*0.8,s*0.62,-s*0.3);
+      ctx.quadraticCurveTo(s*0.5,s*0.6,0,s*0.78); ctx.quadraticCurveTo(-s*0.5,s*0.6,-s*0.62,-s*0.3); ctx.fill();
+      ctx.strokeStyle=edge; ctx.lineWidth=0.8; ctx.stroke();
+      ctx.strokeStyle="rgba(255,255,255,.6)"; ctx.lineWidth=0.9; ctx.beginPath(); ctx.arc(0,-s*0.05,s*0.34,Math.PI*1.1,Math.PI*1.75); ctx.stroke();
+      break;
+    case "drop":
+      ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(0,-s); ctx.quadraticCurveTo(s*0.8,s*0.15,0,s*0.62); ctx.quadraticCurveTo(-s*0.8,s*0.15,0,-s); ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.7)"; ctx.beginPath(); ctx.arc(-s*0.16,s*0.06,s*0.14,0,7); ctx.fill();
+      break;
+    case "puddle":
+      ctx.fillStyle="rgba(143,211,255,.55)"; ctx.beginPath(); ctx.ellipse(0,0,s*1.25,s*0.55,0,0,7); ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.5)"; ctx.beginPath(); ctx.ellipse(-s*0.3,-s*0.12,s*0.4,s*0.14,0,0,7); ctx.fill();
+      break;
+    case "ember":
+      ctx.fillStyle=col; ctx.save(); ctx.globalAlpha*=0.35; ctx.beginPath(); ctx.arc(0,0,s*0.95,0,7); ctx.fill(); ctx.restore();
+      ctx.beginPath(); ctx.arc(0,0,s*0.45,0,7); ctx.fill();
+      break;
+    case "ash":
+      ctx.fillStyle="rgba(52,44,42,.8)"; ctx.beginPath(); ctx.ellipse(0,0,s*0.8,s*0.5,0,0,7); ctx.fill();
+      ctx.fillStyle="rgba(255,150,70,.7)"; ctx.beginPath(); ctx.arc(s*0.15,-s*0.05,s*0.2,0,7); ctx.fill();
+      break;
+    case "wisp":
+      ctx.fillStyle=col; ctx.save(); ctx.globalAlpha*=0.3; ctx.beginPath(); ctx.arc(0,0,s*1.2,0,7); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.globalAlpha*=0.7; ctx.beginPath(); ctx.ellipse(0,0,s*0.6,s*0.8,0,0,7); ctx.fill(); ctx.restore();
+      break;
+    default:                                           // chip, crumb: a little lump
+      ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(-s*0.75,-s*0.15); ctx.lineTo(-s*0.1,-s*0.62); ctx.lineTo(s*0.72,-s*0.2);
+      ctx.lineTo(s*0.45,s*0.5); ctx.lineTo(-s*0.5,s*0.48); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle=edge; ctx.lineWidth=0.8; ctx.stroke();
+      ctx.strokeStyle="rgba(255,255,255,.4)"; ctx.lineWidth=0.9; ctx.beginPath(); ctx.moveTo(-s*0.55,-s*0.18); ctx.lineTo(-s*0.1,-s*0.48); ctx.stroke();
+  }
 }
 function drawParts(world,camX,camY){
   for(const p of PARTS){ if(p.world!==world) continue;
+    if(p.shape){                                      // a shed piece: whole for most of its fall, gone at the end
+      ctx.save(); ctx.globalAlpha=Math.min(1,(1-p.t/p.life)/0.3)*p.a0;
+      ctx.translate(p.x-(world?camX:0), p.y-(world?camY:0)); ctx.rotate(p.rot||0); shedShape(p.shape,p.s,p.col); ctx.restore(); continue; }
     const a=1-p.t/p.life;
     ctx.save(); ctx.globalAlpha=a*p.a0; ctx.fillStyle=p.col;
     ctx.beginPath(); ctx.arc(p.x-(world?camX:0), p.y-(world?camY:0), p.r*(0.6+0.4*a), 0, 7);

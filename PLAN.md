@@ -1,8 +1,39 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.5 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.6 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.9.6'da yapılanlar (savaşta darbe izleri: morarma, dökülen yaprak / tüy)
+
+Geri bildirimin: "Savaş sırasında aldığı darbeler sonrası değişiklik olmalı; tatlı şekilde bir morarma, yaratığın cinsine göre
+yapraklarında dökülme efekti ya da tüylerinde dökülme gibi. Darbelerden etkilendiği ve kondisyonu belli olsun. Bu gerçekçilik
+katacaktır. Ama unutma, bu bir eğlence oyunu; kan olmasın."
+
+- **Yüzdeki izler (kondisyon):** Yaratığın canı azaldıkça yüzünde üç kademe iz beliriyor:
+  1. Canı %70'in altına inince yanağında **sıyrık** (üç küçük çizik).
+  2. %45'in altında öbür yanağında yumuşak, mor bir **morluk**.
+  3. %25'in altında sıyrığın yerine çapraz iki **yara bandı**, morluk biraz koyulaşıyor (bu kademede yaratık zaten yorgun
+     yüzle, ter damlasıyla çiziliyordu).
+  İyileşince (eşya, iyileştirme hamlesi, şifacı) izler kademe kademe geri gidiyor. Aynı izler "Yaratıklarım" ekranındaki
+  kartlarda da görünüyor: yaratık iyileşene kadar yıpranmış duruyor. İzlerin yeri gözlerden hesaplanıyor; 31 yaratığın
+  hepsinde resimle kontrol ettim.
+- **Dökülme (cinsine göre):** Her darbede yaratıktan, neyden yapılmışsa ondan bir şeyler dökülüyor; darbe ağırlaştıkça daha çok:
+  - Meyve türleri (Kayışah ailesi, Yelyaprak): **yaprak** (süzülerek düşer; yeşil, sarı, turuncu)
+  - Kuşlar (Dutkuş, Pekmezkanat, Korbaykuş, Korpuhu): **tüy**
+  - Bozkurt, Kartilki, Tipitilki: **kürk tutamı**
+  - Tohmakan ailesi, Sazkeler, Sazejder, Alapul, Gölağa: **pul**
+  - Yağkurba, Bulutkurba: **su damlası** (yerde küçük su birikintisi)
+  - Ateş türleri: **kıvılcım** (yukarı uçar; yerde kül)
+  - Taş türleri, Tankartal: **taş kırıntısı** · Kömeş, Orcikan: **kırıntı** · Battalruh: **ruh pırıltısı** (yerde iz bırakmaz)
+  Dökülenlerin bir kısmı savaş bitene kadar yaratığın ayaklarının dibinde kalıyor; uzun bir dövüşün izi yerde birikiyor.
+- **Kan yok, yara yok:** Yalnızca sıyrık, morluk ve yara bandı var. Bu kural koda ve proje notlarına da yazıldı.
+- **Yayın testi:** 31 yaratığın her biri vurulduğunda bir şey döküyor mu, yerde iz kalıyor mu; yıpranmış yüzler ve bütün
+  parça şekilleri hatasız çiziliyor mu.
+
+**Bilmen gerekenler:** Yaratıkların gövdesi (yaprağı, kanadı, kürkü) değişmiyor; yıpranma yüzdeki izlerden, yorgun duruştan ve
+yerdeki parçalardan okunuyor. İstersen sonraki adımda tek tek yaratıklara özel ayrıntı eklenebilir (örneğin Kayışah'ın
+tepesindeki yaprağın sararıp sarkması, kuşların kabarık tüyleri).
 
 ## v3.9.5'te yapılanlar (telefonda B tuşu; "Yaratıklarım" simgesi)
 
@@ -927,6 +958,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.9.6** | Savaşta darbe izleri: yüzde sıyrık, morluk, yara bandı; darbede cinsine göre yaprak, tüy, kürk, pul dökülmesi (kansız) |
 | **v3.9.5** | Telefonda B artık "Yaratıklarım"ı açmıyor (basılı tutunca koşu); "Yaratıklarım" simgesi yaratık yüzü oldu |
 | **v3.9.4** | Kaçınca bildirim ve sonuç ekranı yok; savaş menüsünde "Tekrarla: <hamle>" düğmesi (T tuşu) |
 | **v3.9.3** | Yoldaşsızken eğitmenle konuşunca siyah ekran düzeltildi; adım temposu; Elif, Cemre ve Eren isimlerine uygun çizildi |

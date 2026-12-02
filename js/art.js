@@ -2,10 +2,13 @@
 /* ============================================================
    art — programmatic creature mascots (no image assets)
 
-   drawCreature(id, cx, cy, scale, facing, mood)
+   drawCreature(id, cx, cy, scale, facing, mood, wear)
    mood (optional) picks the expression and the pose of hands and feet:
      idle (default) · still (idle that never blinks: one-off card pictures)
      happy · attack · hurt · tired · sick · dizzy · sleep · faint
+   wear (optional, 0–3: wearLevel(hp/maxHp)) is what the blows have left on its
+   face: a scuff, then a soft violet bruise, then crossed plasters. Sweet, never
+   a wound: this is a game for fun, there is no blood in it (user, v3.9.6).
    Each species draws its own body in paint(); the rig above it gives every
    one of them the same kit, all of it following the mood:
      face(o)                    eyes with lids and brows, a mouth, sweat, Zs
@@ -17,8 +20,10 @@
 const GROUND={ tohmakan:30, caglakan:30, dutkus:34, pekmezkanat:34, sazkeler:29, sazejder:29,
                korbaykus:42, korpuhu:42, bozkurt:38, kartilki:35, tipitilki:35, yagkurba:29, bulutkurba:29,
                gunbas:28, kavurbas:28, komes:36, tankartal:43 };
-function drawCreature(id, cx, cy, scale, facing, mood){
+function wearLevel(f){ return f>=0.7 ? 0 : f>=0.45 ? 1 : f>=0.25 ? 2 : 3; }   // how worn a creature looks at this share of its HP
+function drawCreature(id, cx, cy, scale, facing, mood, wear){
   scale*=(SPECIES[id].size||1);                    // evolved forms are bigger
+  const WEAR=wear|0; let wearDone=false;
   const still = mood==="still";
   const M = (!mood || still) ? "idle" : mood;
   ctx.save();
@@ -90,6 +95,37 @@ function drawCreature(id, cx, cy, scale, facing, mood){
   // o = { e:[[x,y],…] eye centres (one in profile, two from the front) · r eye radius · iris colour ·
   //       m:[x,y,halfWidth] mouth (null for beaks) · ma mouth angle · md smile depth · cat: a cat's mouth ·
   //       stern: brows always drawn · glow: colour of pupil-less spirit eyes · mc mouth colour }
+  /* Wear marks sit on the cheeks, found from the eyes: A (beside / below the first eye) takes the scuff
+     and later the plasters, B (the other cheek; behind the eye in profile) the bruise. A face that is
+     built unusually can say where itself: face({…, wear:[[ax,ay],[bx,by]]}). */
+  const wearMarks=(o,eyes,r)=>{
+    const two=eyes.length>1, [ax,ay]=eyes[0], [bx,by]=eyes[eyes.length-1];
+    const A = o.wear ? o.wear[0] : two ? [ax-r*0.9, ay+r*2.1] : [ax-r*1.0, ay+r*2.1];
+    const B = o.wear ? o.wear[1] : two ? [bx+r*0.7,  by+r*1.7]  : [ax-r*2.7, ay+r*0.6];
+    ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round";
+    if(WEAR>=2){                                       // a bruise: soft, violet, deeper when it is nearly spent
+      const rr=r*(WEAR>=3?1.3:1.05), al=WEAR>=3?0.66:0.5;
+      ctx.save(); ctx.translate(B[0],B[1]); ctx.scale(1,0.74);
+      const g=ctx.createRadialGradient(0,0,0,0,0,rr);
+      g.addColorStop(0,`rgba(112,62,168,${al})`); g.addColorStop(0.55,`rgba(124,76,180,${al*0.62})`); g.addColorStop(1,"rgba(124,76,180,0)");
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,rr,0,7); ctx.fill(); ctx.restore();
+    }
+    if(WEAR>=3){                                       // two plasters, crossed
+      for(const an of [-0.62,0.62]){
+        ctx.save(); ctx.translate(A[0],A[1]); ctx.rotate(an);
+        ctx.fillStyle="#f3dcb6"; ctx.strokeStyle="rgba(120,84,48,.75)"; ctx.lineWidth=1;
+        roundRect(-r*1.08,-r*0.36,r*2.16,r*0.72,r*0.32); ctx.fill(); ctx.stroke();
+        ctx.fillStyle="#fdf3e2"; ctx.fillRect(-r*0.36,-r*0.37+0.6,r*0.72,r*0.74-1.2);
+        ctx.fillStyle="rgba(150,108,66,.6)";
+        for(const s of [-1,1]) for(const t of [-0.16,0.16]){ ctx.beginPath(); ctx.arc(s*r*0.72,t*r,r*0.07,0,7); ctx.fill(); }
+        ctx.restore(); }
+    } else {                                           // a scuff: three little scratches of dust
+      ctx.strokeStyle="rgba(74,48,36,.62)"; ctx.lineWidth=Math.max(1.2,r*0.2); ctx.beginPath();
+      for(const k of [-0.5,0,0.5]){ ctx.moveTo(A[0]+k*r-r*0.24,A[1]+r*0.42-Math.abs(k)*r*0.2); ctx.lineTo(A[0]+k*r+r*0.24,A[1]-r*0.42+Math.abs(k)*r*0.2); }
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
   const face=o=>{
     if(faceOver) o=Object.assign({},o,faceOver);
     const r=o.r||6.5, eyes=o.e, two=eyes.length>1, glow=o.glow||null, ink=glow||INK;
@@ -146,6 +182,7 @@ function drawCreature(id, cx, cy, scale, facing, mood){
       if(M==="happy" && !glow){                      // a blush
         ctx.fillStyle="rgba(255,110,125,.36)"; ctx.beginPath(); ctx.ellipse(x-inn*r*0.5,y+r*1.5,r*0.75,r*0.4,0,0,7); ctx.fill(); }
     });
+    if(WEAR>0 && !wearDone && !o.plain){ wearDone=true; wearMarks(o,eyes,r); }
     if(o.m) mouth(o.m[0],o.m[1],o.m[2],o.ma,o);
     const [hx,hy]=eyes[eyes.length-1];
     if(M==="tired"){                                 // a bead of sweat
@@ -160,7 +197,7 @@ function drawCreature(id, cx, cy, scale, facing, mood){
         ctx.beginPath(); ctx.moveTo(-s,-s); ctx.lineTo(s,-s); ctx.lineTo(-s,s); ctx.lineTo(s,s); ctx.stroke(); ctx.restore(); }
     }
   };
-  const eye=(x,y)=>face({e:[[x,y]], r:4, m:null});    // older callers: one plain eye
+  const eye=(x,y)=>face({e:[[x,y]], r:4, m:null, plain:true});    // older callers: one plain eye
 
   /* ---------- hands and feet ---------- */
   // how far an arm is raised: 0 hangs down · π/2 points sideways · π straight up.  s: −1 the back arm, +1 the front one

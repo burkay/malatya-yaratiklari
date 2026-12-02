@@ -4,7 +4,8 @@
 //    script silently replaces an earlier one's function — a second `tone()` did exactly that
 //    in v3.5–v3.8 and froze the game at the first line of dialogue); index.html loads every
 //    file in js/ once, with the current ?v=.
-// 2. In a real browser, WITH SOUND ON: a new game from the title screen through the opening
+// 2. In a real browser, WITH SOUND ON in the page but MUTED AT THE SPEAKERS (--mute-audio: the audio
+//    graph runs and is measured, nothing is heard — the user asked for quiet test runs): a new game from the title screen through the opening
 //    lines, every sound effect, a fight through to the result screen, every menu, every
 //    village and room (by day, and one by night), a battle backdrop per climate, every
 //    creature in every mood, every person and portrait, and a few steps on foot.
@@ -67,7 +68,7 @@ await new Promise(r => server.listen(0, "127.0.0.1", r));
 const URL0 = /^https?:/.test(process.argv[2]||"") ? process.argv[2] : `http://127.0.0.1:${server.address().port}/index.html`;
 console.log("  (" + URL0 + ")");
 const profile = mkdtempSync(join(tmpdir(), "malatya-check-")), DBG = 9300 + Math.floor(Math.random() * 500);
-const browser = spawn(BROWSER, ["--headless=new", "--disable-gpu", "--autoplay-policy=no-user-gesture-required", "--window-size=1100,700",
+const browser = spawn(BROWSER, ["--headless=new", "--disable-gpu", "--autoplay-policy=no-user-gesture-required", "--mute-audio", "--window-size=1100,700",
   `--remote-debugging-port=${DBG}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
 const finish = code => { try { browser.kill(); } catch (e) {} server.close(); setTimeout(() => { try { rmSync(profile, { recursive: true, force: true }); } catch (e) {} process.exit(code); }, 300); };
 
@@ -110,9 +111,13 @@ const step = async (name, body) => {
 
 await step("the title screen runs", `await T.alive("title"); return VERSION + ", screen " + G.screen;`);
 
-await step("sound is really on", `ensureAudio(); await T.wait(200);
+await step("sound is really on (muted at the speakers, measured in the page)", `ensureAudio(); await T.wait(200);
   if(!AC) throw new Error("no AudioContext"); if(AC.state !== "running") throw new Error("AudioContext is " + AC.state + " — sounds would not be exercised");
-  return "AudioContext " + AC.state;`);
+  const an = AC.createAnalyser(); an.fftSize = 2048; BUS.master.connect(an); const buf = new Float32Array(an.fftSize); let peak = 0;
+  for(let i = 0; i < 24; i++){ if(i % 6 === 0) sfx("select"); await T.wait(40); an.getFloatTimeDomainData(buf); for(const v of buf) peak = Math.max(peak, Math.abs(v)); }
+  BUS.master.disconnect(an);
+  if(peak < 0.001) throw new Error("the audio graph is silent: no sound is really being made");
+  return "AudioContext " + AC.state + ", signal peak " + peak.toFixed(3) + " in the page, nothing at the speakers";`);
 
 await step("a new game: name, then the opening lines to the first fight or to free walking", `
   SET.text = 2;                                       // fast text, still typed (and ticking) letter by letter
@@ -227,6 +232,20 @@ await step("the on-screen B button opens nothing in the world; held, the player 
   if(!document.querySelector("#teamBtn svg")) throw new Error("the creatures button in the top bar has no icon");
   return "B leaves the world as it is and runs while held";`);
 
+await step("a hit sheds what the creature is made of, some of it stays at its feet, and its face shows the wear", `
+  if(wearLevel(1) !== 0 || wearLevel(0.6) !== 1 || wearLevel(0.3) !== 2 || wearLevel(0.1) !== 3) throw new Error("wearLevel does not follow the HP");
+  const kinds = new Set();
+  for(const id of DEX_ORDER){ T.fresh(); G.roster = {[id]:{level:20, exp:xpForLevel(20) + 10, dv:AVG_DV}}; G.party = [id]; syncLead(); T.go("bahce");
+    beginBattle([makeCombatant(id, {level:20})], null); await T.wait(340); PARTS.length = 0;
+    for(const c of [G.player, G.enemy]){ c.hp = Math.round(c.maxHp * 0.3); animHit(c); }
+    const flying = PARTS.filter(p => p.shape).length, kind = coatOf(id); kinds.add(kind);
+    if(!flying) throw new Error(id + " sheds nothing when it is hit");
+    if(kind !== "wisp" && !(G.player.litter && G.player.litter.length && G.enemy.litter.length)) throw new Error(id + " leaves nothing at its feet");
+    for(const c of [G.player, G.enemy]) for(const l of (c.litter || [])) l.born = 0;      // lying there already: draw it
+    drawBattle(); await T.wait(60); G.over = true; }
+  PARTS.length = 0; T.fresh(); T.go("bahce"); await T.alive("after the hits");
+  return DEX_ORDER.length + " creatures hit; they shed " + [...kinds].sort().join(", ");`);
+
 await step("every menu opens and closes", `
   T.fresh(); T.go("bahce"); await T.wait(200); const seen = [];
   for(const [o, c] of [[openParty, closeParty],[openBag, closeBag],[openDex, closeDex],[openMap, closeMap],[openQuests, closeQuests],[openSettings, closeSettings]]){
@@ -263,6 +282,8 @@ await step("every creature in every mood, every person and portrait", `
   const cv = previewCanvas(120, 110), moods = ["idle","still","happy","attack","hurt","tired","sick","dizzy","sleep","faint"];
   withCtx(cv.getContext("2d"), ()=>{
     for(const id of DEX_ORDER) for(const m of moods) for(const f of [1,-1]) drawCreature(id, 60, 55, 0.8, f, m);
+    for(const id of DEX_ORDER) for(const w of [1,2,3]) for(const m of ["idle","hurt","faint"]) drawCreature(id, 60, 55, 0.8, 1, m, w);       // worn faces
+    for(const k of ["leaf","petal","feather","fur","scale","drop","puddle","ember","ash","wisp","chip","crumb"]) shedShape(k, 5, "#8fae4a");
     for(const k in LOOKS){ for(const d of ["down","up","left","right"]) for(const mv of [false,true]) drawAvatar(40, 40, d, mv, 0.3, LOOKS[k]);
       for(const m of Object.keys(PORTRAIT_MOODS)) drawPortrait(LOOKS[k], m, 0.6); } });
   return DEX_ORDER.length + " creatures x " + moods.length + " moods, " + Object.keys(LOOKS).length + " looks";`);

@@ -250,6 +250,50 @@ function moodOf(c, foe){
   if(c.hp/c.maxHp<0.25) return "tired";
   return "idle";
 }
+/* ---------- wear and shedding ----------
+   A hit knocks something off a creature — whatever its kind is made of: leaves, feathers, tufts of
+   fur, scales, crumbs, chips of stone, drops, sparks, wisps — and some of it stays lying at its feet
+   for the rest of the fight. Its face shows the rest (art.js wearMarks, by wearLevel of the HP on its
+   bar), and healing takes the marks away again. Sweet, never gory: no wounds, no blood. */
+const COAT={ dutkus:"feather", pekmezkanat:"feather", korbaykus:"feather", korpuhu:"feather",
+  bozkurt:"fur", kartilki:"fur", tipitilki:"fur",
+  tohmakan:"scale", caglakan:"scale", selkagan:"scale", sazkeler:"scale", sazejder:"scale", alapul:"scale", golaga:"scale",
+  komes:"crumb", orcikan:"crumb", tankartal:"chip" };
+const COAT_BY_TYPE={ "Meyve":"leaf", "Su":"drop", "Ateş":"ember", "Taş":"chip", "Ruh":"wisp" };
+const SHED_COLS={ leaf:["#4f9a45","#8fbf4a","#e2b23a","#e0862a","#b5651d"], drop:["#8fd3ff","#bfe8ff"], ember:["#ffb43a","#ff7a3a","#ffe08a"], wisp:["#d9c2ff","#b99aff"] };
+function coatOf(id){ return COAT[id] || COAT_BY_TYPE[SPECIES[id].types[0]] || "chip"; }
+function shedColor(id,kind){
+  const set=SHED_COLS[kind]; if(set) return set[Math.floor(Math.random()*set.length)];
+  return hexShade(SPECIES[id].color, Math.round(Math.random()*56-18));          // its own colour, a little lighter or darker
+}
+function shed(c){
+  const mine=c===G.player, S=(mine?BT.pS:BT.eS)*(c.sp.size||1), x=mine?BT.pX:BT.eX, y=mine?BT.pY:BT.eY;
+  const kind=coatOf(c.id), lost=Math.max(0,(c.dispHp-c.hp)/c.maxHp), n=Math.min(12, 3+Math.round(lost*16));
+  const light=kind==="leaf"||kind==="feather"||kind==="fur", rises=kind==="ember"||kind==="wisp";
+  for(let i=0;i<n;i++){
+    const an=-Math.PI*Math.random(), sp=40+Math.random()*90;                    // out and up, to either side
+    spawnPart(Object.assign({ x:x+(Math.random()*44-22)*S, y:y+(Math.random()*34-26)*S, shape:kind, col:shedColor(c.id,kind),
+        s:(4.6+Math.random()*3)*S, rot:Math.random()*7, vr:Math.random()*9-4.5, a0:1 },
+      rises ? { vx:Math.cos(an)*sp*0.5, vy:-30-Math.random()*60, grav:-25, life:0.7+Math.random()*0.5 }
+      : light ? { vx:Math.cos(an)*sp*0.9, vy:Math.sin(an)*sp*0.7, grav:150, vmax:52+Math.random()*26, drag:2.2,
+                  flut:5+Math.random()*3, amp:26, ph:Math.random()*7, life:1.25+Math.random()*0.6 }
+      :         { vx:Math.cos(an)*sp, vy:Math.sin(an)*sp-40, grav:430, life:0.55+Math.random()*0.3 }));
+  }
+  if(kind==="wisp") return;                                                     // a spirit leaves nothing lying about
+  c.litter=c.litter||[];
+  for(let i=Math.min(6, 2+Math.round(lost*10)); i>0; i--)
+    c.litter.push({ dx:(Math.random()<0.5?-1:1)*(14+Math.random()*46), dy:Math.random()*13-3, rot:(Math.random()-0.5)*1.3, s:5+Math.random()*3,
+      kind: kind==="drop" ? "puddle" : kind==="ember" ? "ash" : kind, col:shedColor(c.id,kind),
+      born:CLOCK+(light?1.15:0.6)+Math.random()*0.3 });                         // it shows once the pieces have come down
+  if(c.litter.length>18) c.litter.splice(0, c.litter.length-18);
+}
+// What has been shed lies round the feet: the pieces behind them are drawn before the creature, the rest after.
+function drawLitter(c,x,y,S,front){
+  if(!c.litter) return;
+  for(const l of c.litter){ if((l.dy>=2)!==front || CLOCK<l.born) continue;
+    ctx.save(); ctx.globalAlpha=Math.min(1,(CLOCK-l.born)/0.25)*(c.faintT>0?1-c.faintT:1);
+    ctx.translate(x+l.dx*S, y+l.dy*S); ctx.scale(1,0.62); ctx.rotate(l.rot); shedShape(l.kind, l.s*S, l.col); ctx.restore(); }
+}
 // Draws the whole battle scene: backdrop, both creatures, VFX, floaters.
 function drawBattle(){
   // damage-scaled screen shake (decays over SHAKE.t)
@@ -270,15 +314,20 @@ function drawBattle(){
     // enemy: up-right (far) ; player: down-left (near)
     const eIn=(e.enterT||0)*(e.enterT||0)*300, pIn=(p.enterT||0)*(p.enterT||0)*300;   // slide in from the sides
     const eCX=BT.eX-eLu*30+eIn, eCY=BT.eY+eLu*12, pCX=BT.pX+pLu*30-pIn, pCY=BT.pY-pLu*12;
+    const eSz=BT.eS*(e.sp.size||1), pSz=BT.pS*(p.sp.size||1);          // where each one's soles are: its litter lies there
+    drawLitter(e, BT.eX+eIn, BT.eY+46*eSz, eSz, false);
     ctx.save(); if(e.faintT>0) ctx.globalAlpha=1-e.faintT;
-    drawCreature(e.id, eCX+eShake, eCY+eY, e.faintT>0?BT.eS-e.faintT*.5:BT.eS, -1, moodOf(e,p));
+    drawCreature(e.id, eCX+eShake, eCY+eY, e.faintT>0?BT.eS-e.faintT*.5:BT.eS, -1, moodOf(e,p), wearLevel(e.dispHp/e.maxHp));
     ctx.restore();
+    drawLitter(e, BT.eX+eIn, BT.eY+46*eSz, eSz, true);
     if(e.flashT>0){ ctx.save(); ctx.globalAlpha=e.flashT; ctx.fillStyle="#fff";
       ctx.beginPath(); ctx.arc(eCX,eCY,50,0,7); ctx.fill(); ctx.restore(); }
 
+    drawLitter(p, BT.pX-pIn, BT.pY+46*pSz, pSz, false);
     ctx.save(); if(p.faintT>0) ctx.globalAlpha=1-p.faintT;
-    drawCreature(p.id, pCX+pShake, pCY+pY, p.faintT>0?BT.pS-p.faintT*.6:BT.pS, 1, moodOf(p,e));
+    drawCreature(p.id, pCX+pShake, pCY+pY, p.faintT>0?BT.pS-p.faintT*.6:BT.pS, 1, moodOf(p,e), wearLevel(p.dispHp/p.maxHp));
     ctx.restore();
+    drawLitter(p, BT.pX-pIn, BT.pY+46*pSz, pSz, true);
     if(p.flashT>0){ ctx.save(); ctx.globalAlpha=p.flashT; ctx.fillStyle="#fff";
       ctx.beginPath(); ctx.arc(pCX,pCY,64,0,7); ctx.fill(); ctx.restore(); }
 
@@ -296,7 +345,7 @@ function drawBattle(){
   drawAmbient();                                   // same day/night tint in the arena
 }
 
-async function animHit(c){ c.shakeT=0.35; c.flashT=1; c.hurtT=0.85; await waitHp(c); }
+async function animHit(c){ c.shakeT=0.35; c.flashT=1; c.hurtT=0.85; shed(c); await waitHp(c); }
 function waitHp(c){ return new Promise(res=>{
   const iv=setInterval(()=>{ if(Math.abs(c.dispHp-c.hp)<0.6){c.dispHp=c.hp;clearInterval(iv);res();} }, 16);
 });}
@@ -335,7 +384,7 @@ function moveMeta(m){
    fight; until the creature has made a move (or once it has forgotten that move) the
    button is there but greyed, so the other buttons never change places. */
 function rootMenu(){
-  if(G.over) return;
+  if(G.over || !G.player) return;                    // (beginBattle calls this on a timer: the fight may be gone by then)
   clearMenu(); menuEl.classList.add("root");
   const p=G.player, li=p.moveIds.indexOf(p.lastMove), lm=li>=0 ? p.moves[li] : null;
   btn(icon("sword")+" Savaş","Bir hamle seç","",()=>moveMenu());

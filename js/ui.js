@@ -233,7 +233,7 @@ function partyCard(id, inParty){
   if(fainted) card.style.opacity="0.55";
   const c=previewCanvas(96,84);
   card.appendChild(c);
-  withCtx(c.getContext("2d"), ()=>drawCreature(id,48,45,0.8/(sp.size||1),1, fainted?"faint":"still"));
+  withCtx(c.getContext("2d"), ()=>drawCreature(id,48,45,0.8/(sp.size||1),1, fainted?"faint":"still", wearLevel(hp/mx)));   // worn until it is healed
   const nm=document.createElement("div"); nm.className="nm"; nm.textContent=sp.name;
   const ty=document.createElement("div"); ty.className="ty"; ty.textContent=sp.types.join("/")+" türü";
   const st=document.createElement("div"); st.className="st";
