@@ -144,6 +144,7 @@ await step("every sound effect, cry, jingle and move sound", `
   for(const n of names) sfx(n);
   for(const id of DEX_ORDER.slice(0, 6)){ cry(id); cry(id, true); }
   jingle("heal"); jingle("evo");
+  for(const to in AREAS) for(const from of ["bahce", "usta_ev"]) doorSound(to, from);                 // every door and gate has its tone
   const seen = new Set(); for(const k in MOVES){ const m = MOVES[k]; if(!seen.has(m.type + m.kind)){ seen.add(m.type + m.kind); moveSound(m); } }
   for(const s of ["battle","title","victory","world"]) setMusic(s);
   await T.alive("after the sounds"); return names.length + " effects, " + seen.size + " move sounds";`);
@@ -246,6 +247,38 @@ await step("a hit sheds what the creature is made of, some of it stays at its fe
   PARTS.length = 0; T.fresh(); T.go("bahce"); await T.alive("after the hits");
   return DEX_ORDER.length + " creatures hit; they shed " + [...kinds].sort().join(", ");`);
 
+await step("the loser falls and lies there, the winner cheers (a win, then a loss)", `
+  T.fresh(); T.go("bahce"); beginBattle([makeCombatant("sazkeler", {level:5})], null); await T.wait(600); G.busy = true; lockMenu();
+  G.enemy.hp = 0; knockout(G.enemy); await T.wait(1500);
+  if(G.enemy.faintT !== 1) throw new Error("the loser has not finished falling (faintT " + G.enemy.faintT + ")");
+  if(G.enemy.goneT) throw new Error("the loser faded away instead of lying there");
+  if(!G.player.cheerAt || moodOf(G.player, G.enemy) !== "happy") throw new Error("the winner does not cheer");
+  if(!PARTS.some(p => p.shape === "confetti" || p.shape === "star")) throw new Error("no confetti over the winner");
+  await T.until(()=>G.screen === "result", 30000, "the result screen after a win"); await T.wait(600); document.querySelector("#btn-again").click();
+  await T.until(()=>G.screen === "world" || G.screen === "evo", 8000, "the world after the win");
+  T.fresh(); T.go("bahce"); beginBattle([makeCombatant("sazkeler", {level:5})], null); await T.wait(600); G.busy = true; lockMenu();
+  G.player.hp = 0; knockout(G.player); await T.wait(1400);
+  if(G.player.faintT !== 1) throw new Error("the player's creature has not fallen");
+  if(!G.enemy.cheerAt) throw new Error("the foe that won does not cheer");
+  await T.until(()=>G.screen === "result", 30000, "the result screen after a loss"); await T.wait(600); document.querySelector("#btn-again").click();
+  await T.until(()=>G.screen === "world", 8000, "the world after the loss"); await T.alive("after the falls");
+  return "the foe fell and the player's creature cheered; then the other way round";`);
+
+await step("a gift comes up on a card of its own, not as a line of dialogue", `
+  T.fresh(); T.go("bahce"); await T.wait(150); const had = G.bag.fidan || 0, gold = G.money;
+  give("fidan", 2); give("pestil", 1); give("fidan", 1); giveMoney(50); gotCard({ic:"seal", name:"Su Mührü", note:"1/5"}); await T.wait(150);
+  const el = document.querySelector("#got"), txt = el.textContent;
+  if(el.classList.contains("hidden")) throw new Error("no card came up for a gift");
+  for(const w of ["Kayısı Fidanı", "×3", "Pestil", "+50", "Su Mührü", "1/5"]) if(!txt.includes(w)) throw new Error("the card does not show " + w + ": " + txt);
+  if(DLG.active) throw new Error("a gift opened the dialogue box");
+  if(G.bag.fidan !== had + 3 || G.money !== gold + 50) throw new Error("the gift did not reach the bag or the purse");
+  const d = NPCS.bahce.find(n => n.id === "dursun"), said = [], say0 = say;
+  say = function(x){ for(const l of [].concat(x)) said.push(typeof l === "string" ? l : l.text); return Promise.resolve(); };   // what Dursun's sapling scene puts in the dialogue box
+  try{ delete G.flags.g_fidan; await d.talk(d); } finally { say = say0; }
+  if(said.some(l => /ald\u0131n/.test(l))) throw new Error("a line of dialogue still says what you got: " + said.find(l => /ald\u0131n/.test(l)));
+  if(G.bag.fidan !== had + 5) throw new Error("Dursun's saplings did not arrive");
+  return "card: " + txt.trim();`);
+
 await step("every menu opens and closes", `
   T.fresh(); T.go("bahce"); await T.wait(200); const seen = [];
   for(const [o, c] of [[openParty, closeParty],[openBag, closeBag],[openDex, closeDex],[openMap, closeMap],[openQuests, closeQuests],[openSettings, closeSettings]]){
@@ -283,7 +316,10 @@ await step("every creature in every mood, every person and portrait", `
   withCtx(cv.getContext("2d"), ()=>{
     for(const id of DEX_ORDER) for(const m of moods) for(const f of [1,-1]) drawCreature(id, 60, 55, 0.8, f, m);
     for(const id of DEX_ORDER) for(const w of [1,2,3]) for(const m of ["idle","hurt","faint"]) drawCreature(id, 60, 55, 0.8, 1, m, w);       // worn faces
-    for(const k of ["leaf","petal","feather","fur","scale","drop","puddle","ember","ash","wisp","chip","crumb"]) shedShape(k, 5, "#8fae4a");
+    for(const k of ["leaf","petal","feather","fur","scale","drop","puddle","ember","ash","wisp","chip","crumb","confetti","star"]) shedShape(k, 5, "#8fae4a");
+    for(const id of DEX_ORDER) for(const f of [1,-1,0.2]){                                                                       // fallen, falling, hopping, mid-spin
+      drawCreature(id, 60, 55, 0.8, f, "faint", {wear:3, fall:1}); drawCreature(id, 60, 55, 0.8, f, "faint", {wear:1, fall:0.5});
+      drawCreature(id, 60, 55, 0.8, f, "happy", {wear:2, lift:24}); }
     for(const k in LOOKS){ for(const d of ["down","up","left","right"]) for(const mv of [false,true]) drawAvatar(40, 40, d, mv, 0.3, LOOKS[k]);
       for(const m of Object.keys(PORTRAIT_MOODS)) drawPortrait(LOOKS[k], m, 0.6); } });
   return DEX_ORDER.length + " creatures x " + moods.length + " moods, " + Object.keys(LOOKS).length + " looks";`);

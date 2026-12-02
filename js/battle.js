@@ -242,6 +242,7 @@ function moodOf(c, foe){
   if(c.faintT>0) return "faint";
   if(c.hurtT>0) return "hurt";
   if(c.hp<=0) return "faint";
+  if(c.cheerAt) return "happy";                      // it has won (or its team has): see cheer()
   if(c.castT>0 || c.lungeT>0) return "attack";
   if(c.status==="slp") return "sleep";
   if(c.volat && c.volat.conf>0) return "dizzy";
@@ -291,7 +292,7 @@ function shed(c){
 function drawLitter(c,x,y,S,front){
   if(!c.litter) return;
   for(const l of c.litter){ if((l.dy>=2)!==front || CLOCK<l.born) continue;
-    ctx.save(); ctx.globalAlpha=Math.min(1,(CLOCK-l.born)/0.25)*(c.faintT>0?1-c.faintT:1);
+    ctx.save(); ctx.globalAlpha=Math.min(1,(CLOCK-l.born)/0.25)*(c.goneT>0?1-c.goneT:1);
     ctx.translate(x+l.dx*S, y+l.dy*S); ctx.scale(1,0.62); ctx.rotate(l.rot); shedShape(l.kind, l.s*S, l.col); ctx.restore(); }
 }
 // Draws the whole battle scene: backdrop, both creatures, VFX, floaters.
@@ -305,8 +306,7 @@ function drawBattle(){
   if(p&&e){
     const eShake = e.shakeT>0 ? Math.sin(e.shakeT*40)*7 : 0;
     const pShake = p.shakeT>0 ? Math.sin(p.shakeT*40)*7 : 0;
-    const eY = e.faintT>0 ? e.faintT*70 : 0;
-    const pY = p.faintT>0 ? p.faintT*70 : 0;
+    const eCh=cheerPose(e), pCh=cheerPose(p);          // the winner hops and spins
     // attack lunge: out-and-back arc toward the opponent
     const pLu = p.lungeT>0 ? Math.sin((1-p.lungeT/0.3)*Math.PI) : 0;
     const eLu = e.lungeT>0 ? Math.sin((1-e.lungeT/0.3)*Math.PI) : 0;
@@ -316,16 +316,18 @@ function drawBattle(){
     const eCX=BT.eX-eLu*30+eIn, eCY=BT.eY+eLu*12, pCX=BT.pX+pLu*30-pIn, pCY=BT.pY-pLu*12;
     const eSz=BT.eS*(e.sp.size||1), pSz=BT.pS*(p.sp.size||1);          // where each one's soles are: its litter lies there
     drawLitter(e, BT.eX+eIn, BT.eY+46*eSz, eSz, false);
-    ctx.save(); if(e.faintT>0) ctx.globalAlpha=1-e.faintT;
-    drawCreature(e.id, eCX+eShake, eCY+eY, e.faintT>0?BT.eS-e.faintT*.5:BT.eS, -1, moodOf(e,p), wearLevel(e.dispHp/e.maxHp));
+    ctx.save(); if(e.goneT>0) ctx.globalAlpha=1-e.goneT;     // a fainted creature lies where it fell; it fades only when the next one comes
+    drawCreature(e.id, eCX+eShake, eCY, BT.eS, -eCh.face, moodOf(e,p),
+                 {wear:wearLevel(e.dispHp/e.maxHp), fall:fallEase(e.faintT||0), lift:eCh.lift*eSz});
     ctx.restore();
     drawLitter(e, BT.eX+eIn, BT.eY+46*eSz, eSz, true);
     if(e.flashT>0){ ctx.save(); ctx.globalAlpha=e.flashT; ctx.fillStyle="#fff";
       ctx.beginPath(); ctx.arc(eCX,eCY,50,0,7); ctx.fill(); ctx.restore(); }
 
     drawLitter(p, BT.pX-pIn, BT.pY+46*pSz, pSz, false);
-    ctx.save(); if(p.faintT>0) ctx.globalAlpha=1-p.faintT;
-    drawCreature(p.id, pCX+pShake, pCY+pY, p.faintT>0?BT.pS-p.faintT*.6:BT.pS, 1, moodOf(p,e), wearLevel(p.dispHp/p.maxHp));
+    ctx.save(); if(p.goneT>0) ctx.globalAlpha=1-p.goneT;
+    drawCreature(p.id, pCX+pShake, pCY, BT.pS, pCh.face, moodOf(p,e),
+                 {wear:wearLevel(p.dispHp/p.maxHp), fall:fallEase(p.faintT||0), lift:pCh.lift*pSz});
     ctx.restore();
     drawLitter(p, BT.pX-pIn, BT.pY+46*pSz, pSz, true);
     if(p.flashT>0){ ctx.save(); ctx.globalAlpha=p.flashT; ctx.fillStyle="#fff";
@@ -349,8 +351,45 @@ async function animHit(c){ c.shakeT=0.35; c.flashT=1; c.hurtT=0.85; shed(c); awa
 function waitHp(c){ return new Promise(res=>{
   const iv=setInterval(()=>{ if(Math.abs(c.dispHp-c.hp)<0.6){c.dispHp=c.hp;clearInterval(iv);res();} }, 16);
 });}
+/* ---------- the loser falls, the winner cheers ----------
+   A fainted creature no longer sinks out of sight: it goes down (art.js lays it on its back or its belly
+   by c.faintT through fallEase), lands with a thud and a puff of dust, and lies there seeing stars.
+   The one left standing at the end of the fight celebrates: hops, a spin in the air, confetti. */
+const fallEase=t=> t<=0 ? 0 : t<0.55 ? (t/0.55)*(t/0.55)                       // it falls faster and faster…
+                 : 1-Math.abs(Math.sin((t-0.55)/0.45*Math.PI*2))*0.1*(1-(t-0.55)/0.45);   // …and bounces twice, a little
 async function animFaint(c){
-  for(let i=0;i<=1;i+=0.04){ c.faintT=i; await sleep(16); } c.faintT=1;
+  let landed=false;
+  for(let i=0.03;i<1;i+=0.03){ c.faintT=i;
+    if(!landed && i>=0.55){ landed=true; thud(c); }
+    await sleep(16); }
+  c.faintT=1;
+}
+function thud(c){
+  const mine=c===G.player, S=(mine?BT.pS:BT.eS)*(c.sp.size||1), x=(mine?BT.pX:BT.eX)-(mine?1:-1)*34*S, y=(mine?BT.pY:BT.eY)+46*S;
+  for(let i=0;i<14;i++) spawnPart({x:x+Math.random()*70-35, y:y-2, vx:Math.random()*100-50, vy:-(10+Math.random()*36), grav:60,
+    r:2.6+Math.random()*3, life:0.5+Math.random()*0.35, col:"#d6c4a0", a0:0.6});
+  SHAKE={t:0.2, mag:3.5}; sfx("thud");
+}
+async function fadeAway(c){ for(let i=0.12;i<1;i+=0.12){ c.goneT=i; await sleep(16); } c.goneT=1; }
+function confetti(x,y,n){
+  const cols=["#ff5a5a","#ffd84a","#5ad1ff","#7be07a","#c58bff","#ff9a3a"];
+  for(let i=0;i<n;i++){ const an=-Math.PI*Math.random(), sp=70+Math.random()*130;
+    spawnPart({x:x+Math.random()*30-15, y, shape:Math.random()<0.25?"star":"confetti", col:cols[i%cols.length], s:3.4+Math.random()*2.4,
+      rot:Math.random()*7, vr:Math.random()*14-7, a0:1, vx:Math.cos(an)*sp, vy:Math.sin(an)*sp-60, grav:230,
+      vmax:80+Math.random()*40, drag:1.6, flut:6+Math.random()*4, amp:22, ph:Math.random()*7, life:1.5+Math.random()*0.7}); }
+}
+function cheer(c){
+  if(!c || c.cheerAt || c.hp<=0) return;
+  c.cheerAt=CLOCK; cry(c.id);
+  const mine=c===G.player, x=mine?BT.pX:BT.eX, y=(mine?BT.pY:BT.eY)-70;
+  confetti(x,y,26); setTimeout(()=>{ if(G.screen==="battle" && c.cheerAt) confetti(x,y-20,16); }, 700);
+}
+// where a cheering creature is in its dance: lift (how high off the ground), face (1 … −1 … 1: a turn in the air)
+function cheerPose(c){
+  if(!c.cheerAt) return {lift:0, face:1};
+  const T=0.62, t=CLOCK-c.cheerAt, k=(t%T)/T, n=Math.floor(t/T);
+  const turn = n%2===1 ? Math.cos(k*Math.PI*2) : 1;                  // every second hop it spins right round
+  return {lift:Math.sin(k*Math.PI)*30, face: Math.abs(turn)<0.2 ? (turn<0?-0.2:0.2) : turn};
 }
 
 /* ============================================================
@@ -474,6 +513,7 @@ async function throwJar(itemId){
   if(caught){
     sfx("caught");
     log(`<b>${e.sp.name} yakalandı!</b>`);
+    cheer(G.player);
     const prev=G.roster[e.id];
     if(!prev || e.level>prev.level)
       G.roster[e.id]={level:e.level, exp:xpForLevel(e.level), dv:e.dv, moves:e.moveIds.slice()};
@@ -731,6 +771,7 @@ function switchMenu(forced){
 async function chooseSwitch(idx, forced){
   if(G.over) return;
   sfx("select"); G.busy=true; lockMenu();
+  if(G.player.hp<=0 && G.player.faintT>0) await fadeAway(G.player);   // the fallen one is called back
   doSwitch(idx);
   await sleep(820);
   if(forced){                                       // free: a fresh turn begins
@@ -746,10 +787,13 @@ async function knockout(loser){
   sfx("faint"); cry(loser.id,true);
   log(`${dName(loser)} bayıldı!`);
   await animFaint(loser);
+  // the fight is decided: the last foe is down, or the last of the player's team — the winner celebrates
+  if(loser===G.enemy ? G.fIndex>=G.foes.length-1 : !benchAlive().length) cheer(loser===G.enemy ? G.player : G.enemy);
   await sleep(900);
   if(loser===G.enemy){
     await grantExp(loser);                            // Gen-1: EXP is paid per fainted foe
     if(G.fIndex < G.foes.length-1){                   // trainer sends the next creature
+      await fadeAway(loser);                          // (the fallen one is called back)
       G.fIndex++; G.enemy=G.foes[G.fIndex]; dexMark(G.enemy.id,1); G.enemy.enterT=1; cry(G.enemy.id);
       G.participated=new Set([G.pIndex]);
       log(`${G.trainer.name}, <b>${G.enemy.sp.name}</b> (Sv ${G.enemy.level}) gönderdi!`);

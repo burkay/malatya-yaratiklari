@@ -135,13 +135,13 @@ async function sellTalk(who){
 { const d=NPCS.bahce.find(n=>n.id==="dursun"), errand=d.talk;
   d.talk=async n=>{
     if(!G.party.length || flag("g_fidan")) return errand(n);
-    give("fidan",2); setFlag("g_fidan"); sfx("caught");
+    setFlag("g_fidan");
     await say(whoSays("Bahçıvan Dursun", [
       "{ad}, yola çıkıyormuşsun. Gitmeden bir işin ucundan tutsan?",
       "Çeşmenin doğusunda, çitin arasında dört boş ocak var. Orası artık senin bahçen. Al, iki kayısı fidanı.",
       "Fidanı ocağa dik, çeşmeden sula. Meyveye durunca topla, Zeliha Nine'nin evinin yanındaki sergide kurut.",
       "Gün kurusu yaratığına ilaçtır, bakkala götürürsen paradır. Daha fazla fidanı Bakkal Rıza satıyor." ]));
-    await say("2 Kayısı Fidanı aldın!");
+    give("fidan",2); sfx("caught"); saveGame();          // the saplings come up on a card as the talk ends
   }; }
 
 /* ============================================================
@@ -221,12 +221,11 @@ function drawFish(camX,camY){                          // scenery.js drawWorld
 
 /* ---------- the rod: Balıkçı Sami parts with his spare once he is beaten ---------- */
 async function giveRod(){
-  give("olta",1); sfx("caught"); saveGame();
   await say(whoSays("Sami", [
     "Madem yaratığımı yendin, belki balığı da benden iyi tutarsın. Al şu yedek oltamı.",
     `Suyun kenarında dur, suya dön ve ${TOUCH ? "A'ya" : "Boşluk'a"} bas. Şamandıra batınca hemen bir daha bas; erken de çeksen kaçar, geç de.`,
     "Tohma'da, göletlerde, Beydağı'nın buzunda bile tutulur. Alapul yalnızca oltaya gelir; otlarda arama." ]));
-  await say("Olta aldın!");
+  give("olta",1); sfx("caught"); saveGame();              // the rod comes up on a card as the talk ends
 }
 TRAINERS.balikci.onWin=giveRod;
 { const s=NPCS.kanyon.find(n=>n.id==="sami"), chat=s.talk;      // a save that beat him before v2.6 gets it on the next visit

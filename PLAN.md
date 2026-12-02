@@ -1,8 +1,44 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.6 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.7 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.9.7'de yapılanlar (yaratığa özel yıpranma, düşme, sevinç, kapı tonları, eşya kartı)
+
+Geri bildirimin: "İyi, yaratıklara özel ayrıntıları da ekle. Kazandıktan sonra sevinç animasyonları da ekle. Kaybeden de yere
+düşsün. Ayrıca kapıdan girişlerin tonları da farklı olsun." ve "Kayısı fidanı aldın pop up olarak çıksın. Diyalog ekranında
+olunca oyuncu tam anlamıyor ve sohbet sanıyor."
+
+- **Yaratığa özel yıpranma:** Yüzdeki izlere ek olarak 31 yaratığın gövdesi de yıprandıkça değişiyor (üç kademe):
+  - Kayışah ailesi: tepedeki yaprak sararıp sarkıyor; Altınşah ve Hasatşah'ın yaprak kanatları sararıp düşüyor, Hasatşah'ın
+    çiçekleri ikişer ikişer dökülüyor. Yelyaprak'ın üstünde kahverengi lekeler çıkıyor.
+  - Kuşlar (Dutkuş, Pekmezkanat, Korbaykuş, Korpuhu): tüyler kabarıp yerinden çıkıyor, kulak tüyleri ve tepelik sarkıyor;
+    Korpuhu'nun göğsündeki kor sönükleşiyor.
+  - Bozkurt, Kartilki, Tipitilki: kürk diken diken oluyor, kulaklar geriye yatıyor, Bozkurt'un kuyruğu düşüyor; Tipitilki'nin
+    kar tipisi seyreliyor.
+  - Pullular (Tohmakan ailesi, Sazkeler, Sazejder, Günbaş, Kavurbaş, Alapul, Gölağa): pulları dökülmüş yamalar; sırt dikenleri
+    ve yüzgeçler eğiliyor, Sazejder'in sazları sarkıyor, Günbaş'ın güneş yakası lime lime oluyor, Gölağa'nın yosunu dökülüyor.
+  - Taşlar (Aslataş ailesi, Tankartal) ve Kömeş, Orcikan: çatlaklar, kırılan yele dikenleri; Aslankale'nin bir mazgalı düşüyor.
+  - Ateşler (Nemralev, Nemrulkan): içindeki ateş küçülüyor, lav soğuyor, tepesinden duman çıkıyor. Tankartal'ın kanat ateşi sönüyor.
+  - Yağkurba: derisi yer yer kuruyor, en sonunda başında küçük bir şişlik; Bulutkurba'nın bulutu küçülüp grileşiyor, yağmuru
+    kesiliyor. Battalruh: hâlesi soluyor, miğferi ve kalkanı çatlıyor.
+- **Kaybeden yere düşüyor:** Bayılan yaratık artık aşağı kayıp kaybolmuyor. Devriliyor, yere çarpıp iki kez hafifçe sekiyor
+  (toz bulutu, küçük bir sarsıntı, tok bir ses) ve başının üstünde dönen yıldızlarla yerde yatıyor. Dik duranlar sırtüstü
+  devriliyor; uzun ve alçak olanlar (kertenkeleler, kurt, tilkiler, balıklar, yılanlar) karın üstü yığılıyor. Savaş bitene ya
+  da sıradaki yaratık gelene kadar orada kalıyor.
+- **Kazanan seviniyor:** Savaş kazanılınca ayakta kalan yaratık zıplıyor, her ikinci zıplayışta havada dönüyor, üstüne
+  konfeti ve yıldız yağıyor, kendi sesiyle bağırıyor. Yaratık yakalayınca da seviniyor. Sen kaybedersen rakip yaratık seviniyor.
+- **Kapı tonları:** Bütün kapılardan geçerken menüdeki "tık" sesi çalıyordu. Artık gittiğin yere göre ayrı bir ton var:
+  şifahane (yumuşak çan), bakkal (kapı zili), bekçi konağı (kalın gong), ev kapısı (tahta tıkırtısı ve iki sıcak nota), saray,
+  şenlik avlusu, dışarı çıkış; köy kapılarında da her köyün kendi üç notası (sekiz köy, sekiz ayrı perde).
+  **Bunları kulakla denemedim**; yalnızca hatasız çaldıklarını ölçtüm. Tonların kulağa nasıl geldiğini sen söyle.
+- **Eşya kartı:** Bir şey aldığında artık sohbet kutusunda "…aldın!" yazmıyor. Ekranın üstünde altın çerçeveli ayrı bir kart
+  çıkıyor: eşyanın resmi, adı, adedi ve "Çantana eklendi". Aynı anda alınanlar tek kartta alt alta duruyor; mühürler ("Su
+  Mührü 1/5") ve para ödülleri de aynı kartta. Kart konuşma sürerken ekranda kalıyor, bittikten birkaç saniye sonra kapanıyor.
+  Bahçıvan Dursun'un fidanları ve Sami'nin oltası artık konuşmanın sonunda, kartla veriliyor.
+- **Yayın testi:** Kaybeden düşüp yerde kalıyor mu, kazanan seviniyor mu (kazanma ve kaybetme); eşya kartı çıkıyor mu ve
+  sohbet kutusunda "aldın" yazan satır kalmış mı; bütün kapı tonları ve yeni çizimler hatasız çalışıyor mu.
 
 ## v3.9.6'da yapılanlar (savaşta darbe izleri: morarma, dökülen yaprak / tüy)
 
@@ -958,6 +994,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.9.7** | Yaratığa özel yıpranma; kaybeden yere düşüyor, kazanan seviniyor; kapılara ayrı tonlar; eşyalar ayrı kartta |
 | **v3.9.6** | Savaşta darbe izleri: yüzde sıyrık, morluk, yara bandı; darbede cinsine göre yaprak, tüy, kürk, pul dökülmesi (kansız) |
 | **v3.9.5** | Telefonda B artık "Yaratıklarım"ı açmıyor (basılı tutunca koşu); "Yaratıklarım" simgesi yaratık yüzü oldu |
 | **v3.9.4** | Kaçınca bildirim ve sonuç ekranı yok; savaş menüsünde "Tekrarla: <hamle>" düğmesi (T tuşu) |

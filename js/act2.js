@@ -171,8 +171,9 @@ function guardianTalk(o){
     await say(whoSays(o.who, o.intro));
     const r=await trainerBattle(TRAINERS[o.id]);
     if(!r.won) return;
-    o.reward(); G.flags["t_"+o.id]=true; gotSeal(o.seal); sfx("caught");
-    await say([...whoSays(o.who, o.win), `${o.sealName} Mührü'nü aldın! (${sealCount()}/5)`]);
+    G.flags["t_"+o.id]=true; gotSeal(o.seal); sfx("caught");
+    gotCard({ic:"seal", name:o.sealName+" Mührü", note:sealCount()+"/5"}); o.reward();      // the seal and the gifts: on a card, not in the talk
+    await say(whoSays(o.who, o.win));
     if(sealCount()>=5)
       await say("Beş mühür de sende! Höyük'teki taş kapı artık açılır. Hazırlığını yap; Defineciler de oraya gidiyor.");
   };

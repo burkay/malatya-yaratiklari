@@ -499,7 +499,7 @@ function onStep(){
     vx:Math.random()*40-20, vy:-(30+Math.random()*30), grav:90,
     r:2+Math.random()*1.5, life:0.45, col:CLIM.tall, a0:0.85});
   const ex=EXITS[w.tx+","+w.ty];
-  if(ex){ w.lock=true; sfx("select"); flashTo(()=>goArea(ex)); return; }  // area transition
+  if(ex){ w.lock=true; doorSound(ex.to, AREA); flashTo(()=>goArea(ex)); return; }  // area transition (audio.js: a tone by where it leads)
   saveGame();
   if(pickupStep()) return;                    // olay.js: walked onto something lying on the ground
   if(!G.party.length) return;                 // no creature yet: nobody challenges, nothing jumps out

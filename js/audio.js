@@ -113,6 +113,7 @@ function sfx(name){
     case "debuff": [587,466,370].forEach((f,i)=>tone(f,0.10,"triangle",0.04,0,i*0.07)); break;
     case "status": tone(440,0.22,"sine",0.04,300); tone(466,0.22,"sine",0.03,318); break;   // an uneasy wobble
     case "faint":  tone(430,0.45,"sawtooth",0.055,70); break;
+    case "thud":   tone(92,0.16,"sine",0.09,48); noiseHit(now,0.12,0.05,"lowpass",420); break;   // a fainted creature lands
     case "encounter":
       tone(660,0.09,"square",0.055); tone(440,0.09,"square",0.055,0,0.1); tone(880,0.18,"square",0.06,0,0.21); break;
     case "throw":  tone(680,0.20,"sine",0.05,150); break;       // jar arc
@@ -127,6 +128,27 @@ function sfx(name){
     case "splash": noiseHit(now,0.2,0.04,"bandpass",900,1,2400); tone(320,0.12,"sine",0.03,170); break;
     case "bite":   tone(880,0.06,"square",0.05); tone(1320,0.09,"square",0.05,0,0.07); break;
   }
+}
+/* Going through a door or a gate has a tone of its own, by where it leads (they all had the menu's
+   pluck: user, v3.9.7): a healer's soft bell, a shop's doorbell, a guardian's hall like a low gong,
+   a plain house door, the palace, the arena; stepping back outside; and every village's gate its
+   own three notes on the saz. */
+const GATE_NOTE={ bahce:62, kanyon:64, nemrut:57, aslantepe:59, kar:66, yagmur:55, gunes:69, ruzgar:71 };
+function doorSound(to, from){
+  if(!AC||SET.muted) return;
+  const now=AC.currentTime, A=AREAS[to]||{}, F=AREAS[from]||{};
+  if(to==="saray"){ tone(110,0.8,"sine",0.07,104); tone(155.6,0.7,"sine",0.04,0,0.12); tone(233,0.5,"sine",0.025,0,0.3); return; }   // the palace under the mound: hollow, uneasy
+  if(to==="arena"){ noiseHit(now,0.09,0.05,"lowpass",500); noiseHit(now+0.13,0.09,0.05,"lowpass",500);                          // the courtyard: two drum beats, a flourish
+    uiPluck(62,0.05,0.26); uiPluck(69,0.055,0.36); return; }
+  if(!A.interior && F.interior){                      // back out into the open: the door falls shut behind you
+    uiPluck(67,0.04); uiPluck(62,0.04,0.08); noiseHit(now+0.16,0.07,0.035,"lowpass",420); return; }
+  if(!A.interior){                                    // a village gate: that village's own call, over a heavy leaf swinging
+    const m=GATE_NOTE[to]||62;
+    noiseHit(now,0.2,0.03,"lowpass",300); uiPluck(m-12,0.045); uiPluck(m,0.05,0.1); uiPluck(m+7,0.055,0.2); return; }
+  if(to.startsWith("sifa")){ tone(784,0.22,"sine",0.045); tone(1046,0.34,"sine",0.04,0,0.14); return; }                         // a healer: a soft bell
+  if(to.startsWith("dukkan")){ [1318,1568,1318,1568].forEach((f,i)=>tone(f,0.07,"triangle",0.035,0,i*0.07)); return; }          // a shop: the doorbell jingles
+  if(to.startsWith("bekci")){ tone(98,0.7,"sine",0.085,92); tone(147,0.6,"sine",0.045,0,0.02); noiseHit(now,0.18,0.03,"lowpass",260); return; }   // a guardian's hall: a low gong
+  noiseHit(now,0.06,0.04,"lowpass",520); uiPluck(57,0.045,0.05); uiPluck(60,0.04,0.14);                                          // a house: a knock of wood, two warm notes
 }
 // what a move sounds like as it is cast (the impact adds hit/super/weak)
 function moveSound(move){

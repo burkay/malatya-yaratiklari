@@ -200,21 +200,17 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       `.` in `mel()` = −1). ⑤ measured figures are in `PLAN.md`; **nothing
       was judged by ear.**
 - [x] v2.6 — **yan sistemler** (`js/yan.js`; neither gates the story).
-      ① the garden: four beds (`T_OCAK`, `PLOTS`) east of the Battalgazi
-      fountain; `G.garden` = `{plots:[null|{t,w,n}×4], rack:{n,t}}`, every
-      time in `G.play` seconds. Sapling (`fidan`: two from Dursun, more at
-      Rıza's) → optional watering (−90 s) → fruit after 300 s → 3 `kayisi`
-      per tree, the tree stays and fruits again → up to 12 on the trays
+      ① the garden: four beds (`T_OCAK`, `PLOTS`); `G.garden` =
+      `{plots:[null|{t,w,n}×4], rack:{n,t}}`, times in `G.play` seconds.
+      Sapling (`fidan`) → optional watering (−90 s) → fruit after 300 s →
+      3 `kayisi` per tree, again and again → up to 12 on the trays
       (`T_SERGI`) become `kuru` after 150 s → heal with it or sell it
-      (`sellTalk`, any shop; `ITEMS[id].sell`). ② fishing: the rod (`olta`)
-      from Balıkçı Sami (`TRAINERS.balikci.onWin`); face water + confirm →
-      `FISH` state machine (wait → bite → press within 0.9 s) → a wild fight
-      from `FISH_TBL[area]` (`beginBattle(…, {fished:true})`), sometimes a
-      find. `alapul` → `golaga` (Sv 20) come up only on a line; 30 species.
-      ③ the user approved the v2.5.2 sound, so `SET.chip`, the 8-bit music
-      voices, `schedStep` and the `variant()` tracks are gone: `TRACKS` is
-      melody data only and `setMusic` checks `SONGS`. Console-tested; times
-      and prices were chosen by arithmetic, not balanced by play.
+      (`sellTalk`; `ITEMS[id].sell`). ② fishing: the rod (`olta`) from
+      Sami (`TRAINERS.balikci.onWin`); face water + confirm → `FISH` state
+      machine (wait → bite → press within 0.9 s) → a wild fight from
+      `FISH_TBL[area]` (`{fished:true}`). `alapul` → `golaga` only on a line.
+      ③ the 8-bit voices are gone: `TRACKS` is melody data, `setMusic`
+      checks `SONGS`. Times and prices: arithmetic, not balanced by play.
 - [x] v3.0 — **oyun sonu, PWA, son cila.** ① `js/son.js`, all behind
       `ending`: the arena (`AREAS.arena`; `ARENA` = seven `a_*` trainers
       Sv 29–36, `soft`, re-fightable), the dawn at Nemrut (`SPOT_TALK` →
@@ -256,6 +252,10 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
 - [x] v3.9.6 — **wear**: `drawCreature(…, mood, wear)` (`wearLevel(hp/max)`:
       scuff → bruise → plasters, placed from the eyes); a hit sheds by kind
       (`COAT`, `shed`, `shedShape`, `c.litter`). **Never blood or wounds.**
+- [x] v3.9.7 — body wear per species (`ruffle`/`cracks`/`bare`/`leafCol`,
+      `h.wear`); the loser **falls** (`{fall}`: `FLOP`, `TOPPLE_R`), the
+      winner **cheers** (`cheer`); `doorSound(to,from)`; gifts pop up on a
+      card (`gotCard`, fed by `give()`): never "…aldın!" in the dialogue box.
 - [ ] **v2 plan (2026-11-30): all of v2.0–v3.8 done.** Left, the user's call:
       merge `v2` into `main`. `PLAN.md` (Turkish) has every decision. Rules:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a

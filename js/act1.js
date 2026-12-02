@@ -17,7 +17,8 @@ const sealCount = ()=>SEAL_FLAGS.filter(f=>flag(f)).length;
 function healParty(){
   for(const id of G.party){ const r=G.roster[id]; if(r){ delete r.hp; r.st=null; } }
 }
-function give(id,n){ G.bag[id]=(G.bag[id]||0)+n; }
+function give(id,n){ G.bag[id]=(G.bag[id]||0)+n; gotCard({ic:id, name:ITEMS[id].name, n, bag:true}); }   // every gift shows on a card of its own (ui.js)
+function giveMoney(n){ G.money+=n; gotCard({ic:"coin", name:"Altın", note:"+"+n}); }
 
 // one-line objective shown under the party chip
 function objective(){
@@ -152,12 +153,11 @@ async function irmakTalk(){
   ]);
   const r=await trainerBattle(TRAINERS.irmak);
   if(!r.won) return;
-  give("bakir",2); give("pestil",2);
   G.flags.t_irmak=true; setFlag("seal_su"); sfx("caught");
+  gotCard({ic:"seal", name:"Su Mührü", note:"1/5"}); give("bakir",2); give("pestil",2);
   await say([
     {who:I, text:"Akıntıya karşı yüzmeyi bilmişsin. Su Mührü artık sende. İki Bakır Küp'le iki Pestil de yol azığın olsun."},
     {who:I, text:"Öbür parçalar da kendi köylerinde: Taş Mührü Höyük'te, Ateş Mührü Köz'de. Defineciler de peşlerinde; oyalanma."},
-    "Su Mührü'nü aldın! (1/5)",
     "Höyük ve Köz yolları açıldı. Dolmuşlar da çalışmaya başladı: bir kere yürüyerek gittiğin köye sonra duraktan dönebilirsin.",
   ]);
 }

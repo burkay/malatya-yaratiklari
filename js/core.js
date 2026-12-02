@@ -205,6 +205,16 @@ function shedShape(kind,s,col){
       ctx.fillStyle=col; ctx.save(); ctx.globalAlpha*=0.3; ctx.beginPath(); ctx.arc(0,0,s*1.2,0,7); ctx.fill(); ctx.restore();
       ctx.save(); ctx.globalAlpha*=0.7; ctx.beginPath(); ctx.ellipse(0,0,s*0.6,s*0.8,0,0,7); ctx.fill(); ctx.restore();
       break;
+    case "confetti":
+      ctx.fillStyle=col; ctx.fillRect(-s,-s*0.45,s*2,s*0.9);
+      ctx.fillStyle="rgba(255,255,255,.35)"; ctx.fillRect(-s,-s*0.45,s*2,s*0.3);
+      break;
+    case "star":
+      ctx.fillStyle=col; ctx.strokeStyle=edge; ctx.lineWidth=0.8; ctx.beginPath();
+      for(let k=0;k<10;k++){ const rr=k%2 ? s*0.5 : s*1.15, an=k*Math.PI/5-Math.PI/2;
+        if(k) ctx.lineTo(Math.cos(an)*rr,Math.sin(an)*rr); else ctx.moveTo(Math.cos(an)*rr,Math.sin(an)*rr); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      break;
     default:                                           // chip, crumb: a little lump
       ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(-s*0.75,-s*0.15); ctx.lineTo(-s*0.1,-s*0.62); ctx.lineTo(s*0.72,-s*0.2);
       ctx.lineTo(s*0.45,s*0.5); ctx.lineTo(-s*0.5,s*0.48); ctx.closePath(); ctx.fill();
