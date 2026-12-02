@@ -1,8 +1,31 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.9 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.10 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.9.10'da yapılanlar (bütün ses efektleri aynı tarzda)
+
+Geri bildirimin: "İyi, diğer sesleri de aynı tarza çek."
+
+Menü açma sesinin tarzı (eski el konsolu: dar kare dalga, üçgen dalga, gürültü) artık bütün ses efektlerinde:
+
+- **Menü ve konuşma:** seçme (tek parlak tık), onay (yükselen iki nota), vazgeçme (inen iki nota), hata (kalın çift vızıltı),
+  satın alma (dört nota), konuşmadaki harf tıkırtısı (çok kısa ve kısık).
+- **Savaş:** vuruş, çok etkili vuruş, etkisiz vuruş, iyileşme, güçlenme / zayıflama, durum, bayılma (uzun iniş), yere düşme,
+  karşılaşma, küp atma ve sallanma, yakalama, seviye atlama.
+- **Hamleler:** Meyve (üç pıt), Su (yükselen hışırtı), Ateş (üfürüm), Taş (üç güm), Ruh (titreyen ince iki ses), Yalın.
+- **Yaratık sesleri:** her yaratığın üç notalık sesi aynı kaldı (kiloya ve dayanıklılığa göre kalın / ince), ama artık çip
+  sesiyle: Meyve türleri dar kare, Su üçgen, Ateş ince kare, Taş tam kare, Ruh titrek ince kare.
+- **Kapılar ve köy kapıları:** v3.9.7'deki tonların notaları aynı, sesleri çip.
+- **Bahçe ve olta:** dikme, sulama, şıpırtı, olta vurması.
+
+**Değişmeyenler:** müzik, iyileşme ve evrim ezgileri (saz ve cura ile çalınıyor), ayak sesleri ve ortam sesleri (rüzgâr,
+yağmur, kuşlar). İstersen iki ezgiyi de çip tarzına çevirebilirim.
+
+**Bilmen gerekenler:** Hiçbirini kulakla duyamıyorum. Yayın testi artık her efektin gerçekten ses ürettiğini ve fazla yüksek
+olmadığını tek tek ölçüyor (28 efekt), ama kulağa hoş gelip gelmediğini ancak sen söyleyebilirsin. Hangisi rahatsız ederse
+adını ya da nerede çaldığını yazman yeter.
 
 ## v3.9.9'da yapılanlar (menü açma sesi)
 
@@ -1021,6 +1044,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.9.10** | Bütün ses efektleri (menü, konuşma, savaş, hamleler, yaratık sesleri, kapılar) eski el konsolu tarzında |
 | **v3.9.9** | Menüler (Harita, Ayarlar, Çanta…) eski el konsolu tarzı çip sesiyle açılıp kapanıyor |
 | **v3.9.8** | Yerdeki görev eşyaları (rüzgâr gülü, şapka, çıngırak) sohbet kutusu yerine eşya kartında |
 | **v3.9.7** | Yaratığa özel yıpranma; kaybeden yere düşüyor, kazanan seviniyor; kapılara ayrı tonlar; eşyalar ayrı kartta |

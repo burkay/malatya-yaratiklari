@@ -93,115 +93,129 @@ function noiseHit(start,dur,vol,fType,fFreq,q,f1,bus){
 }
 
 /* ---------- SFX ---------- */
-/* A chip blip, in the manner of an old handheld's menus (the user asked for the sound of opening
-   Ayarlar, Harita and the like to be "more Nintendo-like", v3.9.9): a 25 % pulse wave, bright, held
-   for a moment and cut short, on its own unfiltered bus. Our own notes — a style, not a copy. */
-let PULSE=null;
-function blip(freq,dur,vol,delay){
+/* The effects speak with the voices of an old handheld (the user asked for the menu sounds to be "more
+   Nintendo-like" in v3.9.9, then for every other sound to follow: v3.9.10): pulse waves a quarter or an
+   eighth wide, a triangle for what is low or soft, filtered noise for knocks and rushes — all on their own
+   unfiltered bus (BUS.ui; the old effects bus keeps its lowpass for footsteps and ambience). A style, not a
+   copy: every figure here is our own, none is taken from a game.
+     chip(freq,dur,vol,delay,o)   o.duty 0.25 (default) | 0.125 (thin, nasal) | 0.5 (hollow, square)
+                                  o.tri: a triangle instead · o.to: slide to this pitch · o.vib/o.vr: vibrato (Hz, rate)
+     nz(dur,vol,freq,delay,to,type)   a burst of noise through a filter that can sweep (bandpass unless said)
+     chipSeq(freqs,step,dur,vol,o,last) notes in a row, the last one held `last` seconds                        */
+const PULSES={};
+function pulseWave(d){
+  if(!PULSES[d]){ const N=24, re=new Float32Array(N+1), im=new Float32Array(N+1);
+    for(let n=1;n<=N;n++) re[n]=2/(n*Math.PI)*Math.sin(n*Math.PI*d);          // the Fourier series of a pulse d wide
+    PULSES[d]=AC.createPeriodicWave(re,im); }
+  return PULSES[d];
+}
+function chip(freq,dur,vol,delay,o){
   if(!AC||SET.muted) return;
-  if(!PULSE){ const N=24, re=new Float32Array(N+1), im=new Float32Array(N+1);
-    for(let n=1;n<=N;n++) re[n]=2/(n*Math.PI)*Math.sin(n*Math.PI*0.25);       // the Fourier series of a pulse a quarter wide
-    PULSE=AC.createPeriodicWave(re,im); }
-  const t=AC.currentTime+0.004+(delay||0), o=AC.createOscillator(), g=quietGain();
-  o.setPeriodicWave(PULSE); o.frequency.setValueAtTime(freq,t);
+  o=o||{};
+  const t=AC.currentTime+0.004+(delay||0), osc=AC.createOscillator(), g=quietGain();
+  if(o.tri) osc.type="triangle"; else osc.setPeriodicWave(pulseWave(o.duty||0.25));
+  osc.frequency.setValueAtTime(freq,t);
+  if(o.to) osc.frequency.exponentialRampToValueAtTime(o.to,t+dur);
+  if(o.vib){ const l=AC.createOscillator(), lg=AC.createGain(); l.frequency.value=o.vr||16; lg.gain.value=o.vib;
+    l.connect(lg).connect(osc.frequency); l.start(t); l.stop(t+dur+0.03); }
   g.gain.setValueAtTime(0.0001,t);
   g.gain.exponentialRampToValueAtTime(vol,t+0.006);
-  g.gain.setValueAtTime(vol,t+dur*0.45);
+  g.gain.setValueAtTime(vol,t+dur*0.45);                                       // held, then cut short
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(g).connect(BUS.ui);
-  o.start(t); o.stop(t+dur+0.03);
+  osc.connect(g).connect(BUS.ui);
+  osc.start(t); osc.stop(t+dur+0.03);
 }
-// a short cura pluck on the effects bus (pluckStr is the string voice in music.js)
-function uiPluck(m,vol,delay){ pluckStr(BUS.sfx, m, AC.currentTime+0.004+(delay||0), 0.16, vol, "saz", [0]); }
+function nz(dur,vol,freq,delay,to,type){ if(AC && !SET.muted) noiseHit(AC.currentTime+0.004+(delay||0),dur,vol,type||"bandpass",freq,0.8,to,BUS.ui); }
+function chipSeq(freqs,step,dur,vol,o,last){ freqs.forEach((f,i)=>chip(f, i===freqs.length-1 && last ? last : dur, vol, i*step, o)); }
+const midiHz=m=>440*Math.pow(2,(m-69)/12);
 function sfx(name){
   if(!AC||SET.muted) return;
-  const now=AC.currentTime;
   switch(name){
-    // menus
-    case "select": uiPluck(76,0.042); break;                     // menus are plucked on the cura, like the music
-    case "confirm":uiPluck(76,0.05); uiPluck(81,0.05,0.07); break;
-    case "cancel": uiPluck(69,0.025); uiPluck(64,0.025,0.06); break;
-    case "open":   blip(784,0.05,0.03); blip(1174.7,0.05,0.03,0.05); blip(1568,0.13,0.032,0.10); break;   // a menu opens: three quick rising chip notes (G–D–G)
-    case "close":  blip(1568,0.045,0.027); blip(1046.5,0.10,0.027,0.05); break;                             // … and shuts: two falling ones
-    case "error":  tone(150,0.11,"sawtooth",0.04); tone(128,0.14,"sawtooth",0.04,0,0.1); break;
-    case "blip":   tone(900,0.022,"triangle",0.02); break;       // dialogue typewriter tick
-    case "buy":    uiPluck(81,0.05); uiPluck(86,0.055,0.07); break;
+    // menus and talk
+    case "select": chip(1318.5,0.045,0.026); break;                                        // one bright tick
+    case "confirm":chip(1046.5,0.045,0.028); chip(1568,0.09,0.03,0.05); break;             // up a fifth: yes
+    case "cancel": chip(659.3,0.05,0.026); chip(440,0.09,0.026,0.055); break;              // down a fifth: no
+    case "open":   chipSeq([784,1174.7,1568],0.05,0.05,0.03,null,0.13); break;                 // a menu opens: three quick rising notes (G–D–G)
+    case "close":  chip(1568,0.045,0.027); chip(1046.5,0.10,0.027,0.05); break;            // … and shuts: two falling ones
+    case "error":  chip(196,0.09,0.03,0,{duty:0.5}); chip(155.6,0.14,0.03,0.1,{duty:0.5}); break;   // a low double buzz
+    case "blip":   chip(1568,0.014,0.011,0,{duty:0.125}); break;                           // the typewriter tick of the dialogue: tiny
+    case "buy":    chipSeq([1046.5,1318.5,1568,2093],0.045,0.045,0.027,null,0.11); break;      // coins counted out
     // battle
-    case "hit":    tone(170,0.10,"square",0.055,90); break;
-    case "super":  tone(150,0.17,"sawtooth",0.065,70); noiseHit(now,0.12,0.03,"lowpass",900); break;
-    case "weak":   tone(300,0.10,"sine",0.04,250); break;
-    case "heal":   tone(520,0.10,"sine",0.05); tone(720,0.13,"sine",0.05,0,0.095); break;
-    case "buff":   [392,494,587].forEach((f,i)=>tone(f,0.09,"triangle",0.045,0,i*0.06)); break;
-    case "debuff": [587,466,370].forEach((f,i)=>tone(f,0.10,"triangle",0.04,0,i*0.07)); break;
-    case "status": tone(440,0.22,"sine",0.04,300); tone(466,0.22,"sine",0.03,318); break;   // an uneasy wobble
-    case "faint":  tone(430,0.45,"sawtooth",0.055,70); break;
-    case "thud":   tone(92,0.16,"sine",0.09,48); noiseHit(now,0.12,0.05,"lowpass",420); break;   // a fainted creature lands
-    case "encounter":
-      tone(660,0.09,"square",0.055); tone(440,0.09,"square",0.055,0,0.1); tone(880,0.18,"square",0.06,0,0.21); break;
-    case "throw":  tone(680,0.20,"sine",0.05,150); break;       // jar arc
-    case "wobble": tone(330,0.06,"square",0.04,260); break;     // jar rattle
-    case "caught": [660,880,1175,1320].forEach((f,i)=>tone(f,0.13,"triangle",0.06,0,i*0.1)); break;
-    case "level":  [523,659,784,1046].forEach((f,i)=>tone(f,0.13,"triangle",0.055,0,i*0.095)); break;
-    case "win":    [523,659,784].forEach((f,i)=>tone(f,0.16,"triangle",0.055,0,i*0.12)); break;
-    case "lose":   [400,330,260].forEach((f,i)=>tone(f,0.22,"sawtooth",0.05,0,i*0.15)); break;
+    case "hit":    nz(0.07,0.04,1200,0,300); chip(220,0.09,0.034,0,{duty:0.5,to:110}); break;
+    case "super":  nz(0.14,0.05,1900,0,260); chip(330,0.17,0.04,0,{duty:0.5,to:82}); chip(660,0.05,0.022,0.02,{duty:0.125,to:330}); break;
+    case "weak":   chip(330,0.10,0.05,0,{tri:true,to:262}); break;
+    case "heal":   chipSeq([659.3,784,1046.5,1318.5],0.06,0.07,0.055,{tri:true},0.16); break;  // a soft climb
+    case "buff":   chipSeq([523.3,659.3,784,1046.5],0.05,0.05,0.028,null,0.09); break;
+    case "debuff": chipSeq([784,622.3,523.3,415.3],0.06,0.06,0.028,{duty:0.5},0.1); break;
+    case "status": chipSeq([466.2,440,466.2,440,466.2],0.05,0.05,0.022,{duty:0.125},0.1); break;   // an uneasy trill
+    case "faint":  chip(880,0.5,0.034,0,{duty:0.5,to:70}); break;                          // all the way down
+    case "thud":   nz(0.12,0.05,420,0,120,"lowpass"); chip(110,0.14,0.08,0,{tri:true,to:55}); break;   // a fainted creature lands
+    case "encounter": chipSeq([523.3,784,523.3,784,1046.5],0.06,0.06,0.032,null,0.16); break;  // something in the grass!
+    case "throw":  chip(520,0.10,0.03,0,{to:1150}); chip(1150,0.12,0.03,0.10,{to:420}); break;   // the jar's arc: up, and over
+    case "wobble": chip(262,0.05,0.03,0,{duty:0.5,to:196}); nz(0.04,0.02,700,0.01); break;      // the jar rattles
+    case "caught": chipSeq([784,987.8,1174.7,1568],0.09,0.09,0.032,null,0.24); break;
+    case "level":  chipSeq([523.3,659.3,784,1046.5,1318.5],0.07,0.07,0.03,null,0.2); break;
+    case "win":    chipSeq([523.3,659.3,784],0.11,0.11,0.03,null,0.22); break;
+    case "lose":   chipSeq([392,329.6,261.6],0.15,0.15,0.03,{duty:0.5},0.26); break;
     // garden and fishing (yan.js)
-    case "plant":  tone(190,0.09,"triangle",0.05,120); noiseHit(now,0.1,0.03,"lowpass",700); break;
-    case "water":  noiseHit(now,0.36,0.035,"bandpass",1800,0.8,700); break;
-    case "splash": noiseHit(now,0.2,0.04,"bandpass",900,1,2400); tone(320,0.12,"sine",0.03,170); break;
-    case "bite":   tone(880,0.06,"square",0.05); tone(1320,0.09,"square",0.05,0,0.07); break;
+    case "plant":  nz(0.09,0.035,700,0,0,"lowpass"); chip(196,0.09,0.06,0,{tri:true,to:131}); break;
+    case "water":  nz(0.36,0.035,1800,0,700); break;
+    case "splash": nz(0.2,0.04,900,0,2400); chip(330,0.11,0.05,0,{tri:true,to:165}); break;
+    case "bite":   chip(1174.7,0.05,0.034); chip(1568,0.09,0.034,0.06); break;             // the float goes under: now!
   }
 }
 /* Going through a door or a gate has a tone of its own, by where it leads (they all had the menu's
-   pluck: user, v3.9.7): a healer's soft bell, a shop's doorbell, a guardian's hall like a low gong,
+   tick: user, v3.9.7): a healer's soft bell, a shop's doorbell, a guardian's hall like a low gong,
    a plain house door, the palace, the arena; stepping back outside; and every village's gate its
-   own three notes on the saz. */
+   own three notes. */
 const GATE_NOTE={ bahce:62, kanyon:64, nemrut:57, aslantepe:59, kar:66, yagmur:55, gunes:69, ruzgar:71 };
 function doorSound(to, from){
   if(!AC||SET.muted) return;
-  const now=AC.currentTime, A=AREAS[to]||{}, F=AREAS[from]||{};
-  if(to==="saray"){ tone(110,0.8,"sine",0.07,104); tone(155.6,0.7,"sine",0.04,0,0.12); tone(233,0.5,"sine",0.025,0,0.3); return; }   // the palace under the mound: hollow, uneasy
-  if(to==="arena"){ noiseHit(now,0.09,0.05,"lowpass",500); noiseHit(now+0.13,0.09,0.05,"lowpass",500);                          // the courtyard: two drum beats, a flourish
-    uiPluck(62,0.05,0.26); uiPluck(69,0.055,0.36); return; }
+  const A=AREAS[to]||{}, F=AREAS[from]||{};
+  if(to==="saray"){ chip(110,0.75,0.075,0,{tri:true,to:104}); chip(155.6,0.6,0.02,0.12,{duty:0.125}); chip(233,0.45,0.015,0.3,{duty:0.125}); return; }   // the palace under the mound: hollow, uneasy
+  if(to==="arena"){ nz(0.09,0.05,500,0,0,"lowpass"); nz(0.09,0.05,500,0.13,0,"lowpass");                                       // the courtyard: two drum beats, a flourish
+    chip(midiHz(62),0.07,0.03,0.26); chip(midiHz(69),0.14,0.032,0.36); return; }
   if(!A.interior && F.interior){                      // back out into the open: the door falls shut behind you
-    uiPluck(67,0.04); uiPluck(62,0.04,0.08); noiseHit(now+0.16,0.07,0.035,"lowpass",420); return; }
+    chip(midiHz(67),0.05,0.026); chip(midiHz(62),0.08,0.026,0.07); nz(0.07,0.035,420,0.16,0,"lowpass"); return; }
   if(!A.interior){                                    // a village gate: that village's own call, over a heavy leaf swinging
     const m=GATE_NOTE[to]||62;
-    noiseHit(now,0.2,0.03,"lowpass",300); uiPluck(m-12,0.045); uiPluck(m,0.05,0.1); uiPluck(m+7,0.055,0.2); return; }
-  if(to.startsWith("sifa")){ tone(784,0.22,"sine",0.045); tone(1046,0.34,"sine",0.04,0,0.14); return; }                         // a healer: a soft bell
-  if(to.startsWith("dukkan")){ [1318,1568,1318,1568].forEach((f,i)=>tone(f,0.07,"triangle",0.035,0,i*0.07)); return; }          // a shop: the doorbell jingles
-  if(to.startsWith("bekci")){ tone(98,0.7,"sine",0.085,92); tone(147,0.6,"sine",0.045,0,0.02); noiseHit(now,0.18,0.03,"lowpass",260); return; }   // a guardian's hall: a low gong
-  noiseHit(now,0.06,0.04,"lowpass",520); uiPluck(57,0.045,0.05); uiPluck(60,0.04,0.14);                                          // a house: a knock of wood, two warm notes
+    nz(0.2,0.03,300,0,0,"lowpass"); chip(midiHz(m-12),0.08,0.03,0,{duty:0.5}); chip(midiHz(m),0.08,0.03,0.1); chip(midiHz(m+7),0.16,0.032,0.2); return; }
+  if(to.startsWith("sifa")){ chip(784,0.18,0.05,0,{tri:true}); chip(1046.5,0.3,0.05,0.14,{tri:true}); return; }                 // a healer: a soft bell
+  if(to.startsWith("dukkan")){ chipSeq([1318.5,1568,1318.5,1568],0.07,0.06,0.024,{duty:0.125}); return; }                           // a shop: the doorbell jingles
+  if(to.startsWith("bekci")){ chip(98,0.65,0.085,0,{tri:true,to:92}); chip(147,0.5,0.02,0.02,{duty:0.125}); nz(0.18,0.03,260,0,0,"lowpass"); return; }   // a guardian's hall: a low gong
+  nz(0.06,0.04,520,0,0,"lowpass"); chip(midiHz(57),0.07,0.03,0.05,{duty:0.5}); chip(midiHz(60),0.1,0.03,0.14,{duty:0.5});      // a house: a knock of wood, two warm notes
 }
 // what a move sounds like as it is cast (the impact adds hit/super/weak)
 function moveSound(move){
   if(!AC||SET.muted) return;
-  const now=AC.currentTime, k=move.kind==="damage" ? move.type : move.kind;
+  const k=move.kind==="damage" ? move.type : move.kind;
   switch(k){
-    case "Meyve": for(let i=0;i<3;i++) tone(520+i*90,0.07,"triangle",0.045,760+i*90,i*0.07); break;       // seeds: pop pop pop
-    case "Su":    noiseHit(now,0.42,0.05,"bandpass",500,1.2,2600); tone(300,0.3,"sine",0.02,620); break;  // a rising rush
-    case "Ateş":  noiseHit(now,0.4,0.05,"lowpass",2200,0.5,300); tone(220,0.36,"sawtooth",0.035,80); break;  // whoosh
-    case "Taş":   for(let i=0;i<3;i++){ tone(110-i*8,0.13,"sine",0.07,55,0.18+i*0.09); noiseHit(now+0.18+i*0.09,0.08,0.03,"lowpass",600); } break;
-    case "Ruh":   tone(880,0.34,"sine",0.04,400); tone(893,0.34,"sine",0.03,412); break;                     // two voices beating
-    case "Yalın": tone(240,0.06,"square",0.03,180); break;
+    case "Meyve": for(let i=0;i<3;i++) chip(520+i*90,0.07,0.032,i*0.07,{to:760+i*90}); break;                   // seeds: pop pop pop
+    case "Su":    nz(0.42,0.05,500,0,2600); chip(300,0.3,0.035,0,{tri:true,to:620}); break;                     // a rising rush
+    case "Ateş":  nz(0.4,0.05,2200,0,300,"lowpass"); chip(220,0.36,0.03,0,{duty:0.5,to:80}); break;             // whoosh
+    case "Taş":   for(let i=0;i<3;i++){ chip(110-i*8,0.13,0.08,0.18+i*0.09,{tri:true,to:55}); nz(0.08,0.03,600,0.18+i*0.09,0,"lowpass"); } break;
+    case "Ruh":   chip(880,0.34,0.02,0,{duty:0.125,to:400,vib:12,vr:9}); chip(660,0.34,0.014,0.02,{duty:0.125,to:300}); break;   // two thin voices sinking
+    case "Yalın": chip(262,0.06,0.03,0,{duty:0.5,to:196}); break;
     case "buff":  sfx("buff"); break;
     case "debuff":sfx("debuff"); break;
     case "status":sfx("status"); break;
   }
 }
 /* A creature's voice, built from what it is: heavier and tougher → lower;
-   the type picks the waveform; its name seeds a three-note shape. */
+   the type picks the chip voice; its name seeds a three-note shape. */
+const CRY_VOICE={ "Meyve":{duty:0.25}, "Su":{tri:true}, "Ateş":{duty:0.125}, "Taş":{duty:0.5}, "Ruh":{duty:0.125,vib:10,vr:11} };
 function cry(id, faint){
   if(!AC||SET.muted) return;
   const sp=SPECIES[id]; if(!sp) return;
   let h=0; for(const ch of id) h=(h*31+ch.charCodeAt(0))>>>0;
-  const wave={Meyve:"triangle",Su:"sine","Ateş":"sawtooth","Taş":"square",Ruh:"sine"}[sp.types[0]]||"square";
+  const voice=CRY_VOICE[sp.types[0]]||{duty:0.5};
   const base=Math.max(150, 980-(sp.base.hp+sp.base.def)*4.2)/Math.pow(sp.size||1,1.6);
-  const R=[1,1.19,1.33,1.5,0.84,0.75], vol=wave==="sine"||wave==="triangle" ? 0.06 : 0.04;
+  const R=[1,1.19,1.33,1.5,0.84,0.75], vol=voice.tri ? 0.07 : 0.032;
   let t=0;
   for(let i=0;i<3;i++){
     const r=R[(h>>>(i*5))%R.length], f=base*r*(faint?0.72:1), d=(0.07+((h>>>(i*3+2))%5)*0.012)*(faint?1.7:1);
-    tone(f, d, wave, vol, faint ? f*0.6 : f*(i===2?1.12:1), t);
-    if(sp.types.includes("Ruh")) tone(f*1.012, d, "sine", vol*0.6, 0, t);    // ghostly beating
+    chip(f, d, vol, t, Object.assign({}, voice, {to: faint ? f*0.6 : f*(i===2?1.12:1)}));
+    if(sp.types.includes("Ruh")) chip(f*1.5, d, vol*0.45, t, {duty:0.125});   // a thin fifth above: ghostly
     t+=d*0.92;
   }
 }
