@@ -88,6 +88,7 @@ function startStory(){
       {who:"Zeliha Nine", text:"{ad}! Uyandıysan bana gel evladım. Hemen sağdaki ev, kapı açık!"},
       TOUCH ? "Yön tuşlarıyla yürü, A ile konuş. Bir kapıdan girmek için üstüne yürümen yeter."
             : "Ok tuşları ya da WASD ile yürü, Shift'e basılı tutarak koş, Boşluk ile konuş. Bir kapıdan girmek için üstüne yürümen yeter.",
+      "Üstünde balon olan yerlere yaklaş: ne işe yaradıklarını söylerler. Köyün çıkışları kuleli kapılardır; levhada yolun nereye gittiği yazar.",
     ]);
   });
 }

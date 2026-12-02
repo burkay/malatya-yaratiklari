@@ -245,11 +245,121 @@ function drawSign(sx,sy){
   ctx.strokeStyle="#8a6a3a"; ctx.lineWidth=1.5; ctx.stroke();
   ctx.fillStyle="rgba(90,60,30,.6)"; ctx.fillRect(sx+12,sy+11,16,2); ctx.fillRect(sx+12,sy+15,11,2);
 }
-function drawGateArch(sx,sy){
-  ctx.fillStyle="#8a7654"; ctx.fillRect(sx+2,sy+2,8,TILE-4); ctx.fillRect(sx+TILE-10,sy+2,8,TILE-4);   // posts
-  ctx.fillStyle="#a8946c"; ctx.fillRect(sx+2,sy+2,8,4); ctx.fillRect(sx+TILE-10,sy+2,8,4);
-  ctx.strokeStyle="#a8946c"; ctx.lineWidth=7; ctx.beginPath(); ctx.arc(sx+TILE/2,sy+8,TILE/2-6,Math.PI,0); ctx.stroke();
-  ctx.strokeStyle="#6e5c40"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(sx+TILE/2,sy+8,TILE/2-2.5,Math.PI,0); ctx.stroke();
+/* ---------- village gates ----------
+   The way out of a village is a gatehouse you cannot miss: towers, a stretch of wall, the name of
+   where the road goes on a board, marks on the ground that run the way you walk. A barred gate
+   (a story lock) shows a bar, a padlock and red marks instead.
+   A gate is two tiles wide (bigMap); the first tile of the pair draws all of it. */
+function gateInfo(gx,gy){
+  const o = gx<=3 ? "W" : gx>=MAPW-4 ? "E" : gy<=3 ? "N" : "S", side=o==="W"||o==="E";
+  if(side ? tileAt(gx,gy-1)===T_GATE : tileAt(gx-1,gy)===T_GATE) return null;
+  const ex=EXITS[gx+","+gy]||{};
+  return {o, side, name:(AREAS[ex.to]||{}).name||"", locked:!!(ex.lock && !flag(ex.lock.flag))};
+}
+// a square tower seen from the front: x = its centre, baseY = its foot
+function gateTower(x,baseY,w,h,st){
+  ctx.fillStyle="rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(x+2,baseY,w*0.64,4.5,0,0,7); ctx.fill();
+  ctx.fillStyle=st; ctx.fillRect(x-w/2,baseY-h,w,h);
+  ctx.fillStyle=tint(st,22); ctx.fillRect(x-w/2,baseY-h,4,h);
+  ctx.fillStyle=tint(st,-26); ctx.fillRect(x+w/2-5,baseY-h,5,h);
+  ctx.fillStyle="rgba(0,0,0,.13)";
+  for(let r=0;r<Math.floor(h/9);r++){ ctx.fillRect(x-w/2,baseY-9-r*9,w,1); ctx.fillRect(x-w/2+((r%2)?6:14),baseY-9-r*9,1,9); }
+  ctx.fillStyle=st; ctx.fillRect(x-w/2-3,baseY-h-5,w+6,7);                               // its head steps out
+  for(let i=0;i<3;i++) ctx.fillRect(x-w/2-3+i*(w/2),baseY-h-12,6,8);                      // merlons
+  ctx.fillStyle=tint(st,-26); ctx.fillRect(x-w/2-3,baseY-h+2,w+6,1.6);
+  ctx.fillStyle="#3a3340"; rr4(x-2.5,baseY-h+11,5,12,[2.5,2.5,0,0]); ctx.fill();           // an arrow slit
+}
+function gateLantern(x,y){
+  ctx.fillStyle="#2c2a2e"; ctx.fillRect(x-3,y-5,6,1.6); roundRect(x-2.8,y-3.4,5.6,8,1.6); ctx.fill();
+  ctx.fillStyle=NIGHT>0.05 ? "#fff0b0" : "#e8dcb4"; ctx.fillRect(x-1.6,y-2.2,3.2,5.6);
+  if(NIGHT>0.05){ ctx.save(); ctx.globalAlpha=NIGHT*0.36; ctx.fillStyle="#ffcb6b"; ctx.beginPath(); ctx.arc(x,y,17,0,7); ctx.fill(); ctx.restore(); }
+}
+function gatePennant(x,y,col){
+  const sw=Math.sin(CLOCK*2.6+x*0.1)*1.8;
+  ctx.fillStyle="#5e4530"; ctx.fillRect(x-0.9,y-20,1.8,20);
+  ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(x+1,y-19.5); ctx.lineTo(x+16,y-16+sw); ctx.lineTo(x+1,y-11); ctx.closePath(); ctx.fill();
+}
+// the board that says where the road goes; dir: −1 / 1 an arrow at that end, 0 none
+function gatePlate(cx,cy,text,locked,dir){
+  ctx.save(); ctx.font="bold 12px 'Segoe UI',system-ui,sans-serif"; ctx.textBaseline="middle"; ctx.textAlign="center";
+  const tw=Math.ceil(ctx.measureText(text).width), w=tw+26+(locked?14:0)+(dir?10:0), h=22, x=cx-w/2, y=cy-h/2;
+  ctx.fillStyle="rgba(0,0,0,.28)"; roundRect(x+1.5,y+2.5,w,h,5); ctx.fill();
+  ctx.fillStyle="#5e3f26"; roundRect(x,y,w,h,5); ctx.fill();
+  ctx.fillStyle=locked ? "#7d766c" : "#9a6c3e"; roundRect(x+2,y+2,w-4,h-4,3.5); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.14)"; ctx.fillRect(x+4,y+3,w-8,2);
+  const tx=cx+(locked?7:0)-(dir?dir*5:0);
+  ctx.fillStyle="rgba(40,24,10,.55)"; ctx.fillText(text,tx+0.8,cy+1.6); ctx.fillStyle="#fff6dc"; ctx.fillText(text,tx,cy+0.6);
+  if(dir){ const ax=dir>0 ? x+w-9 : x+9; ctx.fillStyle="#ffd76a"; ctx.beginPath(); ctx.moveTo(ax-dir*4,cy-5); ctx.lineTo(ax+dir*4,cy); ctx.lineTo(ax-dir*4,cy+5); ctx.closePath(); ctx.fill(); }
+  if(locked){ const lx=x+12+(dir<0?10:0); ctx.strokeStyle="#2c2a2e"; ctx.lineWidth=1.8; ctx.beginPath(); ctx.arc(lx,cy-2.5,3.2,Math.PI,0); ctx.stroke();   // a padlock
+    ctx.fillStyle="#d9b24a"; roundRect(lx-4.6,cy-2.5,9.2,7.6,1.8); ctx.fill(); ctx.fillStyle="#2c2a2e"; ctx.fillRect(lx-0.8,cy,1.6,2.8); }
+  ctx.restore();
+}
+// marks on the ground that run the way you walk
+function gateChevrons(cx,cy,dx,dy,locked){
+  ctx.lineWidth=3.4; ctx.lineCap="round"; ctx.lineJoin="round";
+  for(let i=0;i<3;i++){ const t=(CLOCK*(locked?0:1.3)+i/3)%1, px=cx+dx*(t*30-15), py=cy+dy*(t*30-15), al=Math.sin(t*Math.PI);
+    ctx.strokeStyle=locked ? `rgba(216,60,50,${(al*0.8).toFixed(2)})` : `rgba(255,226,130,${(al*0.95).toFixed(2)})`;
+    ctx.beginPath(); ctx.moveTo(px-dy*7-dx*4,py-dx*7-dy*4); ctx.lineTo(px+dx*4,py+dy*4); ctx.lineTo(px+dy*7-dx*4,py+dx*7-dy*4); ctx.stroke(); }
+}
+const gateStone=()=>(BUILD_STYLE[climOf()]||BUILD_STYLE.iliman).stone;
+// West and east gates: the village wall runs north–south; two towers hold the opening and the road runs out between them.
+// part "far": the paving, the marks, the north wall and tower, the board.  part "near": the south tower and wall (in front of you).
+function drawGateSide(part,sx,sy,gi){
+  const E=gi.o==="E", d=E?1:-1, x0=E?sx+TILE:sx, st=gateStone();
+  const wall=(y0,y1)=>{ ctx.fillStyle=tint(st,-12); ctx.fillRect(x0-8,y0,16,y1-y0); ctx.fillStyle=tint(st,16); ctx.fillRect(x0-8,y0,4,y1-y0);
+    ctx.fillStyle=tint(st,-34); ctx.fillRect(x0+5,y0,3,y1-y0);
+    ctx.fillStyle=st; for(let yy=y0+1;yy<y1-5;yy+=11) ctx.fillRect(x0-11,yy,22,5.5); };          // battlements, seen from above
+  if(part==="far"){
+    ctx.fillStyle=tint(st,8); roundRect(sx+3,sy+3,TILE-6,TILE*2-6,5); ctx.fill();                 // a paved threshold
+    ctx.fillStyle="rgba(0,0,0,.14)"; for(let i=1;i<4;i++) ctx.fillRect(sx+3,sy+i*20,TILE-6,1.2); ctx.fillRect(sx+TILE/2,sy+3,1.2,TILE*2-6);
+    gateChevrons(sx+TILE/2-d*4,sy+TILE,d,0,gi.locked);
+    wall(sy-64,sy-8);
+    gateTower(x0,sy+8,26,62,st); gatePennant(x0,sy-66,gi.locked?"#8a8f9a":"#c0452f"); gateLantern(x0-d*17,sy-16);
+    if(gi.name) gatePlate(x0-d*74,sy-34,gi.name,gi.locked,d);
+    if(gi.locked){ const bx=x0-d*7; ctx.strokeStyle="#3a2618"; ctx.lineWidth=6.5; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(bx,sy+8); ctx.lineTo(bx,sy+TILE*2-2); ctx.stroke();   // a bar across the road
+      ctx.strokeStyle="#c0452f"; ctx.lineWidth=4; ctx.setLineDash([7,7]); ctx.beginPath(); ctx.moveTo(bx,sy+8); ctx.lineTo(bx,sy+TILE*2-2); ctx.stroke(); ctx.setLineDash([]); }
+  } else {
+    wall(sy+TILE*2+12,sy+TILE*2+62);
+    gateTower(x0,sy+TILE*2+16,26,54,st); gatePennant(x0,sy+TILE*2-50,gi.locked?"#8a8f9a":"#c0452f"); gateLantern(x0-d*17,sy+TILE*2-8);
+  }
+}
+// North and south gates: a gatehouse across the road — two towers, a wall with an arch between them, the name over the arch.
+// part "ground": the marks before it.  part "front": the gatehouse itself.
+function drawGateFront(part,sx,sy,gi){
+  const N=gi.o==="N", st=gateStone(), cx=sx+TILE, base=sy+TILE-2, hgt=N?66:54, top=base-hgt, aw=54, ah=N?38:34;
+  if(part==="ground"){ gateChevrons(cx, N ? base+20 : sy-18, 0, N?-1:1, gi.locked); return; }
+  ctx.fillStyle="rgba(0,0,0,.2)"; ctx.fillRect(sx-14,base-2,TILE*2+30,6);
+  ctx.fillStyle=tint(st,-8); ctx.fillRect(sx-8,top+12,TILE*2+16,hgt-12);                          // the wall between the towers
+  ctx.fillStyle="rgba(0,0,0,.12)"; for(let r=0;r<Math.floor((hgt-12)/9);r++){ ctx.fillRect(sx-8,base-9-r*9,TILE*2+16,1); for(let xx=sx-2+(r%2)*9;xx<sx+TILE*2+8;xx+=18) ctx.fillRect(xx,base-9-r*9,1,9); }
+  ctx.fillStyle=st; for(let xx=sx-8;xx<sx+TILE*2+4;xx+=12) ctx.fillRect(xx,top+4,8,9);            // battlements
+  ctx.fillStyle=tint(st,22); ctx.fillRect(sx-8,top+12,TILE*2+16,2);
+  const g=ctx.createLinearGradient(0,base-ah,0,base);                                             // the passage
+  if(N){ g.addColorStop(0,"#17121c"); g.addColorStop(1,"#3a2e34"); } else { g.addColorStop(0,"#2a2026"); g.addColorStop(1,PATH_COL[climOf()]||"#caa86a"); }
+  ctx.fillStyle=tint(st,-34); rr4(cx-aw/2-4,base-ah-4,aw+8,ah+4,[aw/2,aw/2,0,0]); ctx.fill();      // the stones of the arch
+  ctx.fillStyle=g; rr4(cx-aw/2,base-ah,aw,ah,[aw/2-2,aw/2-2,0,0]); ctx.fill();
+  ctx.strokeStyle="rgba(0,0,0,.25)"; ctx.lineWidth=1; ctx.beginPath();
+  for(let i=0;i<7;i++){ const an=Math.PI*(1.08+0.84*i/6), r1=aw/2, r2=aw/2+4, ay=base-ah+aw/2-2; ctx.moveTo(cx+Math.cos(an)*r1,ay+Math.sin(an)*r1); ctx.lineTo(cx+Math.cos(an)*r2,ay+Math.sin(an)*r2); }
+  ctx.stroke();
+  if(gi.locked){                                                                                  // shut: two leaves, iron bands, a padlock
+    ctx.fillStyle="#5a3a22"; rr4(cx-aw/2+2,base-ah+2,aw-4,ah-2,[aw/2-4,aw/2-4,0,0]); ctx.fill();
+    ctx.fillStyle="rgba(0,0,0,.28)"; ctx.fillRect(cx-0.8,base-ah+2,1.6,ah-2); for(const px of [-18,-9,9,18]) ctx.fillRect(cx+px,base-ah+8,1,ah-8);
+    ctx.fillStyle="#2c2a2e"; ctx.fillRect(cx-aw/2+3,base-ah*0.62,aw-6,2); ctx.fillRect(cx-aw/2+3,base-9,aw-6,2);
+    ctx.fillStyle="#d9b24a"; roundRect(cx-4.5,base-ah*0.45,9,8,2); ctx.fill();
+  } else {                                                                                        // open: the leaves swung back inside
+    ctx.fillStyle="#5a3a22"; ctx.fillRect(cx-aw/2,base-ah+10,6,ah-10); ctx.fillRect(cx+aw/2-6,base-ah+10,6,ah-10);
+    ctx.fillStyle="#2c2a2e"; ctx.fillRect(cx-aw/2,base-ah*0.6,6,1.6); ctx.fillRect(cx+aw/2-6,base-ah*0.6,6,1.6);
+  }
+  gateTower(sx-8,base+4,26,hgt+10,st); gateTower(sx+TILE*2+8,base+4,26,hgt+10,st);
+  gatePennant(sx-8,top-16,gi.locked?"#8a8f9a":"#c0452f"); gatePennant(sx+TILE*2+8,top-16,gi.locked?"#8a8f9a":"#c0452f");
+  gateLantern(cx-aw/2-9,base-ah*0.55); gateLantern(cx+aw/2+9,base-ah*0.55);
+  if(gi.name) gatePlate(cx,top+24,gi.name,gi.locked,0);
+}
+// every gate tile in view asks to be drawn; the first tile of a pair queues the pieces, each at its own depth
+function queueGate(list,x,y,sx,sy){
+  const gi=gateInfo(x,y); if(!gi) return;
+  if(gi.side){ list.push({k:y*TILE+6, f:()=>drawGateSide("far",sx,sy,gi)}); list.push({k:(y+2)*TILE+18, f:()=>drawGateSide("near",sx,sy,gi)}); }
+  else if(gi.o==="N"){ list.push({k:(y+1)*TILE-36, f:()=>drawGateFront("front",sx,sy,gi)}); list.push({k:(y+1)*TILE-35, f:()=>drawGateFront("ground",sx,sy,gi)}); }
+  else { list.push({k:(y-1)*TILE+2, f:()=>drawGateFront("ground",sx,sy,gi)}); list.push({k:(y+1)*TILE+26, f:()=>drawGateFront("front",sx,sy,gi)}); }
 }
 // village props: apricot drying trays, a fountain, a fence, the dolmuş, a garden bed
 function drawProp(t,sx,sy,gx,gy){
@@ -796,8 +906,8 @@ function drawWorld(){
     for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) drawGround(MAP[y][x], x*TILE-camX, y*TILE-camY, x, y);
     if(CLIM.weather==="sun") drawSun();
     const S=structuresOf(AREA);
-    const ex0=Math.max(0,x0-1), ex1=Math.min(MAPW-1,x1+1), ey1=Math.min(MAPH-1,y1+2);   // tall things poke in from outside the view
-    for(let y=y0;y<=ey1;y++) for(let x=ex0;x<=ex1;x++){
+    const ex0=Math.max(0,x0-4), ex1=Math.min(MAPW-1,x1+4), ey0=Math.max(0,y0-3), ey1=Math.min(MAPH-1,y1+3);   // tall and wide things (gatehouses) poke in from outside the view
+    for(let y=ey0;y<=ey1;y++) for(let x=ex0;x<=ex1;x++){
       const t=MAP[y][x];
       if(t===T_GRASS||t===T_PATH||t===T_WATER||t===T_TALL||t===T_BLD||t===T_DOOR) continue;
       if(S.cover.has(x+","+y)) continue;                 // a landmark stands here
@@ -805,7 +915,7 @@ function drawWorld(){
       if(t===T_TREE)      list.push({k:base, f:()=>drawTree(sx,sy,x,y)});
       else if(t===T_ROCK) list.push({k:base, f:()=>drawRock(sx,sy,x,y)});
       else if(t===T_SIGN) list.push({k:base, f:()=>drawSign(sx,sy)});
-      else if(t===T_GATE) list.push({k:base-TILE+4, f:()=>drawGateArch(sx,sy)});   // you walk through it
+      else if(t===T_GATE) queueGate(list,x,y,sx,sy);          // a gatehouse: several pieces, each at its own depth
       else if(t===T_SERGI||t===T_CESME||t===T_CIT||t===T_DOLMUS||t===T_OCAK||t===T_KAYIT) list.push({k:base, f:()=>drawProp(t,sx,sy,x,y)});
     }
     for(const b of S.bld)  if(b.x1>=ex0-1 && b.x0<=ex1+1) list.push({k:(b.y1+1)*TILE, f:()=>drawBuilding(b,camX,camY)});
@@ -819,6 +929,7 @@ function drawWorld(){
   if(!indoor && CLIM.flora==="apricot" && flag("ending")) drawPetals(camX,camY);
   drawParts(true,camX,camY);                             // footstep dust / grass bursts
   if(!indoor) drawAmbient();                             // day/night tint outdoors only
+  if(!indoor) drawPois(camX,camY);                       // ipucu.js: balloons over the places worth knowing, readable by night too
 }
 
 /* ============================================================

@@ -4,7 +4,7 @@
    Pure content tables: types, moves, species, items.
    Plain <script> files, no build, no deps (see CLAUDE.md).
    ============================================================ */
-const VERSION="v3.8.1";                       // single source of truth — keep the ?v= in index.html in step
+const VERSION="v3.9";                       // single source of truth — keep the ?v= in index.html in step
 const LEVEL=5;                              // starter level
 const START_BAG={kup:0, bakir:0, altin:0, kuru:0, pestil:0, pekmez:0, kayisi:0, fidan:0, olta:0};  // the mentor hands out the first jars
 const START_MONEY=100;

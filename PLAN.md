@@ -1,8 +1,43 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.8.1 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.9'da yapılanlar (heybetli köy kapıları ve yönlendirme balonları)
+
+Oynadıktan sonraki iki geri bildirimin:
+1. "Köy geçişlerindeki kapılar daha anlaşılır olmalı, geçiş noktası olarak belirtilmeli; daha heybetli olmalı ve geçiş olduğunu
+   oyuncuya hissettirmeli."
+2. "Bazı önemli noktaları oyun başladığında oyuncuya tanıtmalı ve ilgisini çekmeliyiz; üstünde balon ya da info gibi. Mesela gölde
+   balık tutulduğunu ya da kayıt noktası olduğunu hissettirmeliyiz. Oryantasyon hiç olmuyor."
+
+**Köy kapıları**
+- Eskiden tek karelik küçük bir kemerdi. Şimdi bir kapı yapısı: iki taş kule (mazgallı, flamalı, fenerli), köy duvarından bir
+  parça ve yolun nereye gittiğini yazan büyük ahşap levha ("Tohma Köyü ▶").
+- Kuzey ve güney kapıları yolun üstüne kurulu bir kapı evi: iki kule arasında kemerli geçit, açık kapı kanatları, kemerin üstünde levha.
+- Doğu ve batı kapılarında yol iki kulenin arasından dışarı akıyor; eşik taş döşeli.
+- Yerde, yürüyeceğin yöne doğru akan altın renkli ok işaretleri var.
+- **Kapalı kapılar belli:** hikâye gereği henüz geçilemeyen kapıda yol boyunca kırmızı-beyaz bir kol demiri (kuzey-güney
+  kapılarında kapalı kanatlar), levhada asma kilit, gri flama ve kırmızı işaretler görünüyor.
+- Kapı artık yolu kadar geniş (iki kare); ikisinden de geçiliyor. Kapının taşı köyün yapı taşıyla aynı renkte.
+
+**Yönlendirme balonları** (`js/ipucu.js`)
+- Bilinmesi gereken her yerin üstünde hafifçe zıplayan bir balon var: kayıt taşı, şifahane, bakkal, bekçi konağı, balık
+  tutulabilen su kıyısı (köy başına en çok iki yer), kayısı bahçen, kayısı sergisi, dolmuş durağı ve senden bir isteği olan köylüler.
+- Yaklaşınca balon kendini anlatıyor: başlık ve tek satır açıklama ("Kayıt taşı — Boşluk ile kaydet; yenilirsen burada uyanırsın",
+  "Burada balık tutulur — Olta gerek: Tohma'daki balıkçıya sor").
+- Bir türün açıklamasını bir kez okuduktan sonra o türün balonları küçülüp sakinleşiyor; yaklaşınca açıklama yine çıkıyor.
+- Açılıştaki tuş anlatımına bir satır eklendi: balonlu yerlere yaklaş; köy çıkışları kuleli kapılardır.
+
+**Denenenler:** Yayın öncesi test (artık kapıları ve balonları da kapsıyor: her kapı açık ve kapalı çiziliyor, her kapı
+karesinden çıkış var, her kapıda gidilen yerin adı var, her balonun açıklaması var). Oyunun içinde Battalgazi'nin doğu kapısına
+ve Höyük'ün kuzey kapısına baktım.
+
+**Bilmen gerekenler:** Balonları kapatan bir ayar yok; fazla gelirse eklerim. Balonlar ev içlerinde yok. Telefonda bakmadım.
+
+**Bakmanı istediklerim:** Kapılar yeterince heybetli ve belli mi? Balonlar dikkat çekiyor mu, yoksa kalabalık mı ediyor? Hangi
+yer eksik kaldı?
 
 ## v3.8.1'de yapılanlar (oyunu donduran hata ve yayın öncesi testler)
 
@@ -811,6 +846,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.9** | Heybetli köy kapıları (kuleler, isim levhası, ok işaretleri) ve yönlendirme balonları |
 | **v3.8.1** | Oyunu donduran ses hatası düzeltildi; yayın öncesi test eklendi |
 | **v3.8** | Savaş sahnesi: gökyüzü, dağlar, iklime göre zemin ve platformlar |
 | **v3.7** | Ev içleri: oda türüne göre zemin, duvar süsleri ve eşyalar |

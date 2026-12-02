@@ -237,15 +237,12 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       doubled on load. Layouts were scaled by rule, not redrawn by hand.
       **v3.1.1** (user: friendlier result screen): battle.js `buildResult` —
       a row per creature (`G.sum.*` by party slot), loot chips, a catch card.
-- [x] v3.2 — **creature art** (user: "hands, face, feet, expressions").
-      `drawCreature(…, mood)`: a shared rig in art.js (`face`, `arm`, `foot`,
-      `leg`, `birdFoot`, `flipper`) used by all 31; `moodOf(c,foe)` in
-      battle.js picks idle/happy/attack/hurt/tired/sick/dizzy/sleep/faint
-      (`castT`, `hurtT` timers); card pictures pass `"still"`.
-- [x] v3.3 — **people art** ("draw the villagers too"): `js/people.js` has
-      `drawAvatar` (map figure) and `drawPortrait` (dialogue box, redrawn
-      every frame by `paintFace`: blinks, talks); `lineMood(text,look)` picks
-      one of ten expressions from the line's last mark, or pass `{mood}`.
+- [x] v3.2 — **creature art**: `drawCreature(…, mood)`, a shared rig in
+      art.js (`face`, `arm`, `foot`, `leg`, `birdFoot`, `flipper`);
+      `moodOf(c,foe)` in battle.js picks the mood; cards pass `"still"`.
+- [x] v3.3 — **people art**: `js/people.js` — `drawAvatar` (map figure),
+      `drawPortrait` (dialogue box; `paintFace` redraws it every frame),
+      `lineMood(text,look)` picks an expression, or pass `{mood}`.
 - [x] v3.4 — **buildings**: `BUILD_STYLE` in scenery.js gives each climate
       its walls, roof kind (flat / tile / snow) and shutters (`drawBuilding`,
       `drawWindow`, `drawDoorway`). `shadeHex` gives `rgb()`: re-shade via `hexShade`.
@@ -253,10 +250,12 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       water, paths (`PATH_COL`); `tone()` memoises shades. **v3.6**: landmarks.
       **v3.7**: interiors — `roomKind()` (from the area id) styles `drawIndoor`
       and `wallDecor`; rugs join across tiles. **v3.8**: the battle backdrop
-      (`bg`, `platform`, a lake for Sürgü in `horizonMark`); under sunny
-      weather `drawSun()` paints a second disc — keep the two suns aligned.
+      (`bg`, `platform`); `drawSun()` adds a disc in sunny weather — align them.
 - [x] v3.8.1 — **the freeze** (v3.5–v3.8): scenery.js's `tone()` replaced
       audio.js's `tone()`, so sounds threw and stopped the loop. Now `tint()`.
+- [x] v3.9 — **gates and orientation**: gates are two tiles wide and
+      `queueGate` draws a gatehouse naming the destination; `js/ipucu.js`
+      (`poisOf`/`drawPois`) floats balloons over places to know (`poi_<kind>`).
 - [ ] **v2 plan (2026-11-30): all of v2.0–v3.8 done.** Left, the user's call:
       merge `v2` into `main`. `PLAN.md` (Turkish) has every decision. Rules:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a
@@ -311,6 +310,7 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   - `npcs.js` — `LOOKS`, NPC/trainer engine (see v2.1), registries
     `NPCS` / `AREA_ENTER` / `TRAINERS`.
   - `people.js` — how people are drawn: map figure, portrait, `lineMood`.
+  - `ipucu.js` — orientation balloons (after `olay.js`; reads `ERRANDS`).
   - `act1.js` — Act 1 cast, trainer teams, scripts, `objective()`,
     `startStory()`.
   - `act2.js` — Acts 2–3: `FACILITIES` (buildings, dolmuş stops, locks of

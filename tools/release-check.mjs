@@ -169,6 +169,22 @@ await step("every village and room draws, by day and (one) by night; a battle ba
   T.go("bahce"); await T.wait(300); beginBattle([makeCombatant("sazkeler", {level:5})], null); await T.wait(320); G.over = true; resumeWorld(); CLOCK = day;
   await T.alive("after the villages"); return seen.length + " areas";`);
 
+await step("every gate draws, open and barred, and both its tiles lead out; every balloon and its hint", `
+  T.fresh(); let n = 0, pois = 0; const cv = previewCanvas(400, 300);
+  for(const id of Object.keys(AREAS)){ if(AREAS[id].interior) continue; T.go(id); await T.wait(120);
+    withCtx(cv.getContext("2d"), ()=>{
+      for(let y = 0; y < MAPH; y++) for(let x = 0; x < MAPW; x++) if(MAP[y][x] === T_GATE){
+        if(!EXITS[x + "," + y]) throw new Error("a gate tile without an exit: " + id + " " + x + "," + y);
+        const gi = gateInfo(x, y); if(!gi) continue; n++;
+        if(!gi.name) throw new Error("a gate that does not say where it goes: " + id + " " + x + "," + y);
+        for(const locked of [false, true]){ const g2 = Object.assign({}, gi, {locked});
+          if(g2.side){ drawGateSide("far", 100, 120, g2); drawGateSide("near", 100, 120, g2); } else { drawGateFront("ground", 100, 120, g2); drawGateFront("front", 100, 120, g2); } } }
+      for(const p of poisOf(id)){ pois++; poiIcon(p.k, 20, 20); if(!POI_INFO[p.k].h()) throw new Error("no hint for " + p.k); }
+      poiIcon("quest", 20, 20); });
+    drawPois(0, 0); }
+  if(n < 8) throw new Error("only " + n + " gates found");
+  await T.alive("after the gates"); return n + " gates, " + pois + " balloons";`);
+
 await step("every creature in every mood, every person and portrait", `
   const cv = previewCanvas(120, 110), moods = ["idle","still","happy","attack","hurt","tired","sick","dizzy","sleep","faint"];
   withCtx(cv.getContext("2d"), ()=>{

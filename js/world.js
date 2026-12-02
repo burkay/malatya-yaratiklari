@@ -338,8 +338,8 @@ const AREAS={
      · terrain becomes 2×2 blocks, so roads are two tiles wide and
        meadows and ponds four times the area
      · one object stays one object, at the bottom-left of its block:
-       a sign, a prop, a garden bed; a gate takes one tile of the
-       outer row and the road narrows to it
+       a sign, a prop, a garden bed; a gate is two tiles of the
+       outer row, as wide as its road
      · a house keeps its place over the road, one column wider and
        at least two rows tall; a save stone stands beside a healer's
      · a landmark keeps its size, bottom-centred in its doubled area
@@ -354,7 +354,7 @@ function bigMap(id,a){
   const g=a.grid, h=g.length, w=g[0].length;
   const G2=Array.from({length:h*2},()=>Array(w*2).fill(T_GRASS));
   const at=(x,y)=>(x>=0&&y>=0&&x<w&&y<h) ? g[y][x] : T_TREE;
-  const keyOf={}, out={grid:G2, signs:{}, exits:{}, land:[]};
+  const keyOf={}, key2={}, out={grid:G2, signs:{}, exits:{}, land:[]};
   // 1) terrain in blocks; single objects once
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){
     const t=g[y][x], X=x*2, Y=y*2;
@@ -364,10 +364,11 @@ function bigMap(id,a){
     else if(t===T_CESME||t===T_SERGI||t===T_OCAK){ G2[Y+1][X]=t; }
     else if(t===T_DOLMUS){ G2[Y+1][X]=t; out.busD=[x,y]; out.bus=[X,Y+1]; }
     else if(t===T_GATE){
-      if(x<=1){ G2[Y][X]=T_GATE; G2[Y+1][X]=at(x-1,y); G2[Y][X+1]=G2[Y+1][X+1]=T_PATH; keyOf[x+","+y]=X+","+Y; }
-      else if(x>=w-2){ G2[Y][X+1]=T_GATE; G2[Y+1][X+1]=at(x+1,y); G2[Y][X]=G2[Y+1][X]=T_PATH; keyOf[x+","+y]=(X+1)+","+Y; }
-      else if(y<=1){ G2[Y][X]=T_GATE; G2[Y][X+1]=at(x,y-1); G2[Y+1][X]=G2[Y+1][X+1]=T_PATH; keyOf[x+","+y]=X+","+Y; }
-      else { G2[Y+1][X]=T_GATE; G2[Y+1][X+1]=at(x,y+1); G2[Y][X]=G2[Y][X+1]=T_PATH; keyOf[x+","+y]=X+","+(Y+1); }
+      // a gate is as wide as its road: two tiles in the outer row (or column), both leading out
+      if(x<=1){ G2[Y][X]=G2[Y+1][X]=T_GATE; G2[Y][X+1]=G2[Y+1][X+1]=T_PATH; keyOf[x+","+y]=X+","+Y; key2[x+","+y]=X+","+(Y+1); }
+      else if(x>=w-2){ G2[Y][X+1]=G2[Y+1][X+1]=T_GATE; G2[Y][X]=G2[Y+1][X]=T_PATH; keyOf[x+","+y]=(X+1)+","+Y; key2[x+","+y]=(X+1)+","+(Y+1); }
+      else if(y<=1){ G2[Y][X]=G2[Y][X+1]=T_GATE; G2[Y+1][X]=G2[Y+1][X+1]=T_PATH; keyOf[x+","+y]=X+","+Y; key2[x+","+y]=(X+1)+","+Y; }
+      else { G2[Y+1][X]=G2[Y+1][X+1]=T_GATE; G2[Y][X]=G2[Y][X+1]=T_PATH; keyOf[x+","+y]=X+","+(Y+1); key2[x+","+y]=(X+1)+","+(Y+1); }
     }
   }
   // 2) houses
@@ -401,6 +402,7 @@ function bigMap(id,a){
   for(const k in (a.exits||{})){
     const [x,y]=k.split(",").map(Number);
     out.exits[keyOf[k] || (x*2)+","+(y*2)]=Object.assign({},a.exits[k]);
+    if(key2[k]) out.exits[key2[k]]=out.exits[keyOf[k]];          // the gate's second tile
   }
   out.safe=D2W(a.safe[0],a.safe[1]);
   if(a.start) out.start=D2W(a.start[0],a.start[1]);
