@@ -56,7 +56,7 @@ Object.assign(TRAINERS,{
 });
 
 /* ---------- small script builders ---------- */
-const talk = (who, fn)=> async ()=>{ await say([].concat(fn()).map(t=>({who, text:t}))); };
+const talk = (who, fn)=> Object.assign(async ()=>{ await say([].concat(fn()).map(t=>({who, text:t}))); }, {who});   // .who: read by the release check
 // "show me a <species>" side quest
 function showQuest(o){
   return async ()=>{
@@ -172,7 +172,7 @@ NPCS.bahce=[
       thanks:"A, Dutkuş! Demek hâlâ buralardalar; içim rahatladı. Al, bir Bakır Küp'le iki Gün Kurusu senin olsun.",
       after:"Dutkuş'una iyi bak. Çiçekler açınca yine gel.",
       reward:()=>{ give("bakir",1); give("kuru",2); } }) },
-  { id:"elif", x:8,y:8, dir:"up", look:"cocuk", roam:true,
+  { id:"elif", x:8,y:8, dir:"up", look:"kiz", roam:true,
     talk:talk("Elif", ()=> G.party.length
       ? ["Otların içinde yürürsen vahşi yaratıklar çıkar. Önce canını azalt, sonra küp at; öyle daha kolay yakalanıyor!",
          "Tek yoldaşla Tohma'ya gitme derim. Buradaki Dutkuş'la Kömeş, Su türüne karşı çok işe yarar."]
@@ -217,7 +217,7 @@ NPCS.dukkan_t=[ { id:"bakkal_t", x:4,y:1, dir:"down", look:"bakkal", talk:shopTa
 Object.assign(WHO_LOOK,{
   "Zeliha Nine":"nine", "Poyraz":"poyraz", "Irmak":"irmak", "Kürek":"defineci",
   "Kerem":"cirak", "Sami":"balikci", "Derya":"sazci",
-  "Bahçıvan Dursun":"bahcivan", "Elif":"cocuk", "Hasan Dede":"dede", "Nuri Amca":"dede", "Gülsüm":"koylu",
+  "Bahçıvan Dursun":"bahcivan", "Elif":"kiz", "Hasan Dede":"dede", "Nuri Amca":"dede", "Gülsüm":"koylu",
   "Şifacı Hatice":"sifaci", "Şifacı Zehra":"sifaci", "Gezgin Şifacı":"sifaci", "Şifacı":"sifaci",
   "Bakkal Rıza":"bakkal", "Bakkal Cemal":"bakkal",
 });

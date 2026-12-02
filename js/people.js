@@ -8,12 +8,16 @@
    lineMood(text,L)                   which expression a line of dialogue gets
 
    `L` is a look from LOOKS (npcs.js): skin / top (hair or headwear) / body /
-   arm / feet colours and a head style: cap | hair | long | scarf | kasket |
-   mask. Optional: beard (colour), trim, hair (under a cap), eye (iris),
-   mean (hostile: scowls) and cocky (the rival: smirks).
+   arm / feet colours and a head style: cap | hair | long | tails (two
+   bunches tied with ribbons) | scarf | kasket | mask. Optional: beard
+   (colour), trim, hair (under a cap), eye (iris), dress (a dress instead of
+   shirt and trousers), kid (a child: drawn smaller), mean (hostile: scowls)
+   and cocky (the rival: smirks).
+   A NAME MUST FIT ITS LOOK: a woman's name gets scarf / long / tails, a man's
+   does not, a child gets `kid` (tools/release-check.mjs checks every name).
    ============================================================ */
 function personTones(L){
-  const hairy = L.style==="hair" || L.style==="long";
+  const hairy = L.style==="hair" || L.style==="long" || L.style==="tails";
   return { hair: L.hair || (hairy ? L.top : (L.beard || "#3a2a22")),
            pants: L.legs || shadeHex(L.body,-58), skinD: shadeHex(L.skin,-34), topD: shadeHex(L.top,-30) };
 }
@@ -21,6 +25,12 @@ function personTones(L){
 /* ---------- the figure on the map ---------- */
 function drawAvatar(px,py,dir,moving,t,L,still){
   L=L||LOOKS.p1;
+  if(!L.kid){ avatarFigure(px,py,dir,moving,t,L,still); return; }
+  const cx=px+TILE/2, base=py+TILE-3;                  // a child: the same figure, smaller, feet on the same spot
+  ctx.save(); ctx.translate(cx,base); ctx.scale(0.86,0.86); ctx.translate(-cx,-base);
+  avatarFigure(px,py,dir,moving,t,L,still); ctx.restore();
+}
+function avatarFigure(px,py,dir,moving,t,L,still){
   const T=personTones(L), st=L.style, INK="#1a1f2b", OUT="rgba(16,20,30,.5)";
   const cx=px+TILE/2, base=py+TILE-3;
   const ph  = moving ? Math.sin(t*Math.PI*2) : 0;    // walk cycle: -1..1 alternating
@@ -30,7 +40,7 @@ function drawAvatar(px,py,dir,moving,t,L,still){
   const lean= moving && horiz ? f*1.5 : 0;
   const bx=cx+lean, by=base-26-bob+br;               // the body spans by … by+17.5
   const hx=cx+lean, hy=base-32-bob+br*1.4;           // head centre
-  const skirt=st==="scarf";
+  const skirt=st==="scarf" || !!L.dress;
   const blink=!still && ((CLOCK+px*0.011+py*0.017)%4.2)<0.13;
   ctx.lineJoin="round"; ctx.lineCap="round";
   ctx.fillStyle="rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(cx,base,12,5,0,0,7); ctx.fill();
@@ -102,14 +112,19 @@ function drawAvatar(px,py,dir,moving,t,L,still){
   }
   // hair / headwear
   const back=hx-f*9.8;                                 // x of the back of the head in profile
+  const pigtail=(x,s)=>{                               // a bunch of hair tied with a ribbon; s: the side it swings out to
+    ctx.fillStyle=L.top; ctx.strokeStyle=OUT; ctx.lineWidth=0.8;
+    ctx.beginPath(); ctx.ellipse(x+s*1.7,hy+5.8,3.2,5.8,-s*0.3,0,7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle=L.trim||"#e0532f"; ctx.beginPath(); ctx.arc(x+s*0.2,hy+0.6,2.1,0,7); ctx.fill(); };
   if(up){                                              // seen from behind
     if(st==="long"||st==="scarf"){ ctx.fillStyle=L.top; roundRect(hx-10,hy-10,20,24,8); ctx.fill();
       if(st==="scarf" && L.trim){ ctx.fillStyle=L.trim; ctx.fillRect(hx-9,hy-4,18,2); } }
-    else { ctx.fillStyle = st==="hair" ? L.top : T.hair; ctx.beginPath(); ctx.arc(hx,hy,9.6,0,7); ctx.fill();
+    else { ctx.fillStyle = (st==="hair"||st==="tails") ? L.top : T.hair; ctx.beginPath(); ctx.arc(hx,hy,9.6,0,7); ctx.fill();
       ctx.fillStyle=L.top;
       if(st==="kasket"){ ctx.beginPath(); ctx.ellipse(hx,hy-6,10.6,5.2,0,0,7); ctx.fill(); }
       else if(st==="cap"){ ctx.beginPath(); ctx.arc(hx,hy-1.5,9.7,Math.PI,0); ctx.closePath(); ctx.fill(); ctx.fillRect(hx-9.6,hy-2,19.2,2.4); }
-      else if(st==="mask"){ ctx.beginPath(); ctx.arc(hx,hy,9.7,0,7); ctx.fill(); } }
+      else if(st==="mask"){ ctx.beginPath(); ctx.arc(hx,hy,9.7,0,7); ctx.fill(); }
+      else if(st==="tails"){ pigtail(hx-10.2,-1); pigtail(hx+10.2,1); } }
     return;
   }
   ctx.fillStyle=L.top;
@@ -137,13 +152,15 @@ function drawAvatar(px,py,dir,moving,t,L,still){
   } else {                                             // hair: a fringe; long hair also falls beside the face
     ctx.beginPath(); ctx.arc(hx,hy-2,9.6,Math.PI,0); ctx.closePath(); ctx.fill();
     if(horiz){ roundRect(Math.min(back,back+f*7),hy-4.5,7,st==="long"?19:9.5,3.5); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(hx+f*9.6,hy-2.2); ctx.lineTo(hx+f*6,hy+0.2); ctx.lineTo(hx+f*2,hy-2.2); ctx.closePath(); ctx.fill(); }
+      ctx.beginPath(); ctx.moveTo(hx+f*9.6,hy-2.2); ctx.lineTo(hx+f*6,hy+0.2); ctx.lineTo(hx+f*2,hy-2.2); ctx.closePath(); ctx.fill();
+      if(st==="tails") pigtail(back+f*1.4,-f); }
     else {
       ctx.beginPath(); ctx.moveTo(hx-9.6,hy-2.2);
-      if(st==="long"){ ctx.quadraticCurveTo(hx-4,hy+0.6,hx+2.5,hy-3.4); ctx.lineTo(hx+9.6,hy-2.2); }
+      if(st==="long"||st==="tails"){ ctx.quadraticCurveTo(hx-4,hy+0.6,hx+2.5,hy-3.4); ctx.lineTo(hx+9.6,hy-2.2); }
       else { ctx.lineTo(hx-6.4,hy-0.2); ctx.lineTo(hx-3.4,hy-2.4); ctx.lineTo(hx-0.2,hy-0.4); ctx.lineTo(hx+3,hy-2.4); ctx.lineTo(hx+6.4,hy-0.2); ctx.lineTo(hx+9.6,hy-2.2); }
       ctx.closePath(); ctx.fill();
-      const lock=st==="long"?12:6; ctx.fillRect(hx-9.8,hy-3,2.9,lock); ctx.fillRect(hx+6.9,hy-3,2.9,lock);
+      const lock=st==="long"?12:st==="tails"?4.5:6; ctx.fillRect(hx-9.8,hy-3,2.9,lock); ctx.fillRect(hx+6.9,hy-3,2.9,lock);
+      if(st==="tails"){ pigtail(hx-10.2,-1); pigtail(hx+10.2,1); }
     }
   }
 }
@@ -178,6 +195,9 @@ function drawPortrait(L, mood, talk){
   ctx.translate(0, Math.sin(CLOCK*2)*0.4 - talk*0.5);                                  // the head lives a little
   if(st==="long"){ ctx.fillStyle=L.top; roundRect(10.5,12,43,47,16); ctx.fill(); }      // hair / cloth behind the head
   if(st==="scarf"){ ctx.fillStyle=L.top; roundRect(9,9,46,49,19); ctx.fill(); }
+  if(st==="tails") for(const s of [-1,1]){                                             // two bunches of hair, behind the ears
+    ctx.fillStyle=L.top; ctx.beginPath(); ctx.ellipse(hx+s*23,hy+15,6.4,12.5,-s*0.3,0,7); ctx.fill();
+    ctx.strokeStyle=T.topD; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(hx+s*22.4,hy+10); ctx.quadraticCurveTo(hx+s*24.6,hy+17,hx+s*25.6,hy+24); ctx.stroke(); }
   if(st!=="scarf" && st!=="long") for(const s of [-1,1]){                              // ears
     ctx.fillStyle=L.skin; ctx.beginPath(); ctx.ellipse(hx+s*18.6,hy+3,3.6,4.8,0,0,7); ctx.fill();
     ctx.fillStyle=T.skinD; ctx.beginPath(); ctx.ellipse(hx+s*18.8,hy+3,1.5,2.5,0,0,7); ctx.fill(); }
@@ -187,7 +207,7 @@ function drawPortrait(L, mood, talk){
   ctx.strokeStyle="rgba(16,20,30,.35)"; ctx.lineWidth=1; ctx.stroke();
 
   const masked=st==="mask", ey=hy+2.5;
-  if(P.cheek && !masked){ ctx.fillStyle="rgba(240,105,110,.26)"; for(const s of [-1,1]){ ctx.beginPath(); ctx.ellipse(hx+s*11.6,hy+9.5,3.6,2.3,0,0,7); ctx.fill(); } }
+  if((P.cheek || L.kid) && !masked){ ctx.fillStyle="rgba(240,105,110,.26)"; for(const s of [-1,1]){ ctx.beginPath(); ctx.ellipse(hx+s*11.6,hy+9.5,3.6,2.3,0,0,7); ctx.fill(); } }
   // eyes
   const blink=((CLOCK+L.skin.charCodeAt(3)*0.07)%4.4)<0.13 && !P.wide;
   const look=P.look||[0,0], w=P.wide||0, rw=4.3+w*0.6, rh=4.9+w*1.1;
@@ -273,11 +293,16 @@ function drawPortrait(L, mood, talk){
   } else {
     ctx.fillStyle=L.top; dome(hy-9.5,20);
     ctx.beginPath(); ctx.moveTo(hx-20,hy-9.8);
-    if(st==="long"){ ctx.quadraticCurveTo(hx-8,hy-4.5,hx+5,hy-12.5); ctx.lineTo(hx+20,hy-9.8); }
+    if(st==="long"||st==="tails"){ ctx.quadraticCurveTo(hx-8,hy-4.5,hx+5,hy-12.5); ctx.lineTo(hx+20,hy-9.8); }
     else { for(const [x,y] of [[-14,-6.8],[-9,-10.6],[-3.5,-7.2],[2.5,-10.8],[8.5,-7],[14,-10.4],[20,-9.8]]) ctx.lineTo(hx+x,hy+y); }
     ctx.lineTo(hx+20,hy-11); ctx.lineTo(hx-20,hy-11); ctx.closePath(); ctx.fill();
-    const lock=st==="long"?31:11;
+    const lock=st==="long"?31:st==="tails"?9:11;
     roundRect(hx-21,hy-10,5.6,lock,2.8); ctx.fill(); roundRect(hx+15.4,hy-10,5.6,lock,2.8); ctx.fill();
+    if(st==="tails") for(const s of [-1,1]){                                            // the ribbons that tie them: a bow under each ear
+      const rx=hx+s*21.4, ry=hy+9, bow=L.trim||"#e0532f";
+      ctx.fillStyle=bow;
+      for(const d of [-1,1]){ ctx.beginPath(); ctx.moveTo(rx,ry); ctx.lineTo(rx+d*5,ry-3.8); ctx.lineTo(rx+d*5,ry+3.8); ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle=shadeHex(bow,-34); ctx.beginPath(); ctx.arc(rx,ry,1.8,0,7); ctx.fill(); }
   }
   ctx.restore();
 }

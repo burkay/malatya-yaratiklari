@@ -88,7 +88,8 @@ await cdp("Page.navigate", { url: URL0 }); await sleep(2500);
 await cdp("Runtime.evaluate", { expression: `
   window.T = {
     wait: ms => new Promise(r => setTimeout(r, ms)),
-    async alive(what){ const c = CLOCK; await T.wait(450); if(!(CLOCK > c)) throw new Error("the game loop has stopped" + (what ? " (" + what + ")" : "")); },
+    async alive(what){ const c = CLOCK; await T.wait(450); if(!(CLOCK > c)) throw new Error("the game loop has stopped" + (what ? " (" + what + ")" : ""));
+      if(document.querySelector("#flash").classList.contains("closed")){ await T.wait(600); if(document.querySelector("#flash").classList.contains("closed")) throw new Error("the screen has stayed black" + (what ? " (" + what + ")" : "")); } },
     key(k){ document.dispatchEvent(new KeyboardEvent("keydown", {key:k, bubbles:true})); document.dispatchEvent(new KeyboardEvent("keyup", {key:k, bubbles:true})); },
     async until(fn, ms, what){ const t0 = performance.now(); while(!fn()){ if(performance.now() - t0 > ms) throw new Error("timed out waiting for " + what); await T.wait(60); } },
     fresh(){ resetGame(0); G.name = "Deneme"; G.look = "p1"; G.roster = {kayisah:{level:14, exp:xpForLevel(14)+10, dv:AVG_DV}}; G.party = ["kayisah"]; syncLead();
@@ -153,6 +154,33 @@ await step("a fight: a move, a knock-out, the result screen, back to the world",
   await T.until(()=>G.screen === "world" || G.screen === "evo", 8000, "the world after the fight");
   await T.alive("after the fight"); return "result: " + document.querySelector("#result-title").textContent;`);
 
+await step("talking to every trainer in the first village BEFORE you have a creature: no fight, no black screen", `
+  resetGame(0); G.name = "Deneme"; G.flags.intro = true; G.roster = {}; G.party = []; syncLead(); T.go("bahce"); await T.wait(250); let n = 0;
+  for(const npc of (NPCS.bahce || [])){ if(!npc.trainer && !/kerem|cirak/.test(npc.id)) continue; n++;
+    talkTo(npc);
+    for(let i = 0; i < 30; i++){ await T.wait(140); if(DLG.active) T.key("Enter"); else if(i > 3) break; }
+    await T.wait(500);
+    if(G.screen !== "world") throw new Error("talking to " + npc.id + " with no creature left the world: screen " + G.screen);
+    await T.alive("after talking to " + npc.id + " with no creature"); }
+  if(!n) throw new Error("no trainer found in the first village");
+  return n + " trainer(s) turned you away";`);
+
+await step("a trainer fight: talk, the fight starts, the knock-out, his words after", `
+  T.fresh(); T.go("bahce"); await T.wait(250);
+  const npc = (NPCS.bahce || []).find(m => m.id === "kerem"); if(!npc) throw new Error("Kerem is not in the first village");
+  talkTo(npc);
+  for(let i = 0; i < 40 && G.screen !== "battle"; i++){ await T.wait(140); if(DLG.active) T.key("Enter"); }
+  await T.until(()=>G.screen === "battle" && !document.querySelector("#flash").classList.contains("closed"), 8000, "the trainer fight to start");
+  if(!G.trainer) throw new Error("the fight that started is not a trainer fight");
+  await T.wait(500); const team = G.foes.length;
+  for(let i = 0; i < team; i++){ G.busy = true; lockMenu(); G.enemy.hp = 0; const k = knockout(G.enemy);      // each in turn: he sends the next
+    if(i < team - 1){ await k; await T.wait(300); if(G.fIndex !== i + 1) throw new Error("the trainer did not send his next creature"); } }
+  await T.until(()=>G.screen === "result", 30000, "the result screen");
+  await T.wait(700); document.querySelector("#btn-again").click();
+  for(let i = 0; i < 40; i++){ await T.wait(150); if(DLG.active) T.key("Enter"); else if(G.screen === "world" && i > 4) break; }
+  await T.alive("after the trainer fight"); if(!G.flags.t_cirak) throw new Error("the win over " + npc.id + " was not recorded");
+  return "beat " + npc.id + " and his " + team + " creature(s)";`);
+
 await step("every menu opens and closes", `
   T.fresh(); T.go("bahce"); await T.wait(200); const seen = [];
   for(const [o, c] of [[openParty, closeParty],[openBag, closeBag],[openDex, closeDex],[openMap, closeMap],[openQuests, closeQuests],[openSettings, closeSettings]]){
@@ -192,6 +220,30 @@ await step("every creature in every mood, every person and portrait", `
     for(const k in LOOKS){ for(const d of ["down","up","left","right"]) for(const mv of [false,true]) drawAvatar(40, 40, d, mv, 0.3, LOOKS[k]);
       for(const m of Object.keys(PORTRAIT_MOODS)) drawPortrait(LOOKS[k], m, 0.6); } });
   return DEX_ORDER.length + " creatures x " + moods.length + " moods, " + Object.keys(LOOKS).length + " looks";`);
+
+await step("every name fits its look: women, men and children are drawn as such; the map figure and the portrait agree", `
+  const FEM = "Zeliha Nine Irmak Derya Elif Gülsüm Hatice Zehra Yaprak Cemile Zeynep Fatma Gülizar Medine Hacer Emine Dudu Fadime Hatun Şerife Cemre".split(" ");
+  const MASC = "Poyraz Kerem Sami Dursun Hasan Dede Nuri Amca Rıza Cemal Kaya Alaz Eren Hüseyin Davut Ali İhsan Sadık Halil Yusuf Sabri Kemal Nazım Bekir Osman Hilmi Hıdır Reis".split(" ");
+  const EITHER = ["Kürek","Kazma","Balyoz","Çapa","Bel","Külünk","Maşa","Dolmuşçu","Şifacı","Gezgin Şifacı"];   // nicknames and trades: any look will do
+  const KIDS = ["Elif","Cemre"];
+  const womanly = L => L.style === "scarf" || L.style === "long" || L.style === "tails";
+  const names = new Set(Object.keys(WHO_LOOK)); for(const k in TRAINERS) names.add(TRAINERS[k].name);
+  for(const who of names){
+    const L = LOOKS[WHO_LOOK[who]]; if(!L) throw new Error(who + " has no look for the dialogue box (WHO_LOOK)");
+    if(EITHER.includes(who)) continue;
+    const w = who.split(" "), f = w.some(x => FEM.includes(x)), m = w.some(x => MASC.includes(x));
+    if(f === m) throw new Error("is '" + who + "' a woman's or a man's name? Add it to the lists of this step in tools/release-check.mjs");
+    if(f && !womanly(L)) throw new Error(who + " is a woman's name but the look '" + WHO_LOOK[who] + "' reads as a man");
+    if(m && (womanly(L) || L.dress)) throw new Error(who + " is a man's name but the look '" + WHO_LOOK[who] + "' reads as a woman");
+    if(KIDS.includes(who) !== !!L.kid) throw new Error(who + (L.kid ? " is drawn as a child but is not one" : " is a child but is drawn as a grown-up"));
+  }
+  let n = 0;
+  for(const area in NPCS) for(const npc of NPCS[area]){
+    const who = npc.trainer ? TRAINERS[npc.trainer].name : (npc.talk && npc.talk.who); if(!who) continue; n++;
+    if(typeof npc.look === "string" && WHO_LOOK[who] !== npc.look)
+      throw new Error(who + " (" + npc.id + ") is drawn as '" + npc.look + "' on the map but as '" + WHO_LOOK[who] + "' in the dialogue box");
+  }
+  return names.size + " names, " + n + " people on the map checked against their names";`);
 
 await step("walking: a few steps on foot", `
   T.fresh(); T.go("bahce"); await T.wait(250); const w = G.world, from = w.tx + "," + w.ty;

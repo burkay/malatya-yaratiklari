@@ -813,6 +813,7 @@ function beginBattle(foes, trainer, opts){
 // → Promise<{won,caught}>: resolves once the player is back in the world, so story
 // scripts can simply `await` a fight.
 function trainerBattle(tr){
+  if(!G.party.length) return Promise.resolve({won:false, caught:false});   // nobody to send out: no fight (trainerTalk says so first)
   const team = typeof tr.party==="function" ? tr.party() : tr.party;   // [[speciesId, level], …]
   return new Promise(res=>{
     G.battleDone=res;

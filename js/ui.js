@@ -72,9 +72,8 @@ async function flashTo(fn){
   const f=$("#flash");
   f.classList.add("closed");
   await rawSleep(290);
-  fn();
-  await rawSleep(90);
-  f.classList.remove("closed");
+  try{ fn(); }
+  finally{ setTimeout(()=>f.classList.remove("closed"), 90); }   // an error in fn must never leave the screen black
 }
 
 /* ============================================================

@@ -238,24 +238,24 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       **v3.1.1** (user: friendlier result screen): battle.js `buildResult` —
       a row per creature (`G.sum.*` by party slot), loot chips, a catch card.
 - [x] v3.2 — **creature art**: `drawCreature(…, mood)`, a shared rig in
-      art.js (`face`, `arm`, `foot`, `leg`, `birdFoot`, `flipper`);
-      `moodOf(c,foe)` in battle.js picks the mood; cards pass `"still"`.
+      art.js (`face`, `arm`, `foot`, `leg`, …); `moodOf(c,foe)` picks the mood.
 - [x] v3.3 — **people art**: `js/people.js` — `drawAvatar` (map figure),
-      `drawPortrait` (dialogue box; `paintFace` redraws it every frame),
-      `lineMood(text,look)` picks an expression, or pass `{mood}`.
-- [x] v3.4 — **buildings**: `BUILD_STYLE` per climate (`drawBuilding`,
-      `drawWindow`, `drawDoorway`). `shadeHex` gives `rgb()`: re-shade via `hexShade`.
-- [x] v3.5 — **nature**: `treeKind` per climate (`leafy`, `trunk`), rocks, grass,
-      water, paths (`PATH_COL`); `tint()` memoises shades. **v3.6**: landmarks.
-      **v3.7**: interiors (`roomKind()`, `drawIndoor`, `wallDecor`). **v3.8**:
-      battle backdrop (`bg`, `platform`; `drawSun()` adds a second sun disc).
-- [x] v3.8.1 — **the freeze** (v3.5–v3.8): scenery.js's `tone()` replaced
-      audio.js's `tone()`, so sounds threw and stopped the loop. Now `tint()`.
-- [x] v3.9 — **gates and orientation**: two-tile gates, `queueGate` draws a
-      gatehouse naming the destination; `js/ipucu.js` balloons (`poi_<kind>`).
-- [x] v3.9.2 — **smooth walking on phones**: the next step starts in the
-      frame the last ends (`updateWorld`); static ground is cached in 8×8-tile
-      canvases (`drawGroundCached`); touch caps the backing scale at 2.
+      `drawPortrait` (dialogue box), `lineMood(text,look)` or pass `{mood}`.
+- [x] v3.4 — **buildings**: `BUILD_STYLE` per climate. `shadeHex` gives
+      `rgb()`: re-shade via `hexShade`. **v3.5**: nature (`treeKind`,
+      `PATH_COL`; `tint()` memoises shades). **v3.6**: landmarks. **v3.7**:
+      interiors (`roomKind()`, `drawIndoor`). **v3.8**: battle backdrop
+      (`bg`, `platform`; `drawSun()` adds a second sun disc).
+- [x] v3.8.1 — **the freeze**: scenery.js's `tone()` replaced audio.js's
+      `tone()`; sounds threw and stopped the loop. Now `tint()`.
+- [x] v3.9 — **gates and orientation**: two-tile gates (`queueGate`: a
+      gatehouse naming the destination); `js/ipucu.js` balloons (`poi_<kind>`).
+- [x] v3.9.2 — **smooth walking**: the next step starts in the frame the last
+      ends (`updateWorld`); ground cached in 8×8-tile canvases
+      (`drawGroundCached`); touch caps the backing scale at 2.
+- [x] v3.9.3 — no fight without a creature (`trainerTalk`); `flashTo` always
+      reopens. **A name must fit its look** (user: "Elif erkek gibi"): `kiz`,
+      `kiz2` (style `tails`, `dress`, `kid`); the release check lists the names.
 - [ ] **v2 plan (2026-11-30): all of v2.0–v3.8 done.** Left, the user's call:
       merge `v2` into `main`. `PLAN.md` (Turkish) has every decision. Rules:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a

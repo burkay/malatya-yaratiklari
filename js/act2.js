@@ -313,7 +313,7 @@ Object.assign(LOOKS,{
   kaya:   {skin:"#d9a67c", top:"#8c7c5e", style:"kasket", body:"#9c8f78", arm:"#7d725f", feet:"#3a342a", beard:"#6a5a4a"},
   alaz:   {skin:"#e6b48c", top:"#c0392b", style:"hair",   body:"#e8532f", arm:"#b9401f", feet:"#3a2420"},
   yaprak: {skin:"#ecc3a0", top:"#3f8a3a", style:"long",   body:"#8fae4a", arm:"#728c3a", feet:"#3a4a2a"},
-  eren:   {skin:"#e2c0a6", top:"#6a4fa0", style:"scarf",  body:"#8a6fc0", arm:"#6f579c", feet:"#2e2644", trim:"#e9e2ff"},
+  eren:   {skin:"#e2c0a6", top:"#c4bae4", style:"hair",   body:"#8a6fc0", arm:"#6f579c", feet:"#2e2644", trim:"#e9e2ff", beard:"#c4bae4", eye:"#6a4fa0"},   // a silver-haired sage (it was a headscarf and a dress: a man's name)
   reis:   {skin:"#d39a6e", top:"#1c1a20", style:"mask",   body:"#7a2a2a", arm:"#5e1f1f", feet:"#141218", mean:true},
 });
 Object.assign(WHO_LOOK,{ "Dolmuşçu":"sofor", "Kaya":"kaya", "Alaz":"alaz", "Yaprak":"yaprak", "Eren":"eren", "Reis":"reis",

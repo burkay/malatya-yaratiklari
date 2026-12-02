@@ -1,8 +1,36 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.2 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.3 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.9.3'te yapılanlar (Kerem'le konuşunca siyah ekran; yürüyüşün temposu; isim–görünüm uyumu)
+
+Geri bildirimin: "Yürüme animasyonu problemli, PC'de de aynı akış sorunu var. Ayrıca bug: Kerem'le diyaloğa girince oyun
+takılıyor, siyah ekranda kalıyor." ve "Elif erkek gibi görünüyor, karakterlerin isim ve görüntü uyuşmasından emin ol."
+
+- **İsim–görünüm uyumu:** Oyundaki 56 ismin hepsini görünümüyle karşılaştırdım. Üçü uymuyordu:
+  - **Elif** kısa saçlı, pantolonlu bir oğlan çocuğu gibi çiziliyordu. Yeni görünüm: iki yandan toplanmış saç, kurdele,
+    elbise; ayrıca artık çocuk boyunda (yetişkinlerden kısa).
+  - **Cemre** ("Hatun'un kızı") aynı oğlan görünümünü kullanıyordu. Ona da kız çocuğu görünümü verildi (siyah saç, turkuaz
+    elbise, sarı yağmur çizmesi).
+  - **Eren** (Ruh Bekçisi) başörtülü ve elbiseli çiziliyordu; Eren erkek ismi. Yeni görünüm: gümüş saçlı, sakallı, mor giysili
+    bir bilge.
+  Geri kalan isimler uyuyor (şifacılar, köylü kadınlar, dedeler, bakkallar, bekçiler, eğitmenler). Yayın testine yeni bir
+  denetim eklendi: her kadın ismi kadın, her erkek ismi erkek, her çocuk çocuk olarak çizilmiş mi; haritadaki figür ile
+  diyalog kutusundaki yüz aynı görünümü mü kullanıyor. Yeni bir karakter eklenince ismi bu listeye yazılmadan yayın geçmiyor.
+
+- **Siyah ekran:** Henüz yoldaşın yokken (yeni oyunun en başında) Kerem'le konuşunca oyun dövüş başlatmaya çalışıyor,
+  gönderecek yaratık bulamayınca çöküyor ve perde kapalı kalıyordu. Bu hata eskiydi; son sürümlerde açılış sana serbest
+  dolaşma verdiği için artık karşına çıkıyordu. Düzeltme: yoldaşın yoksa eğitmenler dövüşmüyor ("Yoldaşın yok ki! Önce bir
+  yoldaş edin, sonra kapışırız."). Ayrıca perde kapandıktan sonra ne olursa olsun yeniden açılıyor; bir hata bir daha ekranı
+  siyah bırakamaz.
+- **Yürüyüş PC'de de:** v3.9.2'deki kare sonu duraklaması bilgisayarda da vardı; o düzeltme ikisini de kapsıyor.
+- **Adım temposu:** Karakter her karede iki adım atıyordu (saniyede 12 adım); telaşlı görünüyordu. Şimdi karede bir adım
+  atıyor ve adım döngüsü kareler arasında kesilmeden sürüyor.
+- **Yayın testi:** Eğitmen dövüşleri testte hiç yoktu (yalnızca yabani dövüş vardı). Eklendi: yoldaşsızken ilk köydeki
+  eğitmenlerle konuşma (dövüş yok, siyah ekran yok) ve Kerem'le baştan sona bir eğitmen dövüşü. Her adımdan sonra ekranın
+  siyah kalıp kalmadığına da bakılıyor.
 
 ## v3.9.2'de yapılanlar (telefonda takılan yürüyüş)
 
@@ -872,6 +900,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.9.3** | Yoldaşsızken eğitmenle konuşunca siyah ekran düzeltildi; adım temposu; Elif, Cemre ve Eren isimlerine uygun çizildi |
 | **v3.9.2** | Telefonda takılan yürüyüş: kare arası duraklama kaldırıldı, zemin önbelleğe alındı |
 | **v3.9** | Heybetli köy kapıları (kuleler, isim levhası, ok işaretleri) ve yönlendirme balonları |
 | **v3.8.1** | Oyunu donduran ses hatası düzeltildi; yayın öncesi test eklendi |

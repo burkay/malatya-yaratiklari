@@ -109,7 +109,7 @@ Object.assign(TRAINERS,{
     intro:["Dur bakalım! Elindeki köz, mühür sınavının közü, değil mi?","Reis mühürleri istiyor. Közü ver, yoluna git!"],
     win:"Ayy, elim yandı! Al közünü, başına çal!", after:"…" },
 });
-Object.assign(WHO_LOOK,{ "Bel":"defineci", "Külünk":"defineci", "Maşa":"defineci", "Cemre":"cocuk" });
+Object.assign(WHO_LOOK,{ "Bel":"defineci", "Külünk":"defineci", "Maşa":"defineci", "Cemre":"kiz2" });
 
 // --- Höyük: two diggers outside the stone ring ---
 NPCS.aslantepe.push(
@@ -187,8 +187,8 @@ async function cemreTalk(){
              "Cemre koşarak köye döndü. Eren'e haber ver."]);
 }
 NPCS.yagmur.push(
-  { id:"cemre",  x:8,  y:24, w:true, dir:"up",   look:"cocuk", talk:cemreTalk, show:()=>flag("eren_gorev") && !flag("cemre") },
-  { id:"cemre2", x:14, y:15, w:true, dir:"down", look:"cocuk", show:()=>flag("cemre"),
+  { id:"cemre",  x:8,  y:24, w:true, dir:"up",   look:"kiz2", talk:cemreTalk, show:()=>flag("eren_gorev") && !flag("cemre") },
+  { id:"cemre2", x:14, y:15, w:true, dir:"down", look:"kiz2", show:()=>flag("cemre"),
     talk:talk("Cemre", ()=>"Annemi buldum! Teşekkür ederim. Sazlığa bir daha tek başıma gitmeyeceğim.") });
 GUARD.eren.pre=async ()=>{
   const E="Eren";

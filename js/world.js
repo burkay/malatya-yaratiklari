@@ -536,7 +536,7 @@ function updateWorld(dt){
   const STEP = RUN ? 0.10 : TOUCH ? 0.135 : 0.16;    // seconds per tile: ~160 ms; 100 running (Shift); a little brisker on touch, which cannot run
   const glide=()=>{ w.px=(w.fromX+(w.toX-w.fromX)*w.t)*TILE; w.py=(w.fromY+(w.toY-w.fromY)*w.t)*TILE; };
   if(w.moving){
-    w.t += dt/STEP;
+    w.t += dt/STEP; w.walk=(w.walk||0)+dt/STEP;     // walk: tiles walked without stopping — the stride's phase (npcs.js drawActor)
     if(w.t>=1){
       const over=w.t-1;                              // what is left of this frame once the tile is reached
       w.moving=false; w.t=0;
@@ -549,7 +549,7 @@ function updateWorld(dt){
     } else glide();
   } else {
     const d=curDir();
-    if(d){ tryStep(d); if(w.moving){ w.t=Math.min(0.99,dt/STEP); glide(); } }   // and the first step starts moving at once
+    if(d){ tryStep(d); if(w.moving){ w.t=Math.min(0.99,dt/STEP); w.walk=w.t; glide(); } }   // and the first step starts moving at once
   }
 }
 // Talk to / read whatever is on the tile the player faces. All text goes

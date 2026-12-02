@@ -25,7 +25,9 @@ const LOOKS={
   bakkal:  {skin:"#e6b48c", top:"#7a4a22", style:"kasket", body:"#6b8f3a", arm:"#55732e", feet:"#3a2f26", beard:"#5a4636"},
   dede:    {skin:"#e2b594", top:"#8a8a8a", style:"kasket", body:"#6e5a48", arm:"#57473a", feet:"#2f2620", beard:"#e8e8e8"},
   bahcivan:{skin:"#d39a6e", top:"#c9a24a", style:"kasket", body:"#4f7a3a", arm:"#3f612e", feet:"#3a2f26"},
-  cocuk:   {skin:"#f0c39a", top:"#5a3a22", style:"hair",   body:"#f3a23a", arm:"#c9862e", feet:"#3563b0"},
+  cocuk:   {skin:"#f0c39a", top:"#5a3a22", style:"hair",   body:"#f3a23a", arm:"#c9862e", feet:"#3563b0", kid:true},   // a boy
+  kiz:     {skin:"#f0c39a", top:"#5a3a22", style:"tails",  body:"#ee7f4a", arm:"#d4683a", feet:"#8a3f5a", trim:"#ffe08a", kid:true, dress:true},   // a girl (Elif)
+  kiz2:    {skin:"#ecb98f", top:"#2a1f1a", style:"tails",  body:"#3f9fb0", arm:"#2f8090", feet:"#c9a23a", trim:"#ffd45a", kid:true, dress:true},   // a girl in rain boots (Cemre)
   cirak:   {skin:"#e6b48c", top:"#2f6b34", style:"cap",    body:"#8fae4a", arm:"#748f3a", feet:"#3a2f26"},
   balikci: {skin:"#d9a67c", top:"#2f5f7a", style:"kasket", body:"#4a7f9a", arm:"#3a667c", feet:"#2a3a44", beard:"#6a5a4a"},
   sazci:   {skin:"#ecb98f", top:"#5a2a1a", style:"long",   body:"#3f8f6a", arm:"#2f7052", feet:"#2b3a2e"},
@@ -74,6 +76,8 @@ function trainerTalk(id){
     const tr=TRAINERS[id];
     const lines=t=>[].concat(t).map(text=>({who:tr.name, text}));   // a string or several
     if(flag("t_"+id)){ await say(lines(tr.after)); return; }
+    if(!G.party.length){                              // no creature yet (the very start of a game): no fight to be had
+      await say({who:tr.name, text:"Yoldaşın yok ki! Önce bir yoldaş edin, sonra kapışırız."}); return; }
     await say(lines(tr.intro));
     const r=await trainerBattle(tr);
     if(!r.won) return;                              // lost: you woke up at the healer
@@ -117,7 +121,7 @@ function actorsHere(){
 }
 function drawActor(a,camX,camY){
   const w=G.world;
-  if(a.me){ drawAvatar(w.px-camX, w.py-camY, w.dir, w.moving, w.t, playerLook()); return; }
+  if(a.me){ drawAvatar(w.px-camX, w.py-camY, w.dir, w.moving, (w.walk||0)*0.5, playerLook()); return; }   // one footfall a tile
   const n=a.n, sx=a.x-camX, sy=a.y-camY;
   drawAvatar(sx, sy, n.dir||"down", n.mt>0, 1-(n.mt||0), LOOKS[n.look]||LOOKS.koylu);
   if(n.alertUntil && CLOCK<n.alertUntil){             // spotted you
