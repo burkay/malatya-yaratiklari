@@ -1,8 +1,20 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.4 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.5 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.9.5'te yapılanlar (telefonda B tuşu; "Yaratıklarım" simgesi)
+
+Geri bildirimin: "Telefonda B tuşu yaratıklarımı açıyor, öyle olmasın. Yukarıdaki yaratıklarım ikonu da değişip daha
+yaratıklarım ikonu olduğunu göstersin."
+
+- **B tuşu:** Köyde B'ye basınca artık "Yaratıklarım" açılmıyor; orası yalnızca üstteki düğmeden açılıyor. B konuşmada
+  eskisi gibi yazıyı geçiyor / vazgeçiyor. Köyde boş kalmasın diye **basılı tutunca koşuyorsun** (klavyedeki Shift'in
+  karşılığı; telefonda şimdiye dek koşma yoktu). Açılıştaki ipucu yazısına da eklendi. Koşmayı istemezsen söyle, kaldırırım.
+- **Simge:** "Yaratıklarım" düğmesindeki iki insan silueti arkadaş listesi gibi okunuyordu. Yerine bir yaratık yüzü çizildi
+  (kulaklı, gözlü, turuncu). Aynı simge soldaki takım sayacında ve savaş sonu etiketlerinde de kullanılıyor.
+- **Yayın testi:** B köyde hiçbir ekran açmıyor mu, basılıyken koşma açılıp bırakınca kapanıyor mu, simge yenilenmiş mi.
 
 ## v3.9.4'te yapılanlar (kaçınca bildirim yok; "Tekrarla" düğmesi)
 
@@ -915,6 +927,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.9.5** | Telefonda B artık "Yaratıklarım"ı açmıyor (basılı tutunca koşu); "Yaratıklarım" simgesi yaratık yüzü oldu |
 | **v3.9.4** | Kaçınca bildirim ve sonuç ekranı yok; savaş menüsünde "Tekrarla: <hamle>" düğmesi (T tuşu) |
 | **v3.9.3** | Yoldaşsızken eğitmenle konuşunca siyah ekran düzeltildi; adım temposu; Elif, Cemre ve Eren isimlerine uygun çizildi |
 | **v3.9.2** | Telefonda takılan yürüyüş: kare arası duraklama kaldırıldı, zemin önbelleğe alındı |

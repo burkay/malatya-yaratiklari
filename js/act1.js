@@ -86,7 +86,7 @@ function startStory(){
       "Battalgazi, hasat şenliğinden bir gün önce…",
       "Ama bu sabah bir tuhaflık var: bahçedeki kayısılar çiçek açmamış, otlardaki yaratıklar da huysuz.",
       {who:"Zeliha Nine", text:"{ad}! Uyandıysan bana gel evladım. Hemen sağdaki ev, kapı açık!"},
-      TOUCH ? "Yön tuşlarıyla yürü, A ile konuş. Bir kapıdan girmek için üstüne yürümen yeter."
+      TOUCH ? "Yön tuşlarıyla yürü, A ile konuş, B'ye basılı tutarak koş. Bir kapıdan girmek için üstüne yürümen yeter."
             : "Ok tuşları ya da WASD ile yürü, Shift'e basılı tutarak koş, Boşluk ile konuş. Bir kapıdan girmek için üstüne yürümen yeter.",
       "Üstünde balon olan yerlere yaklaş: ne işe yaradıklarını söylerler. Köyün çıkışları kuleli kapılardır; levhada yolun nereye gittiği yazar.",
     ]);

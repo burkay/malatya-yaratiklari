@@ -215,6 +215,18 @@ await step("the repeat button names the last move and plays it again (also by ke
   await run("second fight");
   return "repeated " + name + " by button and by key; ran away twice with no screen in between";`);
 
+await step("the on-screen B button opens nothing in the world; held, the player runs; the creatures icon is a creature", `
+  T.fresh(); T.go("bahce"); await T.wait(200);
+  const b = document.querySelector("#bbtn"), ev = n => b.dispatchEvent(new PointerEvent(n, {pointerId:7, bubbles:true, cancelable:true}));
+  ev("pointerdown"); await T.wait(300);
+  if(G.screen !== "world") throw new Error("B opened the screen '" + G.screen + "'");
+  if(!RUN) throw new Error("holding B does not run");
+  ev("pointerup"); await T.wait(60);
+  if(RUN) throw new Error("letting go of B does not stop the run");
+  if(/<circle cx="8.5" cy="9" r="3.4"/.test(ICONS.team)) throw new Error("the creatures icon is still the two people");
+  if(!document.querySelector("#teamBtn svg")) throw new Error("the creatures button in the top bar has no icon");
+  return "B leaves the world as it is and runs while held";`);
+
 await step("every menu opens and closes", `
   T.fresh(); T.go("bahce"); await T.wait(200); const seen = [];
   for(const [o, c] of [[openParty, closeParty],[openBag, closeBag],[openDex, closeDex],[openMap, closeMap],[openQuests, closeQuests],[openSettings, closeSettings]]){

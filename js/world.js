@@ -533,7 +533,7 @@ function updateWorld(dt){
          w.camX+=(cx-w.camX)*k; w.camY+=(cy-w.camY)*k; }
   updateFish(dt);                                    // yan.js: a line in the water keeps going through the cutscene lock
   if(w.lock || DLG.active || G.cut) return;
-  const STEP = RUN ? 0.10 : TOUCH ? 0.135 : 0.16;    // seconds per tile: ~160 ms; 100 running (Shift); a little brisker on touch, which cannot run
+  const STEP = RUN ? 0.10 : TOUCH ? 0.135 : 0.16;    // seconds per tile: ~160 ms; 100 running (Shift, or the on-screen B held); a little brisker on touch
   const glide=()=>{ w.px=(w.fromX+(w.toX-w.fromX)*w.t)*TILE; w.py=(w.fromY+(w.toY-w.fromY)*w.t)*TILE; };
   if(w.moving){
     w.t += dt/STEP; w.walk=(w.walk||0)+dt/STEP;     // walk: tiles walked without stopping — the stride's phase (npcs.js drawActor)

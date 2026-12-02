@@ -213,9 +213,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       find. `alapul` → `golaga` (Sv 20) come up only on a line; 30 species.
       ③ the user approved the v2.5.2 sound, so `SET.chip`, the 8-bit music
       voices, `schedStep` and the `variant()` tracks are gone: `TRACKS` is
-      melody data only and `setMusic` checks `SONGS`. Tested by driving it
-      from the console; times and prices were chosen by arithmetic, not
-      balanced by play.
+      melody data only and `setMusic` checks `SONGS`. Console-tested; times
+      and prices were chosen by arithmetic, not balanced by play.
 - [x] v3.0 — **oyun sonu, PWA, son cila.** ① `js/son.js`, all behind
       `ending`: the arena (`AREAS.arena`, climate `avlu`; `ARENA` = seven
       `a_*` trainers Sv 29–36, all `soft`, re-fightable; `flags.arena`,
@@ -254,8 +253,9 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
 - [x] v3.9.3 — no fight without a creature (`trainerTalk`); `flashTo` always
       reopens. **A name must fit its look** (user: "Elif erkek gibi"): `kiz`,
       `kiz2` (style `tails`, `dress`, `kid`); the release check lists the names.
-      **v3.9.4**: fleeing skips the result screen (`endBattle`, `ran`); the
-      fight menu has "Tekrarla: <move>" (`lastMove`, roster `last`, key T).
+      **v3.9.4**: fleeing skips the result screen (`endBattle`, `ran`); fight
+      menu "Tekrarla: <move>" (`lastMove`, roster `last`, key T). **v3.9.5**:
+      touch B opens nothing — held, it runs (`RUN`); `team` icon = a creature.
 - [ ] **v2 plan (2026-11-30): all of v2.0–v3.8 done.** Left, the user's call:
       merge `v2` into `main`. `PLAN.md` (Turkish) has every decision. Rules:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a

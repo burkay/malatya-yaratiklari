@@ -639,16 +639,18 @@ const touchEl=$("#touch"), dpad=$("#dpad");
 function syncTouch(){
   document.body.classList.toggle("touch", TOUCH);
   touchEl.classList.toggle("hidden", !(TOUCH && G.screen==="world"));
+  if(G.screen!=="world" && TOUCH) RUN=false;          // the pad is gone: a held B can no longer say it was let go
 }
 function actionA(){
   ensureAudio();
   if(DLG.active) dialogAdvance();
   else if(G.screen==="world") interact();
 }
+// B: skips / backs out of a dialogue. In the world it opens nothing (it used to open
+// "Yaratıklarım", which the top bar's button does — user, v3.9.5); held down, the player runs.
 function actionB(){
   ensureAudio();
   if(DLG.active) dialogCancel();
-  else if(G.screen==="world") openParty();
 }
 // one thumb area: direction = which quadrant of the pad the finger is in
 function dpadDir(e){
@@ -673,7 +675,9 @@ const dpadUp=e=>{ if(e.pointerId===dpadPid){ dpadPid=null; dpadSet(null); } };
 dpad.addEventListener("pointerup",dpadUp);
 dpad.addEventListener("pointercancel",dpadUp);
 $("#abtn").addEventListener("pointerdown",e=>{ e.preventDefault(); actionA(); });
-$("#bbtn").addEventListener("pointerdown",e=>{ e.preventDefault(); actionB(); });
+$("#bbtn").addEventListener("pointerdown",e=>{ e.preventDefault(); actionB(); RUN=true;       // held: run (world.js; Shift on a keyboard)
+  try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){} });
+for(const ev of ["pointerup","pointercancel","lostpointercapture"]) $("#bbtn").addEventListener(ev,()=>{ RUN=false; });
 touchEl.addEventListener("contextmenu",e=>e.preventDefault());
 // a mouse-first device that turns out to have a touchscreen: switch on first touch
 window.addEventListener("touchstart",()=>{ if(!TOUCH){ TOUCH=true; fitStage(); syncTouch(); } },{passive:true});
