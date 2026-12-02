@@ -291,6 +291,20 @@ await step("a gift comes up on a card of its own, not as a line of dialogue", `
   await T.alive("after the pickups");
   return "card: " + txt.trim() + " | quest items: " + found.join(" · ");`);
 
+await step("opening and closing a menu plays the chip blips, and they are really heard on their bus", `
+  ensureAudio(); await T.wait(150);
+  const an = AC.createAnalyser(); an.fftSize = 2048; BUS.ui.connect(an); const buf = new Float32Array(an.fftSize);
+  const peakOf = async fn => { let p = 0; fn(); for(let i = 0; i < 9; i++){ await T.wait(30); an.getFloatTimeDomainData(buf); for(const v of buf) p = Math.max(p, Math.abs(v)); } await T.wait(120); return p; };
+  T.fresh(); T.go("bahce"); await T.wait(200); const out = [];
+  try{
+    for(const [name, open, close] of [["map", openMap, closeMap], ["dex", openDex, closeDex], ["party", openParty, closeParty], ["bag", openBag, closeBag], ["quests", openQuests, closeQuests], ["settings", openSettings, closeSettings]]){
+      const a = await peakOf(open); if(G.screen !== name) throw new Error(name + " did not open");
+      const b = await peakOf(close); if(G.screen !== "world") throw new Error(name + " did not close: " + G.screen);
+      if(a < 0.002) throw new Error("opening " + name + " plays no blip"); if(b < 0.002) throw new Error("closing " + name + " plays no blip");
+      out.push(name + " " + a.toFixed(3) + "/" + b.toFixed(3)); }
+  } finally { BUS.ui.disconnect(an); }
+  return out.join(", ");`);
+
 await step("every menu opens and closes", `
   T.fresh(); T.go("bahce"); await T.wait(200); const seen = [];
   for(const [o, c] of [[openParty, closeParty],[openBag, closeBag],[openDex, closeDex],[openMap, closeMap],[openQuests, closeQuests],[openSettings, closeSettings]]){

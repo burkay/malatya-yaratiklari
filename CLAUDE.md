@@ -218,7 +218,7 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       levels), `questList()` (G), `postObjective()`. ② PWA:
       `manifest.webmanifest`, `icons/`, `sw.js` — version-agnostic: reads
       index.html for the asset list; page network-first, assets cache-first.
-      Not verified on a phone. ③ menu sounds are cura plucks (`uiPluck`).
+      Not on a phone. ③ UI: cura plucks; menus open/close with chip `blip`s (v3.9.9).
 - [x] v3.1 — **büyük köyler** (user after playing v3.0: maps too cramped,
       more story, save points; a sign in Tohma was unreachable). ① the eight
       villages run on 48×32 maps: `bigMap()` in world.js doubles the 24×16

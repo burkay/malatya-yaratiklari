@@ -1,8 +1,23 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.8 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.9 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.9.9'da yapılanlar (menü açma sesi)
+
+Geri bildirimin: "Ayarlar, harita gibi seçeneklere girince bildirim sesi daha Nintendo gibi olsun."
+
+- Harita, Defter, Yaratıklarım, Çanta, Görevler, Ayarlar, bakkal ve kayıt listesi açılırken artık cura tıngırtısı değil,
+  eski el konsollarının menülerindeki gibi kısa ve parlak bir **çip sesi** çalıyor: hızlı, yükselen üç nota. Kapanırken aynı
+  sesin inen iki notası.
+- Ses, o konsolların kullandığı türden dar bir kare dalgayla (çeyrek genişlikte darbe dalgası) üretiliyor ve öbür efektleri
+  yumuşatan süzgeçten geçmiyor; parlaklığı oradan geliyor. Notalar bize ait; bir oyunun sesini kopyalamadım, yalnızca tarzı aldım.
+- Ses düzeyi "Efekt sesi" ayarına bağlı.
+- Menülerin içindeki düğmeler, konuşma ve savaş sesleri eskisi gibi (cura). İstersen onları da aynı tarza çekerim.
+
+**Bilmen gerekenler:** Sesi kulakla duyamıyorum; yalnızca çaldığını ve düzeyini ölçtüm. Tınısı, yüksekliği ya da uzunluğu
+hoşuna gitmezse söyle (daha tiz / daha pes, tek nota / iki nota, daha kısık).
 
 ## v3.9.8'de yapılanlar (görev eşyaları da kartta)
 
@@ -1006,6 +1021,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.9.9** | Menüler (Harita, Ayarlar, Çanta…) eski el konsolu tarzı çip sesiyle açılıp kapanıyor |
 | **v3.9.8** | Yerdeki görev eşyaları (rüzgâr gülü, şapka, çıngırak) sohbet kutusu yerine eşya kartında |
 | **v3.9.7** | Yaratığa özel yıpranma; kaybeden yere düşüyor, kazanan seviniyor; kapılara ayrı tonlar; eşyalar ayrı kartta |
 | **v3.9.6** | Savaşta darbe izleri: yüzde sıyrık, morluk, yara bandı; darbede cinsine göre yaprak, tüy, kürk, pul dökülmesi (kansız) |

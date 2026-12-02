@@ -285,9 +285,9 @@ function buildParty(){
 }
 function openParty(){
   if(G.screen!=="world" || DLG.active || G.cut) return;
-  sfx("select"); pressed.clear(); buildParty(); show("party");
+  sfx("open"); pressed.clear(); buildParty(); show("party");
 }
-function closeParty(){ sfx("cancel"); pressed.clear(); show("world"); }
+function closeParty(){ sfx("close"); pressed.clear(); show("world"); }
 
 /* ============================================================
    CREATURE JOURNAL (Yaratık Defteri): every species, grouped by
@@ -330,9 +330,9 @@ function buildDex(){
 }
 function openDex(){
   if(G.screen!=="world" || DLG.active || G.cut) return;
-  sfx("select"); pressed.clear(); buildDex(); show("dex");
+  sfx("open"); pressed.clear(); buildDex(); show("dex");
 }
-function closeDex(){ sfx("cancel"); pressed.clear(); show("world"); }
+function closeDex(){ sfx("close"); pressed.clear(); show("world"); }
 
 /* ============================================================
    MAP (H): the eight villages and the roads between them.
@@ -371,9 +371,9 @@ function buildMap(){
 }
 function openMap(){
   if(G.screen!=="world" || DLG.active || G.cut) return;
-  sfx("select"); pressed.clear(); buildMap(); show("map");
+  sfx("open"); pressed.clear(); buildMap(); show("map");
 }
-function closeMap(){ sfx("cancel"); pressed.clear(); show("world"); }
+function closeMap(){ sfx("close"); pressed.clear(); show("world"); }
 
 /* ============================================================
    QUESTS (G, or a tap on the objective line): what is done and
@@ -390,9 +390,9 @@ function buildQuests(){
 }
 function openQuests(){
   if(G.screen!=="world" || DLG.active || G.cut) return;
-  sfx("select"); pressed.clear(); buildQuests(); show("quests");
+  sfx("open"); pressed.clear(); buildQuests(); show("quests");
 }
-function closeQuests(){ sfx("cancel"); pressed.clear(); show("world"); }
+function closeQuests(){ sfx("close"); pressed.clear(); show("world"); }
 
 /* ============================================================
    SHOP (gezgin tüccar)
@@ -421,9 +421,9 @@ function buildShop(){
 function openShop(stock, who){
   if(G.screen!=="world") return;
   SHOP={ stock:stock||ITEM_ORDER, who:who||"Bakkal" };
-  pressed.clear(); buildShop(); show("shop");
+  sfx("open"); pressed.clear(); buildShop(); show("shop");
 }
-function closeShop(){ sfx("cancel"); pressed.clear(); show("world"); }
+function closeShop(){ sfx("close"); pressed.clear(); show("world"); }
 
 /* ============================================================
    BAG (outside battle): look at items, use healing ones on the team
@@ -487,10 +487,10 @@ function buildBag(){
 }
 function openBag(){
   if(G.screen!=="world" || DLG.active || G.cut) return;
-  sfx("select"); pressed.clear(); bagPick=null; buildBag(); show("bag");
+  sfx("open"); pressed.clear(); bagPick=null; buildBag(); show("bag");
 }
 function closeBag(){
-  sfx("cancel"); pressed.clear();
+  sfx("close"); pressed.clear();
   if(bagPick){ bagPick=null; buildBag(); return; }   // step back first
   show("world");
 }
@@ -524,7 +524,7 @@ function buildSlots(){
     row.append(info,acts); wrap.appendChild(row);
   }
 }
-function openSlots(){ sfx("select"); buildSlots(); show("slots"); }
+function openSlots(){ sfx("open"); buildSlots(); show("slots"); }
 async function confirmDelete(n){
   const i=await ask(`Yuva ${n} silinsin mi? Bu geri alınamaz.`, ["Vazgeç","Sil"], {cancel:0});
   if(i===1){ deleteSlot(n); buildSlots(); refreshTitle(); }
@@ -569,11 +569,11 @@ segBind("#set-anadolu",v=>{ SET.anadolu=!!v; });   // the scheduler picks the ar
 function openSettings(){
   if(DLG.active || G.cut) return;
   G.back = G.screen==="world" ? "world" : "title";
-  sfx("select"); pressed.clear(); syncSettingsUi();
+  sfx("open"); pressed.clear(); syncSettingsUi();
   $("#set-title").classList.toggle("hidden", G.back!=="world");
   show("settings");
 }
-function closeSettings(){ sfx("cancel"); const b=G.back||"title"; G.back=null; if(b==="title") goTitle(); else show(b); }
+function closeSettings(){ sfx("close"); const b=G.back||"title"; G.back=null; if(b==="title") goTitle(); else show(b); }
 
 /* ---------- fullscreen ---------- */
 const FS_OK = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);

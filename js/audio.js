@@ -19,6 +19,7 @@ function applyVolume(){
   ramp(BUS.music, volCurve(SET.music,0.7), 0.03);
   ramp(BUS.sfx,   volCurve(SET.sfx,0.8),   0.03);
   ramp(BUS.amb,   volCurve(SET.sfx,0.8),   0.03);
+  ramp(BUS.ui,    volCurve(SET.sfx,0.8),   0.03);    // menu blips follow the effects volume
 }
 function ensureAudio(){
   if(AC){ if(AC.state==="suspended" && !document.hidden) AC.resume(); return; }
@@ -36,11 +37,12 @@ function buildBuses(ac){
   lim.threshold.value=-12; lim.knee.value=8; lim.ratio.value=8;
   lim.attack.value=0.003; lim.release.value=0.2;
   const mk=()=>ac.createGain();
-  const b={ master:mk(), music:mk(), sfx:mk(), amb:mk(), xf:mk() };
+  const b={ master:mk(), music:mk(), sfx:mk(), amb:mk(), xf:mk(), ui:mk() };
   b.xf.connect(b.music);
   const soft=ac.createBiquadFilter();              // the effects are square and saw waves: take the edge off (v3.0)
   soft.type="lowpass"; soft.frequency.value=3200; soft.Q.value=0;      // (a lowpass's Q is in dB: 0 = no peak at the corner)
   b.music.connect(b.master); b.sfx.connect(soft); soft.connect(b.master); b.amb.connect(b.master);
+  b.ui.connect(b.master);                          // menu blips skip the lowpass: they are meant to be bright
   b.master.connect(lim); lim.connect(ac.destination);
   return b;
 }
@@ -91,6 +93,24 @@ function noiseHit(start,dur,vol,fType,fFreq,q,f1,bus){
 }
 
 /* ---------- SFX ---------- */
+/* A chip blip, in the manner of an old handheld's menus (the user asked for the sound of opening
+   Ayarlar, Harita and the like to be "more Nintendo-like", v3.9.9): a 25 % pulse wave, bright, held
+   for a moment and cut short, on its own unfiltered bus. Our own notes — a style, not a copy. */
+let PULSE=null;
+function blip(freq,dur,vol,delay){
+  if(!AC||SET.muted) return;
+  if(!PULSE){ const N=24, re=new Float32Array(N+1), im=new Float32Array(N+1);
+    for(let n=1;n<=N;n++) re[n]=2/(n*Math.PI)*Math.sin(n*Math.PI*0.25);       // the Fourier series of a pulse a quarter wide
+    PULSE=AC.createPeriodicWave(re,im); }
+  const t=AC.currentTime+0.004+(delay||0), o=AC.createOscillator(), g=quietGain();
+  o.setPeriodicWave(PULSE); o.frequency.setValueAtTime(freq,t);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+0.006);
+  g.gain.setValueAtTime(vol,t+dur*0.45);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(BUS.ui);
+  o.start(t); o.stop(t+dur+0.03);
+}
 // a short cura pluck on the effects bus (pluckStr is the string voice in music.js)
 function uiPluck(m,vol,delay){ pluckStr(BUS.sfx, m, AC.currentTime+0.004+(delay||0), 0.16, vol, "saz", [0]); }
 function sfx(name){
@@ -101,6 +121,8 @@ function sfx(name){
     case "select": uiPluck(76,0.042); break;                     // menus are plucked on the cura, like the music
     case "confirm":uiPluck(76,0.05); uiPluck(81,0.05,0.07); break;
     case "cancel": uiPluck(69,0.025); uiPluck(64,0.025,0.06); break;
+    case "open":   blip(784,0.05,0.03); blip(1174.7,0.05,0.03,0.05); blip(1568,0.13,0.032,0.10); break;   // a menu opens: three quick rising chip notes (G–D–G)
+    case "close":  blip(1568,0.045,0.027); blip(1046.5,0.10,0.027,0.05); break;                             // … and shuts: two falling ones
     case "error":  tone(150,0.11,"sawtooth",0.04); tone(128,0.14,"sawtooth",0.04,0,0.1); break;
     case "blip":   tone(900,0.022,"triangle",0.02); break;       // dialogue typewriter tick
     case "buy":    uiPluck(81,0.05); uiPluck(86,0.055,0.07); break;
