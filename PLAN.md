@@ -1,8 +1,32 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.10 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.11 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.9.11'de yapılanlar (ses efektleri: daha modern)
+
+Geri bildirimin: "Çevrilen sesler daha modern olabilir."
+
+v3.9.10'daki efektler eski 8-bit el konsolu gibiydi (kare dalga, hışırtılı gürültü, birden kesilen notalar). "Nintendo gibi"yi
+yanlış döneme yormuşum. Bütün efektleri **bugünkü konsolların menü sesleri** tarzında yeniden yazdım:
+
+- **Tını:** Vızıltılı kare dalga yerine yuvarlak, temiz tonlar. Üç renk var: tahta (seçme, vazgeçme, güçlenme), cam (onay,
+  menü açma, iyileşme, karşılaşma) ve çan (yakalama, seviye atlama, satın alma, şifahane ve bakkal kapısı).
+- **Başlangıç ve bitiş:** Notalar yumuşak başlıyor ve kendiliğinden sönüyor; birden kesilmiyor.
+- **Vuruşlar:** Hışırtılı gürültü yerine yumuşak, alçak bir "güm" ve hafif bir hava sesi. Çok etkili vuruşta üstüne küçük bir
+  parıltı.
+- **Mekân:** Efektlerin arkasında çok kısa ve kısık bir yankı var; sesler kuru durmuyor.
+- **Yaratık sesleri:** Üç notalık biçimleri aynı; tınıları türe göre: Meyve tahtamsı, Su saf ve kaygan, Ateş parlak, Taş kalın
+  ve oyuk, Ruh titrek. Notalar birbirine karışarak çalıyor.
+- **Kapılar:** Notalar aynı; köy kapıları ve ev kapısı marimba gibi, bekçi konağı gong gibi.
+- Menü açma ve kapama sesi de aynı sese geçti: beğendiğin üç yükselen nota duruyor, yalnızca tınısı cam oldu. Eski halini
+  istersen yalnızca onu geri alırım.
+
+**Değişmeyenler:** müzik, iyileşme ve evrim ezgileri, ayak sesleri, ortam sesleri.
+
+**Bilmen gerekenler:** Sesleri kulakla duyamıyorum; yayın testi her efektin çaldığını ve fazla yüksek olmadığını ölçüyor.
+"Modern"den kastın bu değilse (örneğin daha elektronik, daha tok, daha sessiz, yankısız) bir iki kelimeyle söylemen yeter.
 
 ## v3.9.10'da yapılanlar (bütün ses efektleri aynı tarzda)
 
@@ -1044,6 +1068,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.9.11** | Ses efektleri daha modern: yuvarlak tahta / cam / çan tonları, yumuşak vuruşlar, hafif yankı |
 | **v3.9.10** | Bütün ses efektleri (menü, konuşma, savaş, hamleler, yaratık sesleri, kapılar) eski el konsolu tarzında |
 | **v3.9.9** | Menüler (Harita, Ayarlar, Çanta…) eski el konsolu tarzı çip sesiyle açılıp kapanıyor |
 | **v3.9.8** | Yerdeki görev eşyaları (rüzgâr gülü, şapka, çıngırak) sohbet kutusu yerine eşya kartında |

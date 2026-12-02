@@ -144,7 +144,7 @@ await step("every sound effect, cry, jingle and move sound", `
   { const an = AC.createAnalyser(); an.fftSize = 2048; BUS.ui.connect(an); const buf = new Float32Array(an.fftSize), mute = [], loud = [];   // each one is really made, and none too loud
     try{ for(const n of names){ let p = 0; sfx(n); for(let i = 0; i < 6; i++){ await T.wait(25); an.getFloatTimeDomainData(buf); for(const v of buf) p = Math.max(p, Math.abs(v)); }
         if(p < 0.002) mute.push(n); if(p > 0.25) loud.push(n + " " + p.toFixed(2)); await T.wait(90); } } finally { BUS.ui.disconnect(an); }
-    if(mute.length) throw new Error("these effects make no sound on the chip bus: " + mute.join(", "));
+    if(mute.length) throw new Error("these effects make no sound on their bus: " + mute.join(", "));
     if(loud.length) throw new Error("these effects are too loud: " + loud.join(", ")); }
   for(const id of DEX_ORDER.slice(0, 6)){ cry(id); cry(id, true); }
   jingle("heal"); jingle("evo");
@@ -295,7 +295,7 @@ await step("a gift comes up on a card of its own, not as a line of dialogue", `
   await T.alive("after the pickups");
   return "card: " + txt.trim() + " | quest items: " + found.join(" · ");`);
 
-await step("opening and closing a menu plays the chip blips, and they are really heard on their bus", `
+await step("opening and closing a menu plays its sound, and it is really heard on the effects' bus", `
   ensureAudio(); await T.wait(150);
   const an = AC.createAnalyser(); an.fftSize = 2048; BUS.ui.connect(an); const buf = new Float32Array(an.fftSize);
   const peakOf = async fn => { let p = 0; fn(); for(let i = 0; i < 9; i++){ await T.wait(30); an.getFloatTimeDomainData(buf); for(const v of buf) p = Math.max(p, Math.abs(v)); } await T.wait(120); return p; };

@@ -42,7 +42,10 @@ function buildBuses(ac){
   const soft=ac.createBiquadFilter();              // the effects are square and saw waves: take the edge off (v3.0)
   soft.type="lowpass"; soft.frequency.value=3200; soft.Q.value=0;      // (a lowpass's Q is in dB: 0 = no peak at the corner)
   b.music.connect(b.master); b.sfx.connect(soft); soft.connect(b.master); b.amb.connect(b.master);
-  b.ui.connect(b.master);                          // menu blips skip the lowpass: they are meant to be bright
+  b.ui.connect(b.master);                          // the effects' own bus (ping, nz): no lowpass on it
+  const echo=ac.createDelay(0.5), fb=mk(), wet=mk(), dull=ac.createBiquadFilter();   // … and a short, quiet echo: a little room round them
+  echo.delayTime.value=0.11; fb.gain.value=0.22; wet.gain.value=0.2; dull.type="lowpass"; dull.frequency.value=2800; dull.Q.value=0;
+  b.ui.connect(echo); echo.connect(dull); dull.connect(fb); fb.connect(echo); dull.connect(wet); wet.connect(b.master);
   b.master.connect(lim); lim.connect(ac.destination);
   return b;
 }
@@ -93,75 +96,75 @@ function noiseHit(start,dur,vol,fType,fFreq,q,f1,bus){
 }
 
 /* ---------- SFX ---------- */
-/* The effects speak with the voices of an old handheld (the user asked for the menu sounds to be "more
-   Nintendo-like" in v3.9.9, then for every other sound to follow: v3.9.10): pulse waves a quarter or an
-   eighth wide, a triangle for what is low or soft, filtered noise for knocks and rushes — all on their own
-   unfiltered bus (BUS.ui; the old effects bus keeps its lowpass for footsteps and ambience). A style, not a
-   copy: every figure here is our own, none is taken from a game.
-     chip(freq,dur,vol,delay,o)   o.duty 0.25 (default) | 0.125 (thin, nasal) | 0.5 (hollow, square)
-                                  o.tri: a triangle instead · o.to: slide to this pitch · o.vib/o.vr: vibrato (Hz, rate)
-     nz(dur,vol,freq,delay,to,type)   a burst of noise through a filter that can sweep (bandpass unless said)
-     chipSeq(freqs,step,dur,vol,o,last) notes in a row, the last one held `last` seconds                        */
-const PULSES={};
-function pulseWave(d){
-  if(!PULSES[d]){ const N=24, re=new Float32Array(N+1), im=new Float32Array(N+1);
-    for(let n=1;n<=N;n++) re[n]=2/(n*Math.PI)*Math.sin(n*Math.PI*d);          // the Fourier series of a pulse d wide
-    PULSES[d]=AC.createPeriodicWave(re,im); }
-  return PULSES[d];
-}
-function chip(freq,dur,vol,delay,o){
+/* The effects' voices — third take. v3.9.9 gave the menus an old handheld's chip blips, v3.9.10 spread
+   them to every effect, and the user found that dated: "daha modern olabilir" (v3.9.11). So "Nintendo-
+   like" meant today's consoles, not 8-bit. Now the effects speak like a present-day console's menus:
+   round, clean tones — a sine, coloured for an instant by a little FM (wood, glass, a bell) — with soft
+   onsets and a natural ring-out instead of a gated cut, low soft thumps and filtered air instead of
+   crunchy noise, and a short quiet echo on their bus (buildBuses). Every figure is our own.
+     ping(freq,dur,vol,delay,o)   o.fm: modulator ratio (1–2 wood · 3–3.5 glass · 1.4 gong) · o.idx: its depth ·
+                                  o.fd: how fast that colour fades (s) · o.from: start at this many times the
+                                  pitch and settle into it (a "pop") · o.to: glide to this pitch · o.tri: a
+                                  triangle · o.vib/o.vr: vibrato (Hz, rate) · o.a: attack (s)
+     nz(dur,vol,freq,delay,to,type)       a breath of noise through a filter that can sweep (bandpass unless said)
+     pingSeq(freqs,step,dur,vol,o,last)   notes in a row, the last one ringing `last` seconds                  */
+function ping(freq,dur,vol,delay,o){
   if(!AC||SET.muted) return;
   o=o||{};
-  const t=AC.currentTime+0.004+(delay||0), osc=AC.createOscillator(), g=quietGain();
-  if(o.tri) osc.type="triangle"; else osc.setPeriodicWave(pulseWave(o.duty||0.25));
-  osc.frequency.setValueAtTime(freq,t);
-  if(o.to) osc.frequency.exponentialRampToValueAtTime(o.to,t+dur);
-  if(o.vib){ const l=AC.createOscillator(), lg=AC.createGain(); l.frequency.value=o.vr||16; lg.gain.value=o.vib;
-    l.connect(lg).connect(osc.frequency); l.start(t); l.stop(t+dur+0.03); }
+  const t=AC.currentTime+0.004+(delay||0), c=AC.createOscillator(), g=quietGain();
+  c.type=o.tri ? "triangle" : "sine";
+  if(o.from){ c.frequency.setValueAtTime(freq*o.from,t); c.frequency.exponentialRampToValueAtTime(freq,t+Math.min(0.035,dur*0.4)); }
+  else c.frequency.setValueAtTime(freq,t);
+  if(o.to) c.frequency.exponentialRampToValueAtTime(o.to,t+dur);
+  if(o.fm){ const m=AC.createOscillator(), mg=AC.createGain(); m.frequency.setValueAtTime(freq*o.fm,t);
+    mg.gain.setValueAtTime(freq*(o.idx||1),t); mg.gain.exponentialRampToValueAtTime(Math.max(0.01,freq*0.01),t+Math.min(dur,o.fd||0.08));
+    m.connect(mg).connect(c.frequency); m.start(t); m.stop(t+dur+0.05); }
+  if(o.vib){ const l=AC.createOscillator(), lg=AC.createGain(); l.frequency.value=o.vr||8; lg.gain.value=o.vib;
+    l.connect(lg).connect(c.frequency); l.start(t); l.stop(t+dur+0.05); }
   g.gain.setValueAtTime(0.0001,t);
-  g.gain.exponentialRampToValueAtTime(vol,t+0.006);
-  g.gain.setValueAtTime(vol,t+dur*0.45);                                       // held, then cut short
-  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  osc.connect(g).connect(BUS.ui);
-  osc.start(t); osc.stop(t+dur+0.03);
+  g.gain.exponentialRampToValueAtTime(vol,t+(o.a||0.005));
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);                           // it rings out
+  c.connect(g).connect(BUS.ui);
+  c.start(t); c.stop(t+dur+0.05);
 }
 function nz(dur,vol,freq,delay,to,type){ if(AC && !SET.muted) noiseHit(AC.currentTime+0.004+(delay||0),dur,vol,type||"bandpass",freq,0.8,to,BUS.ui); }
-function chipSeq(freqs,step,dur,vol,o,last){ freqs.forEach((f,i)=>chip(f, i===freqs.length-1 && last ? last : dur, vol, i*step, o)); }
+function pingSeq(freqs,step,dur,vol,o,last){ freqs.forEach((f,i)=>ping(f, i===freqs.length-1 && last ? last : dur, vol, i*step, o)); }
 const midiHz=m=>440*Math.pow(2,(m-69)/12);
+const WOOD={fm:2,idx:0.9,fd:0.035}, GLASS={fm:3,idx:1.1,fd:0.09}, BELL={fm:3.5,idx:1.4,fd:0.2};   // the three colours most effects use
 function sfx(name){
   if(!AC||SET.muted) return;
   switch(name){
     // menus and talk
-    case "select": chip(1318.5,0.045,0.026); break;                                        // one bright tick
-    case "confirm":chip(1046.5,0.045,0.028); chip(1568,0.09,0.03,0.05); break;             // up a fifth: yes
-    case "cancel": chip(659.3,0.05,0.026); chip(440,0.09,0.026,0.055); break;              // down a fifth: no
-    case "open":   chipSeq([784,1174.7,1568],0.05,0.05,0.03,null,0.13); break;                 // a menu opens: three quick rising notes (G–D–G)
-    case "close":  chip(1568,0.045,0.027); chip(1046.5,0.10,0.027,0.05); break;            // … and shuts: two falling ones
-    case "error":  chip(196,0.09,0.03,0,{duty:0.5}); chip(155.6,0.14,0.03,0.1,{duty:0.5}); break;   // a low double buzz
-    case "blip":   chip(1568,0.014,0.011,0,{duty:0.125}); break;                           // the typewriter tick of the dialogue: tiny
-    case "buy":    chipSeq([1046.5,1318.5,1568,2093],0.045,0.045,0.027,null,0.11); break;      // coins counted out
+    case "select": ping(1046.5,0.07,0.045,0,{from:1.35,fm:2,idx:0.8,fd:0.03}); break;      // a soft wooden tick
+    case "confirm":ping(1046.5,0.13,0.042,0,GLASS); ping(1568,0.24,0.042,0.07,GLASS); break;   // up a fifth, on glass: yes
+    case "cancel": ping(784,0.10,0.04,0,WOOD); ping(523.3,0.17,0.04,0.07,WOOD); break;     // down a fifth, on wood: no
+    case "open":   pingSeq([784,1174.7,1568],0.055,0.15,0.04,GLASS,0.32); break;           // a menu opens: three quick rising notes (G–D–G)
+    case "close":  ping(1568,0.12,0.036,0,GLASS); ping(1046.5,0.22,0.036,0.06,GLASS); break;   // … and shuts: two falling ones
+    case "error":  ping(233,0.12,0.075,0,{from:1.25,fm:1,idx:1.1}); ping(196,0.17,0.075,0.11,{from:1.2,fm:1,idx:1.1}); break;   // two soft low knocks
+    case "blip":   ping(1318.5,0.022,0.012,0,{from:1.2}); break;                           // the typewriter tick of the dialogue: tiny
+    case "buy":    pingSeq([1318.5,1568,2093],0.05,0.12,0.036,BELL,0.3); break;            // coins, bright
     // battle
-    case "hit":    nz(0.07,0.04,1200,0,300); chip(220,0.09,0.034,0,{duty:0.5,to:110}); break;
-    case "super":  nz(0.14,0.05,1900,0,260); chip(330,0.17,0.04,0,{duty:0.5,to:82}); chip(660,0.05,0.022,0.02,{duty:0.125,to:330}); break;
-    case "weak":   chip(330,0.10,0.05,0,{tri:true,to:262}); break;
-    case "heal":   chipSeq([659.3,784,1046.5,1318.5],0.06,0.07,0.055,{tri:true},0.16); break;  // a soft climb
-    case "buff":   chipSeq([523.3,659.3,784,1046.5],0.05,0.05,0.028,null,0.09); break;
-    case "debuff": chipSeq([784,622.3,523.3,415.3],0.06,0.06,0.028,{duty:0.5},0.1); break;
-    case "status": chipSeq([466.2,440,466.2,440,466.2],0.05,0.05,0.022,{duty:0.125},0.1); break;   // an uneasy trill
-    case "faint":  chip(880,0.5,0.034,0,{duty:0.5,to:70}); break;                          // all the way down
-    case "thud":   nz(0.12,0.05,420,0,120,"lowpass"); chip(110,0.14,0.08,0,{tri:true,to:55}); break;   // a fainted creature lands
-    case "encounter": chipSeq([523.3,784,523.3,784,1046.5],0.06,0.06,0.032,null,0.16); break;  // something in the grass!
-    case "throw":  chip(520,0.10,0.03,0,{to:1150}); chip(1150,0.12,0.03,0.10,{to:420}); break;   // the jar's arc: up, and over
-    case "wobble": chip(262,0.05,0.03,0,{duty:0.5,to:196}); nz(0.04,0.02,700,0.01); break;      // the jar rattles
-    case "caught": chipSeq([784,987.8,1174.7,1568],0.09,0.09,0.032,null,0.24); break;
-    case "level":  chipSeq([523.3,659.3,784,1046.5,1318.5],0.07,0.07,0.03,null,0.2); break;
-    case "win":    chipSeq([523.3,659.3,784],0.11,0.11,0.03,null,0.22); break;
-    case "lose":   chipSeq([392,329.6,261.6],0.15,0.15,0.03,{duty:0.5},0.26); break;
+    case "hit":    ping(180,0.12,0.11,0,{from:2.2,tri:true}); nz(0.06,0.03,1400,0,500); break;         // a soft thump with a little air
+    case "super":  ping(150,0.21,0.13,0,{from:3,tri:true}); nz(0.12,0.04,2200,0,400); ping(1568,0.14,0.02,0.03,BELL); break;   // heavier, with a glint
+    case "weak":   ping(330,0.10,0.05,0,{to:262}); break;
+    case "heal":   pingSeq([659.3,784,1046.5,1318.5],0.07,0.16,0.04,GLASS,0.36); break;    // a climb on glass
+    case "buff":   pingSeq([523.3,659.3,784,1046.5],0.055,0.12,0.04,WOOD,0.2); break;
+    case "debuff": pingSeq([784,622.3,523.3,415.3],0.065,0.13,0.04,WOOD,0.22); break;
+    case "status": ping(440,0.32,0.04,0,{vib:14,vr:11}); ping(466.2,0.32,0.024,0.02,{vib:10,vr:9}); break;   // an uneasy wobble
+    case "faint":  ping(660,0.5,0.06,0,{to:110,tri:true}); break;                          // all the way down, softly
+    case "thud":   ping(100,0.2,0.14,0,{from:1.8}); nz(0.1,0.04,300,0,0,"lowpass"); break; // a fainted creature lands
+    case "encounter": pingSeq([784,1046.5,784,1046.5,1568],0.07,0.11,0.042,GLASS,0.28); break;   // something in the grass!
+    case "throw":  ping(520,0.11,0.04,0,{to:1150}); ping(1150,0.13,0.04,0.10,{to:420}); break;   // the jar's arc: up, and over
+    case "wobble": ping(300,0.07,0.06,0,{from:1.3,fm:1,idx:1,fd:0.03}); break;             // the jar rattles: a knock on clay
+    case "caught": pingSeq([784,987.8,1174.7,1568],0.09,0.16,0.042,BELL,0.5); break;
+    case "level":  pingSeq([523.3,659.3,784,1046.5,1318.5],0.07,0.14,0.04,BELL,0.45); break;
+    case "win":    pingSeq([523.3,659.3,784],0.11,0.2,0.042,BELL,0.4); break;
+    case "lose":   pingSeq([392,329.6,261.6],0.15,0.24,0.045,WOOD,0.36); break;
     // garden and fishing (yan.js)
-    case "plant":  nz(0.09,0.035,700,0,0,"lowpass"); chip(196,0.09,0.06,0,{tri:true,to:131}); break;
-    case "water":  nz(0.36,0.035,1800,0,700); break;
-    case "splash": nz(0.2,0.04,900,0,2400); chip(330,0.11,0.05,0,{tri:true,to:165}); break;
-    case "bite":   chip(1174.7,0.05,0.034); chip(1568,0.09,0.034,0.06); break;             // the float goes under: now!
+    case "plant":  ping(180,0.1,0.09,0,{from:1.6}); nz(0.09,0.03,700,0,0,"lowpass"); break;
+    case "water":  nz(0.36,0.035,1800,0,700); ping(1400,0.05,0.016,0.1,{from:0.6}); ping(1750,0.05,0.016,0.22,{from:0.6}); break;   // a pour, two drops
+    case "splash": nz(0.2,0.04,900,0,2400); ping(330,0.12,0.05,0,{to:165}); break;
+    case "bite":   ping(1174.7,0.09,0.042,0,GLASS); ping(1568,0.16,0.042,0.06,GLASS); break;   // the float goes under: now!
   }
 }
 /* Going through a door or a gate has a tone of its own, by where it leads (they all had the menu's
@@ -171,51 +174,52 @@ function sfx(name){
 const GATE_NOTE={ bahce:62, kanyon:64, nemrut:57, aslantepe:59, kar:66, yagmur:55, gunes:69, ruzgar:71 };
 function doorSound(to, from){
   if(!AC||SET.muted) return;
-  const A=AREAS[to]||{}, F=AREAS[from]||{};
-  if(to==="saray"){ chip(110,0.75,0.075,0,{tri:true,to:104}); chip(155.6,0.6,0.02,0.12,{duty:0.125}); chip(233,0.45,0.015,0.3,{duty:0.125}); return; }   // the palace under the mound: hollow, uneasy
-  if(to==="arena"){ nz(0.09,0.05,500,0,0,"lowpass"); nz(0.09,0.05,500,0.13,0,"lowpass");                                       // the courtyard: two drum beats, a flourish
-    chip(midiHz(62),0.07,0.03,0.26); chip(midiHz(69),0.14,0.032,0.36); return; }
+  const A=AREAS[to]||{}, F=AREAS[from]||{}, MAR={fm:4,idx:0.8,fd:0.04};                    // MAR: a marimba bar
+  if(to==="saray"){ ping(110,0.8,0.09,0,{to:104}); ping(155.6,0.7,0.035,0.12); ping(233,0.5,0.022,0.3); return; }   // the palace under the mound: hollow, uneasy
+  if(to==="arena"){ ping(120,0.12,0.1,0,{from:1.8}); ping(120,0.12,0.1,0.13,{from:1.8});                         // the courtyard: two drum beats, a flourish
+    ping(midiHz(62),0.16,0.045,0.26,MAR); ping(midiHz(69),0.3,0.045,0.36,MAR); return; }
   if(!A.interior && F.interior){                      // back out into the open: the door falls shut behind you
-    chip(midiHz(67),0.05,0.026); chip(midiHz(62),0.08,0.026,0.07); nz(0.07,0.035,420,0.16,0,"lowpass"); return; }
+    ping(midiHz(67),0.12,0.04,0,MAR); ping(midiHz(62),0.18,0.04,0.07,MAR); ping(110,0.1,0.07,0.16,{from:1.6}); return; }
   if(!A.interior){                                    // a village gate: that village's own call, over a heavy leaf swinging
     const m=GATE_NOTE[to]||62;
-    nz(0.2,0.03,300,0,0,"lowpass"); chip(midiHz(m-12),0.08,0.03,0,{duty:0.5}); chip(midiHz(m),0.08,0.03,0.1); chip(midiHz(m+7),0.16,0.032,0.2); return; }
-  if(to.startsWith("sifa")){ chip(784,0.18,0.05,0,{tri:true}); chip(1046.5,0.3,0.05,0.14,{tri:true}); return; }                 // a healer: a soft bell
-  if(to.startsWith("dukkan")){ chipSeq([1318.5,1568,1318.5,1568],0.07,0.06,0.024,{duty:0.125}); return; }                           // a shop: the doorbell jingles
-  if(to.startsWith("bekci")){ chip(98,0.65,0.085,0,{tri:true,to:92}); chip(147,0.5,0.02,0.02,{duty:0.125}); nz(0.18,0.03,260,0,0,"lowpass"); return; }   // a guardian's hall: a low gong
-  nz(0.06,0.04,520,0,0,"lowpass"); chip(midiHz(57),0.07,0.03,0.05,{duty:0.5}); chip(midiHz(60),0.1,0.03,0.14,{duty:0.5});      // a house: a knock of wood, two warm notes
+    nz(0.2,0.025,300,0,0,"lowpass"); ping(midiHz(m-12),0.2,0.06,0,MAR); ping(midiHz(m),0.2,0.045,0.1,MAR); ping(midiHz(m+7),0.36,0.045,0.2,MAR); return; }
+  if(to.startsWith("sifa")){ ping(784,0.5,0.045,0,BELL); ping(1046.5,0.7,0.04,0.14,BELL); return; }               // a healer: a soft bell
+  if(to.startsWith("dukkan")){ pingSeq([1318.5,1568,1318.5,1568],0.07,0.16,0.03,BELL,0.3); return; }              // a shop: the doorbell jingles
+  if(to.startsWith("bekci")){ ping(98,0.95,0.11,0,{fm:1.4,idx:2.4,fd:0.5,to:94}); ping(147,0.7,0.03,0.02); return; }   // a guardian's hall: a low gong
+  ping(140,0.07,0.07,0,{from:1.5,fm:1,idx:1,fd:0.02}); ping(midiHz(57),0.16,0.045,0.05,MAR); ping(midiHz(60),0.24,0.045,0.14,MAR);   // a house: a knock of wood, two warm notes
 }
 // what a move sounds like as it is cast (the impact adds hit/super/weak)
 function moveSound(move){
   if(!AC||SET.muted) return;
   const k=move.kind==="damage" ? move.type : move.kind;
   switch(k){
-    case "Meyve": for(let i=0;i<3;i++) chip(520+i*90,0.07,0.032,i*0.07,{to:760+i*90}); break;                   // seeds: pop pop pop
-    case "Su":    nz(0.42,0.05,500,0,2600); chip(300,0.3,0.035,0,{tri:true,to:620}); break;                     // a rising rush
-    case "Ateş":  nz(0.4,0.05,2200,0,300,"lowpass"); chip(220,0.36,0.03,0,{duty:0.5,to:80}); break;             // whoosh
-    case "Taş":   for(let i=0;i<3;i++){ chip(110-i*8,0.13,0.08,0.18+i*0.09,{tri:true,to:55}); nz(0.08,0.03,600,0.18+i*0.09,0,"lowpass"); } break;
-    case "Ruh":   chip(880,0.34,0.02,0,{duty:0.125,to:400,vib:12,vr:9}); chip(660,0.34,0.014,0.02,{duty:0.125,to:300}); break;   // two thin voices sinking
-    case "Yalın": chip(262,0.06,0.03,0,{duty:0.5,to:196}); break;
+    case "Meyve": for(let i=0;i<3;i++) ping(560+i*100,0.09,0.05,i*0.07,{from:0.6}); break;                      // seeds: pop pop pop
+    case "Su":    nz(0.42,0.045,500,0,2600); ping(300,0.3,0.04,0,{to:620});                                     // a rising rush, and drops
+                  ping(1400,0.05,0.02,0.14,{from:0.6}); ping(1750,0.05,0.02,0.26,{from:0.6}); break;
+    case "Ateş":  nz(0.4,0.045,2200,0,300,"lowpass"); ping(200,0.36,0.05,0,{to:80,tri:true}); break;            // whoosh
+    case "Taş":   for(let i=0;i<3;i++){ ping(110-i*8,0.16,0.12,0.18+i*0.09,{from:2}); nz(0.07,0.025,600,0.18+i*0.09,0,"lowpass"); } break;
+    case "Ruh":   ping(880,0.4,0.03,0,{to:400,vib:12,vr:7}); ping(893,0.4,0.022,0,{to:412}); break;             // two voices beating as they sink
+    case "Yalın": ping(240,0.07,0.06,0,{from:1.8}); break;
     case "buff":  sfx("buff"); break;
     case "debuff":sfx("debuff"); break;
     case "status":sfx("status"); break;
   }
 }
 /* A creature's voice, built from what it is: heavier and tougher → lower;
-   the type picks the chip voice; its name seeds a three-note shape. */
-const CRY_VOICE={ "Meyve":{duty:0.25}, "Su":{tri:true}, "Ateş":{duty:0.125}, "Taş":{duty:0.5}, "Ruh":{duty:0.125,vib:10,vr:11} };
+   the type picks the colour of the voice; its name seeds a three-note shape. */
+const CRY_VOICE={ "Meyve":{fm:2,idx:1.1,fd:0.06}, "Su":{from:0.8}, "Ateş":{fm:3,idx:2,fd:0.16}, "Taş":{fm:0.5,idx:1.6,fd:0.16}, "Ruh":{vib:10,vr:8} };
 function cry(id, faint){
   if(!AC||SET.muted) return;
   const sp=SPECIES[id]; if(!sp) return;
   let h=0; for(const ch of id) h=(h*31+ch.charCodeAt(0))>>>0;
-  const voice=CRY_VOICE[sp.types[0]]||{duty:0.5};
+  const voice=CRY_VOICE[sp.types[0]]||{};
   const base=Math.max(150, 980-(sp.base.hp+sp.base.def)*4.2)/Math.pow(sp.size||1,1.6);
-  const R=[1,1.19,1.33,1.5,0.84,0.75], vol=voice.tri ? 0.07 : 0.032;
+  const R=[1,1.19,1.33,1.5,0.84,0.75], vol=0.055;
   let t=0;
   for(let i=0;i<3;i++){
-    const r=R[(h>>>(i*5))%R.length], f=base*r*(faint?0.72:1), d=(0.07+((h>>>(i*3+2))%5)*0.012)*(faint?1.7:1);
-    chip(f, d, vol, t, Object.assign({}, voice, {to: faint ? f*0.6 : f*(i===2?1.12:1)}));
-    if(sp.types.includes("Ruh")) chip(f*1.5, d, vol*0.45, t, {duty:0.125});   // a thin fifth above: ghostly
+    const r=R[(h>>>(i*5))%R.length], f=base*r*(faint?0.72:1), d=(0.09+((h>>>(i*3+2))%5)*0.014)*(faint?1.7:1);
+    ping(f, d*1.5, vol, t, Object.assign({}, voice, {to: faint ? f*0.6 : f*(i===2?1.12:1)}));   // each note rings into the next
+    if(sp.types.includes("Ruh")) ping(f*1.012, d*1.5, vol*0.6, t);                            // ghostly beating
     t+=d*0.92;
   }
 }
