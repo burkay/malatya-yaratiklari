@@ -117,6 +117,9 @@ button{font:inherit;color:inherit}
 .bhud .brow2{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:17px}
 .bhud .chips{display:flex;gap:4px;flex-wrap:wrap}
 .bhud .chip{font-size:10px;font-weight:700;color:#11161f;padding:1px 7px;border-radius:999px;line-height:15px}
+.bhud .chip.stg{white-space:nowrap}                 /* v3.9.12: a raised / lowered stat */
+.bhud .chip.stg.up{background:#ffd27a}
+.bhud .chip.stg.down{background:#c9a6ff}
 .bhud .hpnum{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .bhud .pips{display:flex;gap:4px;align-items:center}
 .bhud .pip{width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.75}
@@ -373,4 +376,7 @@ button.cmd .meta{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow
 #result-mon .lv{font-weight:400;font-size:12px;color:var(--muted);margin-left:4px}
 #result-mon .ty{font-size:12px;color:var(--muted);margin-bottom:7px}
 #result-mon .res-chip{font-size:12px;padding:3px 10px;margin-right:6px}
+#result-mon .mvs{font-size:12px;color:#dbe6fb;margin-top:7px;line-height:1.35}   /* v3.9.12: what the caught one knows */
+#result-mon .mvs span{white-space:nowrap}        /* a move's name stays in one piece */
+#result-mon .mvs .lb{color:var(--muted)}
 #btn-again{min-width:176px;margin-top:2px}

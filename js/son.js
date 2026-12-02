@@ -179,7 +179,7 @@ function questList(){
   const L=[], add=(t,s,done)=>L.push({t, s, done:!!done});
   const sc=sealCount(), left=(flag("seal_su") ? [] : ["Su: Tohma"]).concat(sealsLeft());
   add("Beş mühür", sc>=5 ? "Beşi de sende." : `${sc}/5 · Kalanlar → ${left.join(" · ")}`, sc>=5);
-  add("Aslantepe Sarayı", flag("reis") ? "Defineci başı Reis yenildi." : sc>=5 ? "Höyük'teki taş kapıdan gir." : "Beş mühür bir araya gelmeden kapı açılmaz.", flag("reis"));
+  add("Aslantepe Sarayı", flag("reis") ? "Defineci başı Sedat Abi yenildi." : sc>=5 ? "Höyük'teki taş kapıdan gir." : "Beş mühür bir araya gelmeden kapı açılmaz.", flag("reis"));
   add("Battalruh", flag("ending") ? "Yatıştı; şenlik başladı." : "Sarayın sunağında uyuyor.", flag("ending"));
   if(sc>=1 && sc<5){ const ev=eventHint(); if(ev) add("Bu köyde", ev, false); }       // olay.js: the village's own trouble
   add("Dursun'un Dutkuş'u", flag("q_dutkus") ? "Gösterdin; ödülünü aldın." : "Battalgazi'de Bahçıvan Dursun bir Dutkuş görmek istiyor.", flag("q_dutkus"));

@@ -196,16 +196,29 @@ function bhudRefs(id){
 }
 const BHUD={ root:document.getElementById("battle-hud"),
              e:bhudRefs("bhud-e"), p:bhudRefs("bhud-p") };
+/* A raised or lowered stat stays on the creature's panel for as long as it lasts (user, v3.9.12: after a
+   roar "durumunda göremiyorum" — sleep was written there, a weakening nowhere). Gold and ▲ for raised,
+   violet and ▼ for lowered, like the sparkles of the move; one arrow per stage, a number from three on. */
+const STAGE_NAME={atk:"Saldırı",def:"Savunma"};
+const stageArrows = n => { const a=n>0?"▲":"▼", m=Math.abs(n); return m<3 ? a.repeat(m) : a+m; };
+function stageChips(c){
+  let h="";
+  for(const k of ["atk","def"]){
+    const n=(c.stages&&c.stages[k])||0; if(!n) continue;
+    h+=`<span class="chip stg ${n>0?"up":"down"}" title="${STAGE_NAME[k]} ${n>0?"yükseldi":"düştü"}">${STAGE_NAME[k]} ${stageArrows(n)}</span>`;
+  }
+  return h;
+}
 function chipHtml(c){
   let h=c.types.map(t=>`<span class="chip" style="background:${TYPE_COLOR[t]}">${t}</span>`).join("");
   if(c.status&&ST[c.status]) h+=`<span class="chip" style="background:${ST[c.status].col}">${ST[c.status].tag}</span>`;
   if(c.volat&&c.volat.conf>0) h+=`<span class="chip" style="background:#ffd27a">?</span>`;
-  return h;
+  return h+stageChips(c);
 }
 function syncPanel(r,c,list,idx){
   const hp=Math.ceil(Math.max(0,c.dispHp)), ratio=Math.max(0,c.hp/c.maxHp);
   const pipSig = list && list.length>1 ? list.map(m=>m.hp>0?1:0).join("")+":"+idx : "";
-  const sig=[c.id,c.level,hp,c.hp,c.maxHp,c.status,(c.volat&&c.volat.conf)||0,pipSig].join("|");
+  const sig=[c.id,c.level,hp,c.hp,c.maxHp,c.status,(c.volat&&c.volat.conf)||0,c.stages.atk,c.stages.def,pipSig].join("|");
   if(sig===r.sig) return;
   r.sig=sig;
   r.nm.textContent=c.sp.name;
@@ -514,15 +527,17 @@ async function throwJar(itemId){
     sfx("caught");
     log(`<b>${e.sp.name} yakalandı!</b>`);
     cheer(G.player);
-    const prev=G.roster[e.id];
-    if(!prev || e.level>prev.level)
-      G.roster[e.id]={level:e.level, exp:xpForLevel(e.level), dv:e.dv, moves:e.moveIds.slice()};
+    // One creature per species: of two, the higher level stays (equal: the old friend). The level of
+    // the one you have is its level NOW — in the party it may have grown in this very fight.
+    const prev=G.roster[e.id], mine=G.partyMon[G.party.indexOf(e.id)];
+    const had = prev ? (mine ? mine.level : prev.level) : 0, newer = !prev || e.level>had;
+    if(newer) G.roster[e.id]={level:e.level, exp:xpForLevel(e.level), dv:e.dv, moves:e.moveIds.slice()};
     const fresh = (G.dex[e.id]||0) < 2;              // first of its kind → said on the result screen
     dexMark(e.id,2);
     const joined = addToParty(e.id);                 // → party if room, else box
     await sleep(950);
     G.over=true;
-    endBattle(false,false,e.id,joined,fresh);
+    endBattle(false,false,e.id,joined,fresh, prev ? {had, newer} : null);
   } else {
     sfx("weak");
     log(`${e.sp.name} küpten kurtuldu!`);
@@ -700,6 +715,7 @@ async function applyMove(att, def, move, attackerIsPlayer){
     const tn = target===att ? who : dName(def);
     const stN = move.stat==="atk"?"saldırısı":"savunması";
     log(`${tn} ${stN} ${move.stages>0?"yükseldi":"düştü"}!`);
+    addFloater(target, (STAGE_NAME[move.stat]||"")+" "+(move.stages>0?"▲":"▼"), {col:move.stages>0?"#ffd27a":"#c9a6ff"});
     if(target===att) riseAt(aX, aY, "#ffd27a", 10);              // buff: rising gold
     else             riseAt(dX, dY, "#b07bff", 10, true);        // debuff: falling violet
     sfx(move.kind==="buff"?"buff":"debuff"); target.flashT=0.7; await sleep(820);
@@ -954,7 +970,7 @@ function resultRow(i){
   return row;
 }
 function resultChip(html){ const s=document.createElement("span"); s.className="res-chip"; s.innerHTML=html; return s; }
-// r = {title, icon, text, rows:[party slots], loot:[html], mon:{id,level,tag}}
+// r = {title, icon, text, rows:[party slots], loot:[html], mon:{id,level,tags,moves}}
 function buildResult(r){
   const t=$("#result-title"); t.textContent=r.title; if(r.icon) t.insertAdjacentHTML("beforeend", icon(r.icon));
   $("#result-text").textContent=r.text;
@@ -966,7 +982,8 @@ function buildResult(r){
     const d=document.createElement("div");
     d.innerHTML=`<div class="nm">${sp.name} <span class="lv">Sv ${r.mon.level}</span></div>`+
                 `<div class="ty">${sp.types.join(" / ")}</div>`+
-                r.mon.tags.map(x=>`<span class="res-chip">${x}</span>`).join("");
+                r.mon.tags.map(x=>`<span class="res-chip">${x}</span>`).join("")+
+                (r.mon.moves ? `<div class="mvs"><span class="lb">Hamleleri:</span> ${r.mon.moves.map(m=>`<span>${MOVES[m].name}</span>`).join(" · ")}</div>` : "");
     mon.append(cv,d);
   }
   for(const i of r.rows||[]) rows.appendChild(resultRow(i));
@@ -992,7 +1009,8 @@ function playResult(){
   }
 }
 
-function endBattle(playerWon, ran, caught, joined, fresh){
+// dup = {had, newer}: a creature of this species was yours already (its level; did the newcomer take its place?)
+function endBattle(playerWon, ran, caught, joined, fresh, dup){
   G.over=true;
   const tr=G.trainer;
   const lost = !ran && !playerWon && !caught;       // whole party fainted
@@ -1001,17 +1019,21 @@ function endBattle(playerWon, ran, caught, joined, fresh){
   const res={ title:"", icon:null, text:"", loot:[], mon:null,
               rows:Object.keys(G.sum.gain).map(Number).filter(i=>G.partyMon[i]).sort((a,b)=>a-b) };
   if(caught){
-    const sp=SPECIES[caught];
+    const sp=SPECIES[caught], got=G.enemy.level, sv=n=>"Sv\u00a0"+n;      // "Sv 13" never breaks across two lines
     res.title="Yakalandı!"; res.icon="kup";
-    res.text = joined
-      ? `${sp.name} bir küpe girdi ve takımına katıldı!`
-      : G.party.includes(caught)                      // one creature per species: the stronger one stays
-      ? `Bu türden zaten bir yoldaşın var; güçlü olan seninle kalıyor.`
+    // Two of a kind: say WHICH one stays, with both levels (user, v3.9.12 — "güçlü olan seninle
+    // kalıyor" alone left them asking what the one they now had knew).
+    res.text = dup
+      ? ( dup.newer    ? `Yeni ${sp.name} daha güçlü (${sv(got)}); o seninle kalıyor. Eski yoldaşın (${sv(dup.had)}) doğaya döndü.`
+        : dup.had>got  ? `Sendeki ${sp.name} daha güçlü (${sv(dup.had)}); o seninle kalıyor. Yakaladığın (${sv(got)}) doğaya döndü.`
+                       : `İkisi de aynı seviyede (${sv(got)}); eski yoldaşın seninle kalıyor. Yakaladığın doğaya döndü.` )
+      : joined ? `${sp.name} bir küpe girdi ve takımına katıldı!`
       : `Takım dolu olduğu için kutuna gönderildi. "Yaratıklarım" ekranından takıma alabilirsin.`;
     const tags=[];
     if(fresh) tags.push(`${icon("book")} Deftere yazıldı`);
-    tags.push(joined ? `${icon("team")} Takımda` : G.party.includes(caught) ? `${icon("team")} Zaten takımda` : `${icon("bag")} Kutuda`);
-    res.mon={id:caught, level:G.enemy.level, tags};
+    if(dup) tags.push(dup.newer ? `${icon("swap")} Yenisi kaldı` : `${icon("star")} Eskisi kaldı`);
+    tags.push(G.party.includes(caught) ? `${icon("team")} Takımda` : `${icon("bag")} Kutuda`);
+    res.mon={id:caught, tags};                       // its level and moves: filled in below, once the roster is final
   } else if(playerWon){
     res.title="Zafer!"; res.icon="trophy";
     res.text = tr ? `${tr.cls} ${tr.name} yenildi!` : lg ? `${G.enemy.sp.name} yatıştı.` : `Vahşi ${G.enemy.sp.name} yenildi!`;
@@ -1035,6 +1057,9 @@ function endBattle(playerWon, ran, caught, joined, fresh){
   // fully healed (hp:undefined → restored at full, st:null).
   G.partyMon.forEach((c,i)=>{
     const id=G.party[i]; if(!id) return;
+    // The newcomer took this one's place (throwJar): writing the fighter back would undo that. Until
+    // v3.9.12 it did — with the species in the party the old one always stayed, whatever the screen said.
+    if(dup && dup.newer && id===caught) return;
     G.roster[id] = {
       level:c.level, exp:c.exp, dv:c.dv, moves:c.moveIds,
       hp: lost ? undefined : c.hp,
@@ -1042,6 +1067,11 @@ function endBattle(playerWon, ran, caught, joined, fresh){
       last: c.lastMove||undefined                    // the repeat button remembers it in the next fight
     };
   });
+  if(res.mon){                                        // the card shows the one that stays, and what it knows
+    const r=G.roster[caught];
+    res.mon.level=r.level;
+    res.mon.moves = Array.isArray(r.moves) && r.moves.length ? r.moves : defaultMoves(caught, r.level);
+  }
   saveGame();
 
   const leave=()=>{                                   // back to the world

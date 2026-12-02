@@ -48,10 +48,12 @@ Object.assign(TRAINERS,{
     intro:"Sazlığın içinde ne arıyorsun? Burası benim çalışma yerim!",
     win:"Tamam, tamam. Sazlık hepimizin.",
     after:"Sazkeler'le sazdan düdük yapıyoruz. Yani o kemiriyor, ben üflüyorum." },
+  /* The Defineciler speak today's Turkish (user, v3.9.12: "çok basit diyaloglar, daha modern olsun") and
+     their boss is "Sedat Abi", never "Reis". Only the words changed: his id, flags and look stay `reis`. */
   defineci1:{ name:"Kürek", cls:"Defineci", money:120, party:[["komes",6],["aslatas",7]],
-    intro:["Hop hemşerim, nereye? Burası kazı ala… yani kapalı. Kapalı!",
-           "Reis “mühre kimse yaklaşmasın” dedi. Yaklaşanı yaratığımla kovalarım!"],
-    win:"Tüh! Reis beni çiğ çiğ yer… Ben kaçar!",
+    intro:["Hop hop, nereye? Burası kazı ala… yani özel mülk. Giriş yok!",
+           "Sedat Abi açık konuştu: “Mühre kimse yaklaşmayacak.” Kusura bakma, ben işimi yapıyorum."],
+    win:"Eyvah! Sedat Abi bunu duyarsa beni gruptan atar… Ben kaçtım!",
     after:"…" },
   irmak:{ name:"Irmak", cls:"Su Bekçisi", money:300, music:"boss", party:[["sazkeler",9],["tohmakan",10]] },
 });

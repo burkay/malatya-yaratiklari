@@ -109,12 +109,14 @@ function drawPickup(p,camX,camY){                      // scenery.js drawWorld
    ============================================================ */
 Object.assign(TRAINERS,{
   kazici1:{ name:"Bel", cls:"Defineci", money:150, party:[["komes",11],["aslatas",12]],
-    intro:"Şşt! Kazı gizli… yani kazı falan yok. Çek git!", win:"Belim büküldü. Reis duymasın!", after:"…" },
+    intro:"Şşt! Kazı gizli… yani kazı mazı yok burada. Sen bir şey görmedin, tamam mı?",
+    win:"Tamam, pes! Sedat Abi sorarsa ben bugün izinliydim. Anlaştık mı?", after:"…" },
   kazici2:{ name:"Külünk", cls:"Defineci", money:150, party:[["bozkurt",12],["nemralev",12]],
-    intro:"Bu çukurda hazine var, burnum koku alıyor. Yaklaşma!", win:"Hazine de yok, hâlim de yok…", after:"…" },
+    intro:"Dedektör tam burada öttü, hazine kesin bu çukurda. Yaklaşma, dikkatim dağılıyor!",
+    win:"Dedektör bozukmuş galiba… Benim moralim de bozuldu.", after:"…" },
   masa:{ name:"Maşa", cls:"Defineci", money:180, party:[["nemralev",12],["korbaykus",13]],
-    intro:["Dur bakalım! Elindeki köz, mühür sınavının közü, değil mi?","Reis mühürleri istiyor. Közü ver, yoluna git!"],
-    win:"Ayy, elim yandı! Al közünü, başına çal!", after:"…" },
+    intro:["Bir dakika! Elindeki köz, mühür sınavının közü, değil mi?","Sedat Abi mühürleri istiyor. Közü bırak, kimsenin tadı kaçmasın."],
+    win:"Ay, elim yandı! Al közünü… Bu işe girerken bana böyle anlatmamışlardı.", after:"…" },
 });
 Object.assign(WHO_LOOK,{ "Bel":"defineci", "Külünk":"defineci", "Maşa":"defineci", "Cemre":"kiz2" });
 

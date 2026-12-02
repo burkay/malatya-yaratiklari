@@ -161,7 +161,7 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       up in Günova and in the palace. ③ **palace**: the `T_SEAL` door in the
       Höyük mound (landmark `hoyuk`, exit locked on `seals5`) → room `saray`
       (climate `saray`: stone, torches, its own battle backdrop and theme) →
-      the Defineci leader Reis → the altar (`T_ALTAR`, `TILE_TALK`) →
+      the Defineci leader (id `reis`; shown as "Sedat Abi", never "Reis"; the gang talks modern) → the altar (`T_ALTAR`) →
       **Battalruh** (`legendBattle`: `beginBattle(…, null, {legend:true})` =
       wild rules, but no running, its own music, and a loss costs nothing) →
       ending (flag `ending`): festival in Battalgazi, blossom on the apricot
@@ -405,8 +405,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   an exit on the door to an `AREAS` entry built with `buildRoom(w,h,out)`
   (`interior:true, parent, climate:"ic"`). NPCs behind a `T_COUNTER` can be
   talked to across it. Never put an NPC on a 1-tile-wide path.
-- The roster is keyed by species id: one creature per species (a second
-  catch only replaces a weaker one).
+- The roster is keyed by species id: one creature per species; a second catch replaces a LOWER level only. `endBattle` writes every
+  `partyMon` back to the roster — skip what the fight replaced there (`dup`, v3.9.12). Stat stages show as HUD chips (`stageChips`).
 - New persistent state: add it to `snapshot()` **and** `normalizeSave()` in
   `save.js` (and `resetGame()` in `core.js`); global prefs go in `SET`.
 - All sound must connect to a `BUS` node, never `AC.destination`, and every

@@ -268,6 +268,53 @@ await step("the loser falls and lies there, the winner cheers (a win, then a los
   await T.until(()=>G.screen === "world", 8000, "the world after the loss"); await T.alive("after the falls");
   return "the foe fell and the player's creature cheered; then the other way round";`);
 
+await step("a second creature of a kind you have: the higher level really stays (in the party and in the box), and the result screen says which one and what it knows", `
+  const old = lvl => ({level:lvl, exp:xpForLevel(lvl) + 5, dv:AVG_DV, moves:["toslama","kayakalkani","kayapencesi","kukreme"]});
+  const cases = [ ["party", 12, 13, 13, "Yenisi kaldı"], ["party", 13, 10, 13, "Eskisi kaldı"], ["party", 12, 12, 12, "Eskisi kaldı"],
+                  ["box", 12, 13, 13, "Yenisi kaldı"], ["box", 13, 10, 13, "Eskisi kaldı"] ];
+  const bs = SET.battle; SET.battle = 2;
+  try{ for(const [where, had, wild, keep, tag] of cases){
+    T.fresh(); G.roster.aslatas = old(had); if(where === "party"){ G.party = ["aslatas"]; delete G.roster.kayisah; } syncLead(); G.bag.kup = 3; T.go("bahce");
+    beginBattle([makeCombatant("aslatas", {level:wild})], null); await T.wait(340);
+    const rnd = Math.random; Math.random = () => 0;                    // the jar holds
+    try{ G.enemy.hp = 1; throwJar("kup"); await T.until(()=>G.screen === "result", 30000, "the result screen after the catch"); } finally { Math.random = rnd; }
+    const got = G.roster.aslatas, what = where + ": had Sv " + had + ", caught Sv " + wild;
+    if(got.level !== keep) throw new Error(what + " → Sv " + got.level + " stayed, not Sv " + keep);
+    const want = wild > had ? defaultMoves("aslatas", wild) : old(had).moves;
+    if(got.moves.join() !== want.join()) throw new Error(what + " → it knows " + got.moves.join() + ", not " + want.join());
+    const text = document.querySelector("#result-text").textContent.split(String.fromCharCode(160)).join(" "), card = document.querySelector("#result-mon").textContent;
+    if(!card.includes("Sv " + keep) || !card.includes(tag)) throw new Error(what + " → the card does not show the one that stays: " + card);
+    for(const m of got.moves) if(!card.includes(MOVES[m].name)) throw new Error(what + " → the card does not list " + MOVES[m].name + ": " + card);
+    if(had !== wild && !(text.includes("Sv " + had) && text.includes("Sv " + wild))) throw new Error(what + " → the text does not give both levels: " + text);
+    await T.wait(450); document.querySelector("#btn-again").click(); await T.until(()=>G.screen === "world" || G.screen === "evo", 8000, "the world after the catch");
+    if(G.roster.aslatas.level !== keep) throw new Error(what + " → back in the world Sv " + G.roster.aslatas.level + " is there");
+  } } finally { SET.battle = bs; }
+  T.fresh(); T.go("bahce"); await T.alive("after the catches");
+  return cases.length + " catches: the higher level stayed each time; the card showed it and its moves";`);
+
+await step("a raised or lowered stat stays on the creature's panel, and goes when its stages are cleared", `
+  T.fresh(); G.roster.aslatas = {level:13, exp:xpForLevel(13) + 5, dv:AVG_DV, moves:["toslama","kayakalkani","kayapencesi","kukreme"]};
+  G.party = ["aslatas","kayisah"]; syncLead(); T.go("bahce");
+  beginBattle([makeCombatant("sazkeler", {level:12})], null); await T.wait(340); G.busy = true; lockMenu();
+  const chips = id => [...document.querySelectorAll("#bhud-" + id + " .chip.stg")].map(x => x.textContent).join(" | ");
+  const use = async id => { const rnd = Math.random; Math.random = () => 0.5;            // no 1-in-256 miss
+    try{ await applyMove(G.player, G.enemy, G.player.moves.find(m => m.id === id), true); } finally { Math.random = rnd; } await T.wait(80); };
+  const bs = SET.battle; SET.battle = 2;
+  try{
+    if(chips("e") || chips("p")) throw new Error("a stat chip before anything happened: " + chips("e") + chips("p"));
+    await use("kukreme");
+    if(chips("e") !== "Saldırı ▼") throw new Error("after the roar the foe's panel shows '" + chips("e") + "', not 'Saldırı ▼'");
+    await use("kukreme");
+    if(chips("e") !== "Saldırı ▼▼") throw new Error("after two roars the foe's panel shows '" + chips("e") + "'");
+    await use("kayakalkani");
+    if(chips("p") !== "Savunma ▲▲") throw new Error("after the shield the player's panel shows '" + chips("p") + "', not 'Savunma ▲▲'");
+    if(chips("e") !== "Saldırı ▼▼") throw new Error("the foe's chip did not last: '" + chips("e") + "'");
+    resetVolatile(G.player); await T.wait(80);
+    if(chips("p")) throw new Error("the chip stayed after the stages were cleared: " + chips("p"));
+  } finally { SET.battle = bs; }
+  G.over = true; T.fresh(); T.go("bahce"); await T.alive("after the stat chips");
+  return "foe: Saldırı ▼, then ▼▼; player: Savunma ▲▲; gone with the stages";`);
+
 await step("a gift comes up on a card of its own, not as a line of dialogue", `
   T.fresh(); T.go("bahce"); await T.wait(150); const had = G.bag.fidan || 0, gold = G.money;
   give("fidan", 2); give("pestil", 1); give("fidan", 1); giveMoney(50); gotCard({ic:"seal", name:"Su Mührü", note:"1/5"}); await T.wait(150);
@@ -356,7 +403,7 @@ await step("every creature in every mood, every person and portrait", `
 
 await step("every name fits its look: women, men and children are drawn as such; the map figure and the portrait agree", `
   const FEM = "Zeliha Nine Irmak Derya Elif Gülsüm Hatice Zehra Yaprak Cemile Zeynep Fatma Gülizar Medine Hacer Emine Dudu Fadime Hatun Şerife Cemre".split(" ");
-  const MASC = "Poyraz Kerem Sami Dursun Hasan Dede Nuri Amca Rıza Cemal Kaya Alaz Eren Hüseyin Davut Ali İhsan Sadık Halil Yusuf Sabri Kemal Nazım Bekir Osman Hilmi Hıdır Reis".split(" ");
+  const MASC = "Poyraz Kerem Sami Dursun Hasan Dede Nuri Amca Rıza Cemal Kaya Alaz Eren Hüseyin Davut Ali İhsan Sadık Halil Yusuf Sabri Kemal Nazım Bekir Osman Hilmi Hıdır Sedat".split(" ");
   const EITHER = ["Kürek","Kazma","Balyoz","Çapa","Bel","Külünk","Maşa","Dolmuşçu","Şifacı","Gezgin Şifacı"];   // nicknames and trades: any look will do
   const KIDS = ["Elif","Cemre"];
   const womanly = L => L.style === "scarf" || L.style === "long" || L.style === "tails";

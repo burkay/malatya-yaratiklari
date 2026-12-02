@@ -1,8 +1,32 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.11 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.12 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.9.12'de yapılanlar (aynı türden ikinci yaratık, zayıflatma etiketi, çete replikleri)
+
+Geri bildirimlerin: "Aynı yakalanınca güçlü olanın kalması iyi. Peki eski Aslataş kükremeyi öğrenmişti, yeni Sv 13 biliyor mu?" ·
+"Rakibin saldırısını kükreyerek düşürdüm ama durumunda göremiyorum." · "Belim büküldü. Reis duymasın: çok basit diyaloglar.
+Daha modern olsun. Reis kullanmayalım; Sedat Abi olabilir."
+
+- **Hata düzeltildi — güçlü olan artık gerçekten kalıyor:** Takımındaki bir türün daha yüksek seviyelisini yakalayınca ekran
+  "güçlü olan seninle kalıyor" diyor ve Sv 13'ü gösteriyordu, ama oyun savaş bitince eskisini (Sv 12) geri yazıyordu. Yani
+  takımdayken hep eskisi kalıyordu. Kutudaki tür için doğru çalışıyordu. Artık ikisinde de yüksek seviyeli olan kalıyor;
+  seviyeler eşitse eski yoldaşın kalıyor.
+- **Sonuç ekranı hangisinin kaldığını söylüyor:** "Yeni Aslataş daha güçlü (Sv 13); o seninle kalıyor. Eski yoldaşın (Sv 12)
+  doğaya döndü." ya da tersi. Kartta kalan yaratığın seviyesi, "Yenisi kaldı" / "Eskisi kaldı" etiketi ve **hamleleri** yazıyor.
+  Hamleler her yakalamada kartta görünüyor.
+- **Zayıflatma ve güçlendirme can çubuğunda:** Saldırısı ya da savunması değişen yaratığın panelinde, uyku etiketinin durduğu
+  yerde "Saldırı ▼" (mor) ya da "Savunma ▲▲" (altın) etiketi duruyor. Her kademe bir ok; üç kademeden sonra sayı. Etki bitince
+  (yaratık değişince ya da savaş bitince) etiket de gidiyor. Hamle anında yaratığın üstünde aynı yazı bir an beliriyor.
+- **Çete replikleri bugünün Türkçesiyle:** Definecilerin dokuz üyesinin ve başlarının replikleri yeniden yazıldı (dedektör,
+  mesai, randevu, "gruptan atar" gibi). Başlarının adı artık **Sedat Abi**; "Reis" hiçbir yerde geçmiyor. Takma adlar (Kürek,
+  Kazma, Balyoz, Çapa, Bel, Külünk, Maşa) duruyor.
+
+**Bilmen gerekenler:** Daha önce "yeni Sv 13 Kükreme'yi biliyor" demiştim; yanlıştı. O yakalamada oyun eskisini (Sv 12) tuttu,
+Sv 13 kayboldu ve geri getirilemiyor. İnternetten gerçek çete liderlerinin adını almadım: oyun herkese açık, kötü karaktere
+gerçek birinin adını vermek doğru olmaz; "Sedat Abi" yalnızca bir ön ad. Köylülerin ve öbür eğitmenlerin replikleri değişmedi.
 
 ## v3.9.11'de yapılanlar (ses efektleri: daha modern)
 
@@ -1068,6 +1092,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.9.12** | Aynı türden ikincisi: güçlü olan gerçekten kalıyor, ekran hangisi olduğunu ve hamlelerini yazıyor; zayıflatma/güçlendirme etiketi; çete replikleri, "Sedat Abi" |
 | **v3.9.11** | Ses efektleri daha modern: yuvarlak tahta / cam / çan tonları, yumuşak vuruşlar, hafif yankı |
 | **v3.9.10** | Bütün ses efektleri (menü, konuşma, savaş, hamleler, yaratık sesleri, kapılar) eski el konsolu tarzında |
 | **v3.9.9** | Menüler (Harita, Ayarlar, Çanta…) eski el konsolu tarzı çip sesiyle açılıp kapanıyor |

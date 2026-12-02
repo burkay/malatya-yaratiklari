@@ -134,14 +134,14 @@ Object.assign(TRAINERS,{
     party:()=>[rivalMon(17), ["korbaykus",15]],
     loseText:"Poyraz bu sefer hazırlıklıydı. Yaratıklarını gölgede dinlendirdin." },
   kazma:{ name:"Kazma", cls:"Defineci", money:220, party:[["bozkurt",16],["nemralev",16],["aslakaya",17]],
-    intro:["Dur! Bu yol bugün kazı çalışması nedeniyle kapalı.","Reis mühürlerin peşinde. Peşimizdeki de sen olmalısın!"],
-    win:"Kazmam köreldi… Reis'e söylemeyin!", after:"…" },
+    intro:["Dur! Bu yol bakım çalışması nedeniyle kapalı. Tabelayı da ben yazdım.","Mühürleri toplayan sensin, değil mi? Sedat Abi fotoğrafını gruba attı, hepimiz seni tanıyoruz!"],
+    win:"Nasıl oldu bu şimdi? Sedat Abi'ye “yol kendiliğinden açıldı” derim artık…", after:"…" },
   zeynep:{ name:"Zeynep", cls:"Kayakçı", money:130, party:[["kartilki",15],["tohmakan",15]],
     intro:"Karda iz bırakmadan yürüyemezsin; seni çoktan gördüm!",
     win:"Kaydım, düştüm. Güzel savaştı.", after:"Karda Ateş hamleleri zayıflar. Kartilki bunu iyi bilir." },
   balyoz:{ name:"Balyoz", cls:"Defineci", money:220, party:[["aslakaya",16],["kartilki",16],["bozkurt",17]],
-    intro:["Brr… Bu soğukta nöbet tutturan Reis'e ben ne diyeyim?","Neyse. Görev görevdir: buradan geçiş yok!"],
-    win:"Dondum, yenildim, eve gidiyorum.", after:"…" },
+    intro:["Brr… Bu soğukta nöbet mi olur? Sedat Abi sıcacık odasında çay içiyordur şimdi.","Neyse, mesai mesaidir: buradan geçiş yok!"],
+    win:"Dondum, yenildim… Ben bu işi bırakıyorum. Eve gidip çorba içeceğim.", after:"…" },
   // --- Rüzgârtepe / Sürgü (Sv 19–23) ---
   ali:{ name:"Ali", cls:"Uçurtmacı", money:170, party:[["yelyaprak",19],["pekmezkanat",19]],
     intro:"Uçurtmam kaçtı, sinirim tepemde. Biraz savaşsam geçer!",
@@ -153,13 +153,13 @@ Object.assign(TRAINERS,{
   eren:{ name:"Eren", cls:"Ruh Bekçisi", money:450, music:"boss", party:[["bulutkurba",21],["korpuhu",22],["tipitilki",23]] },
   // --- the palace (Sv 23–27) ---
   kurek2:{ name:"Kürek", cls:"Defineci", money:250, party:[["orcikan",23],["aslakaya",24]],
-    intro:"Yine mi sen?! Bu sefer küreğim yeni!", win:"Kürek yeni ama ben eskiyim…", after:"…" },
+    intro:"Yine mi sen?! Bu sefer hazırım: küreğim yeni, yaratıklarım antrenmanlı!", win:"Kürek yeni ama şansım hâlâ eski model…", after:"…" },
   capa:{ name:"Çapa", cls:"Defineci", money:250, party:[["nemrulkan",24],["bozkurt",24]],
-    intro:"Reis sunağın başında. Onu rahatsız eden beni rahatsız eder!", win:"Rahatsız oldum.", after:"…" },
+    intro:"Sedat Abi içeride, önemli bir işin ortasında. Randevun var mı senin?", win:"Tamam tamam, randevun varmış. Buyur geç.", after:"…" },
   rival3:{ name:"Poyraz", cls:"Rakip", soft:true, money:300, music:"rival",
     party:()=>[rivalMon(26), ["korpuhu",24], ["sazejder",24]],
     loseText:"Poyraz bu provayı aldı. Zeliha Nine ikinizi de toparladı." },
-  reis:{ name:"Reis", cls:"Defineci Başı", money:800, music:"final",
+  reis:{ name:"Sedat Abi", cls:"Defineci Başı", money:800, music:"final",      // the id stays `reis` (flags, saves)
     party:[["aslakaya",26],["nemrulkan",26],["korpuhu",27],["sazejder",27]] },
 });
 
@@ -222,7 +222,7 @@ function objective2(){
 }
 
 /* ============================================================
-   PERDE 3 — the palace, Reis, Battalruh, the festival
+   PERDE 3 — the palace, Sedat Abi (id `reis`), Battalruh, the festival
    ============================================================ */
 AREA_ENTER.saray = ()=>{
   if(flag("saray_in")) return;
@@ -236,28 +236,29 @@ async function nineSaray(){
   healParty(); jingle("heal"); updateWorldHud();
   await say({who:"Zeliha Nine", text: flag("ending") ? "Hepsi toparlandı. Hadi, şenliğe geç kalmayalım."
     : flag("reis") ? "Hepsi toparlandı. Sunak seni bekliyor evladım. Aklında olsun: Ruh'a en iyi Taş dayanır."
-    : "Hepsi toparlandı. Reis sunağın önünde; adamlarına dikkat et."});
+    : "Hepsi toparlandı. Definecilerin başı sunağın önünde; adamlarına dikkat et."});
 }
 async function rival3Talk(){
   const P="Poyraz";
   if(flag("ending")){ await say({who:P, text:"Burası artık sessiz. Hadi köye dönelim, kazan soğuyor."}); return; }
-  if(flag("t_rival3")){ await say({who:P, text:"Reis içeride. Hadi, sen yaparsın; ben kapıyı tutuyorum."}); return; }
+  if(flag("t_rival3")){ await say({who:P, text:"“Sedat Abi” dedikleri adam içeride. Hadi, sen yaparsın; ben kapıyı tutuyorum."}); return; }
   const i=await ask({who:P, text:"Vay, benden önce varmışsın! Girmeden son bir prova yapalım mı? Kazanana iki Pestil."}, ["Olur","Sonra"], {cancel:1});
   if(i!==0) return;
   const r=await trainerBattle(TRAINERS.rival3);
   if(r.won) give("pestil",2);
   healParty(); setFlag("t_rival3"); updateWorldHud();
-  await say({who:P, text: r.won ? "Al şu Pestilleri. Bu yıl kazanı gerçekten ben karıştıracağım galiba." : "Bak, bu sefer ben kazandım! Ama Reis'i sen yen, olur mu?"});
+  await say({who:P, text: r.won ? "Al şu Pestilleri. Bu yıl kazanı gerçekten ben karıştıracağım galiba." : "Bak, bu sefer ben kazandım! Ama o Sedat Abi'yi sen yen, olur mu?"});
 }
 async function reisTalk(){
-  const R="Reis";
-  await say(whoSays(R, ["Demek mühürleri toplayan çocuk sensin. Zahmet etmişsin; hepsini ayağıma getirdin.",
-                        "Bu sarayın altında uyuyan gücü uyandıracağım. Battal Gazi'nin ruhu bana hizmet edecek!","Çekil yolumdan!"]));
+  const R="Sedat Abi";
+  await say(whoSays(R, ["Demek mühürleri toplayan sensin. Eline sağlık; beşini de ayağıma kadar getirdin.",
+                        "Bu sarayın altında Battal Gazi'nin ruhu uyuyor. Onu ben uyandıracağım; bundan sonra benim için çalışacak.",
+                        "Şimdi mühürleri bırak, kimsenin canı sıkılmasın."]));
   const r=await trainerBattle(TRAINERS.reis);
   if(!r.won) return;
   G.flags.t_reis=true; setFlag("reis");
-  await say(whoSays(R, ["Olamaz… Bir avuç yaratıkla mı?","Ama geç kaldın. Kazdık, sarstık, uyandırdık. O artık uyanık!"]));
-  await say("Reis adamlarını toplayıp kaçtı. Sunak artık önünde.");
+  await say(whoSays(R, ["Yok artık… Bu kadar adam, bu kadar yaratık; bir çocuğa mı yenildik?","Ama geç kaldın. Kazdık, sarstık, uyandırdık. O artık uyanık; gerisi senin derdin!"]));
+  await say("Sedat Abi adamlarını toplayıp kaçtı. Sunak artık önünde.");
 }
 // → Promise<{won,caught}>: the legendary fight (no running; it can be caught; a loss costs nothing)
 function legendBattle(){
@@ -317,7 +318,7 @@ Object.assign(LOOKS,{
   eren:   {skin:"#e2c0a6", top:"#c4bae4", style:"hair",   body:"#8a6fc0", arm:"#6f579c", feet:"#2e2644", trim:"#e9e2ff", beard:"#c4bae4", eye:"#6a4fa0"},   // a silver-haired sage (it was a headscarf and a dress: a man's name)
   reis:   {skin:"#d39a6e", top:"#1c1a20", style:"mask",   body:"#7a2a2a", arm:"#5e1f1f", feet:"#141218", mean:true},
 });
-Object.assign(WHO_LOOK,{ "Dolmuşçu":"sofor", "Kaya":"kaya", "Alaz":"alaz", "Yaprak":"yaprak", "Eren":"eren", "Reis":"reis",
+Object.assign(WHO_LOOK,{ "Dolmuşçu":"sofor", "Kaya":"kaya", "Alaz":"alaz", "Yaprak":"yaprak", "Eren":"eren", "Sedat Abi":"reis",
   "Kazma":"defineci", "Balyoz":"defineci", "Çapa":"defineci", "Hüseyin":"bahcivan", "Davut":"dede", "Cemile":"koylu",
   "Zeynep":"sazci", "Ali":"cirak", "İhsan":"balikci" });
 
