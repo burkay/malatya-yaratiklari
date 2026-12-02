@@ -137,6 +137,9 @@ button{font:inherit;color:inherit}
 #log .sys{color:var(--muted)}
 .menu{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px;min-height:0}
 .menu.three{grid-template-columns:1fr 1fr 1fr}
+.menu.root{grid-template-columns:1fr 1fr 1fr}
+.menu.root .again{grid-column:span 2}
+button.cmd.again:not(:disabled){border-color:rgba(255,210,122,.5)}
 button.cmd{
   appearance:none;cursor:pointer;min-height:0;min-width:0;overflow:hidden;
   background:var(--glass);border:1px solid var(--glassBrd);border-radius:10px;

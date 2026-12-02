@@ -1,8 +1,23 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.3 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.4 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.9.4'te yapılanlar (kaçınca bildirim yok; "Tekrarla" düğmesi)
+
+Geri bildirimin: "Kaç seçilince bildirim olmasın: güvenle kaçtın gibi. Ayrıca son saldırıyı ismini yazarak tekrarla da olsun."
+
+- **Kaçış:** Kaçmayı başarınca artık "Güvenle kaçtın." yazısı da, ardından gelen "Kaçtın — Savaştan çekildin — Devam et"
+  ekranı da yok. Perde kapanıp açılıyor ve doğrudan yürümeye dönüyorsun. Kaçamazsan "Kaçamadın!" yazısı duruyor, çünkü
+  ardından rakip saldırıyor ve nedenini bilmen gerek.
+- **Tekrarla:** Savaşın ilk menüsünde "Savaş"ın yanında yeni bir düğme var: **"Tekrarla: <hamlenin adı>"**. Yoldaşının en son
+  yaptığı hamleyi tek dokunuşla yeniden yaptırıyor; altında hamlenin türü, gücü ve isabeti yazıyor. Klavyede **T** tuşu.
+  - Son hamle yoldaşa göre tutuluyor ve kayda yazılıyor: bir sonraki savaşta, oyunu kapatıp açınca da hatırlanıyor.
+  - Yoldaş henüz hiç hamle yapmadıysa (ya da o hamleyi unuttuysa) düğme soluk duruyor; diğer düğmeler yer değiştirmiyor.
+  - Menü düzeni: üstte Savaş + Tekrarla (geniş), altta Çanta, Değiştir, Kaç.
+- **Yayın testi:** Tekrarla düğmesi hamlenin adını yazıyor mu, düğmeyle ve T tuşuyla aynı hamleyi yapıyor mu, sonraki savaşta
+  hatırlıyor mu; kaçınca sonuç ekranı ya da yazı çıkıyor mu.
 
 ## v3.9.3'te yapılanlar (Kerem'le konuşunca siyah ekran; yürüyüşün temposu; isim–görünüm uyumu)
 
@@ -900,6 +915,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.9.4** | Kaçınca bildirim ve sonuç ekranı yok; savaş menüsünde "Tekrarla: <hamle>" düğmesi (T tuşu) |
 | **v3.9.3** | Yoldaşsızken eğitmenle konuşunca siyah ekran düzeltildi; adım temposu; Elif, Cemre ve Eren isimlerine uygun çizildi |
 | **v3.9.2** | Telefonda takılan yürüyüş: kare arası duraklama kaldırıldı, zemin önbelleğe alındı |
 | **v3.9** | Heybetli köy kapıları (kuleler, isim levhası, ok işaretleri) ve yönlendirme balonları |

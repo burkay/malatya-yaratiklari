@@ -50,6 +50,7 @@ function makeCombatant(id, opts){
     volat:{conf:0,flinch:false},                    // volatile: never persisted
     exp, expCur:xpForLevel(lvl), expNext:xpForLevel(lvl+1),
     moveIds, moves: buildMoves(moveIds),
+    lastMove: moveIds.includes(opts.last) ? opts.last : null,   // the move it made last (saved as `last`): the menu's repeat button
     types: sp.types,
     shakeT:0, flashT:0, faintT:0, castT:0, hurtT:0,
   };
@@ -307,7 +308,7 @@ async function animFaint(c){
    BATTLE FLOW
    ============================================================ */
 const menuEl=$("#menu");
-function clearMenu(){ menuEl.innerHTML=""; menuEl.classList.remove("one","three"); }
+function clearMenu(){ menuEl.innerHTML=""; menuEl.classList.remove("one","three","root"); }
 function btn(label, meta, cls, onClick, disabled){
   const b=document.createElement("button");
   b.className="cmd"+(cls?(" "+cls):"");
@@ -318,10 +319,28 @@ function btn(label, meta, cls, onClick, disabled){
 
 function backBtn(){ return btn("↩︎ Geri","","",()=>{ sfx("cancel"); rootMenu(); }); }
 
+// What a move's button says under its name (the move list and the repeat button).
+function moveMeta(m){
+  let meta = m.kind==="damage"
+    ? `${m.type} · Güç ${m.power} · İsb %${m.acc}`
+    : `${m.type} · ${({buff:"Güçlendir",debuff:"Zayıflat",heal:"İyileş",status:"Durum"})[m.kind]}`;
+  if(m.status) meta += ` · %${Math.round(m.chance*100||100)} ${m.status==="confuse"?"KAFA":ST[m.status].tag}`;
+  if(m.flinch) meta += ` · %${Math.round(m.flinch*100)} İRKİL`;
+  const wm = m.kind==="damage" ? weatherMul(m.type) : 1;       // the weather helps or hinders this move
+  if(wm!==1) meta += wm>1 ? " · Hava ▲" : " · Hava ▼";
+  return meta;
+}
+/* The fight's first menu: Savaş and, beside it, "Tekrarla: <move>" — the move this
+   creature made last, by name, one press away (key T). It is remembered from fight to
+   fight; until the creature has made a move (or once it has forgotten that move) the
+   button is there but greyed, so the other buttons never change places. */
 function rootMenu(){
   if(G.over) return;
-  clearMenu();
+  clearMenu(); menuEl.classList.add("root");
+  const p=G.player, li=p.moveIds.indexOf(p.lastMove), lm=li>=0 ? p.moves[li] : null;
   btn(icon("sword")+" Savaş","Bir hamle seç","",()=>moveMenu());
+  btn(icon("again")+(lm ? ` Tekrarla: ${lm.name}` : " Tekrarla"),
+      lm ? moveMeta(lm)+(TOUCH ? "" : " · T tuşu") : "Henüz bir hamle yapmadın", "again", ()=>doTurn(li), !lm);
   btn(icon("bag")+" Çanta","Küp at ya da eşya kullan","",()=>itemMenu());
   const canSwap = benchAlive().length>0;
   btn(icon("swap")+" Değiştir", canSwap?"Yoldaş değiştir":"Yedek yok", "",
@@ -430,16 +449,7 @@ async function throwJar(itemId){
 function moveMenu(){
   clearMenu();
   const p=G.player;
-  p.moves.forEach((m,i)=>{
-    let meta = m.kind==="damage"
-      ? `${m.type} · Güç ${m.power} · İsb %${m.acc}`
-      : `${m.type} · ${({buff:"Güçlendir",debuff:"Zayıflat",heal:"İyileş",status:"Durum"})[m.kind]}`;
-    if(m.status) meta += ` · %${Math.round(m.chance*100||100)} ${m.status==="confuse"?"KAFA":ST[m.status].tag}`;
-    if(m.flinch) meta += ` · %${Math.round(m.flinch*100)} İRKİL`;
-    const wm = m.kind==="damage" ? weatherMul(m.type) : 1;       // the weather helps or hinders this move
-    if(wm!==1) meta += wm>1 ? " · Hava ▲" : " · Hava ▼";
-    btn(`${i+1}. ${m.name}`, meta, "", ()=>doTurn(i));
-  });
+  p.moves.forEach((m,i)=>btn(`${i+1}. ${m.name}`, moveMeta(m), "", ()=>doTurn(i)));
   backBtn();
 }
 function lockMenu(){ [...menuEl.children].forEach(b=>b.disabled=true); }
@@ -612,6 +622,7 @@ async function doTurn(playerMoveIdx){
   const p=G.player, e=G.enemy;
   const pMove=p.moves[playerMoveIdx];
   if(!pMove) return;                             // key 1–4 for a slot that isn't unlocked yet
+  p.lastMove=p.moveIds[playerMoveIdx];           // what the repeat button offers next
   sfx("select");
   G.busy=true; lockMenu();
   const eMove=aiChoose(e,p);
@@ -724,17 +735,15 @@ async function tryRun(){
   const B = Math.floor(e.spd*statusSpeedMul(e)/4) & 255;
   const F = B===0 ? 256 : Math.floor(A*32 / B) + 30*G.runs;
   const ok = F>255 ? true : Math.floor(Math.random()*256) < F;
-  log(ok ? "Güvenle kaçtın." : "Kaçamadın!");
+  if(ok){ G.over=true; endBattle(false,true); return; }   // away at once: nothing to read, nothing to press (see endBattle)
+  log("Kaçamadın!");
   await sleep(900);
-  if(ok){ G.over=true; endBattle(false,true); }
-  else {
-    const m=aiChoose(e,p);
-    await applyMove(e,p,m,false);
-    if(e.hp<=0){ await knockout(e); return; }   // enemy self-KO via confusion
-    if(p.hp<=0){ await knockout(p); return; }
-    if(await endRound()) return;
-    G.busy=false; rootMenu();
-  }
+  const m=aiChoose(e,p);
+  await applyMove(e,p,m,false);
+  if(e.hp<=0){ await knockout(e); return; }     // enemy self-KO via confusion
+  if(p.hp<=0){ await knockout(p); return; }
+  if(await endRound()) return;
+  G.busy=false; rootMenu();
 }
 
 // Gen-1 EXP gain: floor( baseExpYield * defeatedLevel / 7 / participants ),
@@ -898,10 +907,7 @@ function endBattle(playerWon, ran, caught, joined, fresh){
   const whiteout = lost && !(tr && tr.soft) && !lg; // back to the healer
   const res={ title:"", icon:null, text:"", loot:[], mon:null,
               rows:Object.keys(G.sum.gain).map(Number).filter(i=>G.partyMon[i]).sort((a,b)=>a-b) };
-  if(ran){
-    res.title="Kaçtın";
-    res.text="Savaştan çekildin.";
-  } else if(caught){
+  if(caught){
     const sp=SPECIES[caught];
     res.title="Yakalandı!"; res.icon="kup";
     res.text = joined
@@ -925,7 +931,7 @@ function endBattle(playerWon, ran, caught, joined, fresh){
   } else if(whiteout){
     res.title="Yenildin…";
     res.text = `Tüm takımın bayıldı! Gözünü ${G.flags.rsp ? "kayıt taşının" : "şifacının"} yanında açtın; takımın iyileşmiş.`;
-  } else {
+  } else if(!ran){
     res.title="Yenildin…";
     res.text = lg ? (G.legendLose || `${G.enemy.sp.name} çok güçlüydü. Zeliha Nine takımını toparladı; hazır olunca yeniden dene.`)
         : tr.loseText || `${tr.name} bu sefer daha iyiydi. Takımın dinlenip toparlandı.`;
@@ -939,23 +945,28 @@ function endBattle(playerWon, ran, caught, joined, fresh){
     G.roster[id] = {
       level:c.level, exp:c.exp, dv:c.dv, moves:c.moveIds,
       hp: lost ? undefined : c.hp,
-      st: lost ? null : (c.hp<=0 ? null : c.status)
+      st: lost ? null : (c.hp<=0 ? null : c.status),
+      last: c.lastMove||undefined                    // the repeat button remembers it in the next fight
     };
   });
   saveGame();
+
+  const leave=()=>{                                   // back to the world
+    const done=G.battleDone; G.battleDone=null; G.trainer=null; G.legend=false;
+    if(whiteout) enterWorld(true); else resumeWorld();
+    // anyone who reached their level evolves now; then the story script (if any) continues
+    runEvolutions().then(()=>{ if(done) done({won:!!playerWon, caught:!!caught}); });
+  };
+  // Ran away: there is nothing to tell — no "you got away" line, no result screen, no button
+  // to press. The iris closes on the fight and opens on the walk (user, v3.9.4).
+  if(ran){ flashTo(leave); return; }
 
   buildResult(res);
 
   const again=$("#btn-again");
   again.textContent = whiteout ? (G.flags.rsp ? "Kayıt taşına dön →" : "Şifacıya dön →") : "Devam et →";
   again.disabled=true;                               // a key still held from the fight must not skip the screen
-  again.onclick = ()=>{
-    again.onclick=null;
-    const done=G.battleDone; G.battleDone=null; G.trainer=null; G.legend=false;
-    if(whiteout) enterWorld(true); else resumeWorld();
-    // anyone who reached their level evolves now; then the story script (if any) continues
-    runEvolutions().then(()=>{ if(done) done({won:!!playerWon, caught:!!caught}); });
-  };
+  again.onclick = ()=>{ again.onclick=null; leave(); };
   setTimeout(()=>{
     show("result");
     setTimeout(playResult, 180);

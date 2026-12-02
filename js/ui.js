@@ -621,6 +621,8 @@ document.addEventListener("keydown",e=>{
       if(!G.busy && !G.over && ["1","2","3","4"].includes(k)){
         if(menuEl.children.length && menuEl.children[0].querySelector(".mv")?.textContent.startsWith("1."))
           doTurn(parseInt(k,10)-1);
+      } else if(!G.busy && !G.over && !e.repeat && (k==="t"||k==="T")){     // T: the repeat button of the fight's first menu
+        const rb=menuEl.querySelector(".cmd.again"); if(rb && !rb.disabled) rb.click();
       }
       break;
   }

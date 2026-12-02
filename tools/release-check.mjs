@@ -181,6 +181,40 @@ await step("a trainer fight: talk, the fight starts, the knock-out, his words af
   await T.alive("after the trainer fight"); if(!G.flags.t_cirak) throw new Error("the win over " + npc.id + " was not recorded");
   return "beat " + npc.id + " and his " + team + " creature(s)";`);
 
+await step("the repeat button names the last move and plays it again (also by key, also in the next fight); running away: no result screen", `
+  T.fresh(); T.go("bahce"); beginBattle([makeCombatant("sazkeler", {level:5})], null); await T.wait(600);
+  let rb = document.querySelector("#menu .cmd.again");
+  if(!rb) throw new Error("no repeat button in the fight's first menu");
+  if(!rb.disabled) throw new Error("the repeat button is live before any move was made: " + rb.textContent);
+  for(const c of [G.enemy, G.player]) c.maxHp = c.hp = c.dispHp = 9999;                    // nobody faints in this step
+  const used = [], orig = applyMove; applyMove = function(a, d, m, isP){ if(isP) used.push(m.name); return orig(a, d, m, isP); };
+  const i = G.player.moves.findIndex(m => m.kind === "damage"), name = G.player.moves[i].name;
+  try{
+    doTurn(i); await T.wait(200); await T.until(()=>!G.busy, 20000, "the turn to end");
+    rb = document.querySelector("#menu .cmd.again");
+    if(!rb || rb.disabled) throw new Error("no live repeat button after a move");
+    if(!rb.textContent.includes(name)) throw new Error("the repeat button does not name the move " + name + ": " + rb.textContent);
+    rb.click(); await T.wait(200); await T.until(()=>!G.busy, 20000, "the repeated turn to end");
+    if(used.length !== 2 || used[1] !== name) throw new Error("the repeat button played " + used[1] + ", not " + name);
+    T.key("t"); await T.wait(200); await T.until(()=>!G.busy, 20000, "the turn repeated by key to end");
+    if(used.length !== 3 || used[2] !== name) throw new Error("the T key did not repeat " + name);
+  } finally { applyMove = orig; }
+  const run = async what => {                                                               // run away, and make sure nothing is put in the way
+    let result = false; const iv = setInterval(()=>{ if(G.screen === "result") result = true; }, 25), rnd = Math.random;
+    Math.random = ()=>0;
+    try{ tryRun(); await T.until(()=>G.screen === "world", 4000, "the world right after running away (" + what + ")"); } finally { Math.random = rnd; }
+    await T.wait(1100); clearInterval(iv);
+    if(result || G.screen !== "world") throw new Error("a result screen came up after running away (" + what + ")");
+    if(/Güvenle/.test(document.querySelector("#log").textContent)) throw new Error("running away still writes a line in the log");
+    await T.alive("after running away, " + what); };
+  await run("first fight");
+  if(G.roster[G.party[0]].last == null) throw new Error("the last move was not kept with the creature");
+  beginBattle([makeCombatant("sazkeler", {level:5})], null); await T.wait(600);
+  rb = document.querySelector("#menu .cmd.again");
+  if(!rb || rb.disabled || !rb.textContent.includes(name)) throw new Error("the next fight has forgotten the last move: " + (rb && rb.textContent));
+  await run("second fight");
+  return "repeated " + name + " by button and by key; ran away twice with no screen in between";`);
+
 await step("every menu opens and closes", `
   T.fresh(); T.go("bahce"); await T.wait(200); const seen = [];
   for(const [o, c] of [[openParty, closeParty],[openBag, closeBag],[openDex, closeDex],[openMap, closeMap],[openQuests, closeQuests],[openSettings, closeSettings]]){

@@ -39,6 +39,7 @@ function normalizeSave(d){
     if(typeof r.hp==="number" && Number.isFinite(r.hp)) e.hp=Math.max(0,r.hp);
     const mv=Array.isArray(r.moves) ? [...new Set(r.moves)].filter(m=>MOVES[m]).slice(0,4) : [];
     if(mv.length) e.moves=mv;                      // absent → the level's default set
+    if(MOVES[r.last]) e.last=r.last;               // the move it made last (the fight menu's repeat button)
     roster[id]=e;
   }
   let party = Array.isArray(d.party) ? d.party : (d.activeId ? [d.activeId] : []);   // v1 had activeId only
