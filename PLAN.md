@@ -21,6 +21,7 @@ Oynadıktan sonraki iki geri bildirimin:
 - **Kapalı kapılar belli:** hikâye gereği henüz geçilemeyen kapıda yol boyunca kırmızı-beyaz bir kol demiri (kuzey-güney
   kapılarında kapalı kanatlar), levhada asma kilit, gri flama ve kırmızı işaretler görünüyor.
 - Kapı artık yolu kadar geniş (iki kare); ikisinden de geçiliyor. Kapının taşı köyün yapı taşıyla aynı renkte.
+- v3.9.1: Güney kapıları biraz geriye alındı; önlerindeki ağaçlar kemeri kapatıyordu.
 
 **Yönlendirme balonları** (`js/ipucu.js`)
 - Bilinmesi gereken her yerin üstünde hafifçe zıplayan bir balon var: kayıt taşı, şifahane, bakkal, bekçi konağı, balık

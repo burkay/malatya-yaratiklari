@@ -326,8 +326,9 @@ function drawGateSide(part,sx,sy,gi){
 // North and south gates: a gatehouse across the road — two towers, a wall with an arch between them, the name over the arch.
 // part "ground": the marks before it.  part "front": the gatehouse itself.
 function drawGateFront(part,sx,sy,gi){
-  const N=gi.o==="N", st=gateStone(), cx=sx+TILE, base=sy+TILE-2, hgt=N?66:54, top=base-hgt, aw=54, ah=N?38:34;
-  if(part==="ground"){ gateChevrons(cx, N ? base+20 : sy-18, 0, N?-1:1, gi.locked); return; }
+  const N=gi.o==="N", st=gateStone(), cx=sx+TILE, base=sy+TILE-(N?2:18), hgt=N?66:54,   // a south gate stands back a little: the trees in front of it must not hide its arch
+        top=base-hgt, aw=54, ah=N?38:34;
+  if(part==="ground"){ gateChevrons(cx, N ? base+20 : sy-34, 0, N?-1:1, gi.locked); return; }
   ctx.fillStyle="rgba(0,0,0,.2)"; ctx.fillRect(sx-14,base-2,TILE*2+30,6);
   ctx.fillStyle=tint(st,-8); ctx.fillRect(sx-8,top+12,TILE*2+16,hgt-12);                          // the wall between the towers
   ctx.fillStyle="rgba(0,0,0,.12)"; for(let r=0;r<Math.floor((hgt-12)/9);r++){ ctx.fillRect(sx-8,base-9-r*9,TILE*2+16,1); for(let xx=sx-2+(r%2)*9;xx<sx+TILE*2+8;xx+=18) ctx.fillRect(xx,base-9-r*9,1,9); }
