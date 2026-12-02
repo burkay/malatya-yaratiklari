@@ -48,28 +48,35 @@ function wrapTalk(area,id,fn){
 
 /* ============================================================
    PICKUPS — lying on the ground until their flag is set
-   {x,y, kind, flag, show?(), text}
+   {x,y, kind, flag, show?()}
+   Walking onto one shows it on the "you got something" card (ui.js gotCard), headed
+   "Görev eşyası", with whom to take it to — not as lines in the dialogue box, which read
+   as talk (user, v3.9.8).  PICKUP_KIND: the card's icon (fx.js), name and that hint.
    ============================================================ */
 const PICKUPS={
   ruzgar:[
-    {x:4,  y:10, kind:"gul", flag:"rg1", text:"Bir rüzgâr gülü! Otların arasına saplanmış, hâlâ dönüyor."},
-    {x:44, y:10, kind:"gul", flag:"rg2", text:"Bir rüzgâr gülü! Rüzgâr onu ta buraya savurmuş."},
-    {x:24, y:24, kind:"gul", flag:"rg3", text:"Bir rüzgâr gülü! Çalıların dibinde, kanatları sağlam."},
-    {x:44, y:23, kind:"sapka", flag:"q_sapka_b", show:()=>flag("q_sapka_a"), text:"Hasır bir şapka! Emine'ninki bu olmalı."},
+    {x:4,  y:10, kind:"gul", flag:"rg1"},
+    {x:44, y:10, kind:"gul", flag:"rg2"},
+    {x:24, y:24, kind:"gul", flag:"rg3"},
+    {x:44, y:23, kind:"sapka", flag:"q_sapka_b", show:()=>flag("q_sapka_a")},
   ],
   yagmur:[
-    {x:44, y:24, kind:"can", flag:"q_can_b", show:()=>flag("q_can_a"), text:"Çamurun içinde küçük bir çıngırak. Hatun'un aradığı bu."},
+    {x:44, y:24, kind:"can", flag:"q_can_b", show:()=>flag("q_can_a")},
   ],
+};
+const PICKUP_KIND={
+  gul:  {ic:"q_gul",   name:"Rüzgâr Gülü",  to:"Yaprak'a götür"},
+  sapka:{ic:"q_sapka", name:"Hasır Şapka",  to:"Emine'ye götür"},
+  can:  {ic:"q_can",   name:"Çıngırak",     to:"Hatun'a götür"},
 };
 const pickupsHere=()=>(PICKUPS[AREA]||[]).filter(p=>!flag(p.flag) && (!p.show || p.show()));
 function pickupStep(){                                 // world.js onStep
   const w=G.world, p=pickupsHere().find(q=>q.x===w.tx && q.y===w.ty);
   if(!p) return false;
-  runScript(async ()=>{
-    setFlag(p.flag); sfx("caught");
-    const n=["rg1","rg2","rg3"].filter(f=>flag(f)).length;
-    await say(p.kind==="gul" ? [p.text, n<3 ? `Rüzgâr gülü ${n}/3.` : "Üçü de tamam! Yaprak'a götür."] : p.text);
-  });
+  setFlag(p.flag); sfx("caught"); updateWorldHud();
+  const k=PICKUP_KIND[p.kind], n=["rg1","rg2","rg3"].filter(f=>flag(f)).length, gul=p.kind==="gul";
+  gotCard({ic:k.ic, name:k.name, note:gul ? n+"/3" : "", hd:"Görev eşyası",
+           ft: gul && n<3 ? `Köyde ${3-n} tane daha var` : gul ? "Üçü de tamam! "+k.to : k.to});
   return true;
 }
 function drawPickup(p,camX,camY){                      // scenery.js drawWorld

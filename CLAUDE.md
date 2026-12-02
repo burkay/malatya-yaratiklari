@@ -254,8 +254,8 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
       (`COAT`, `shed`, `shedShape`, `c.litter`). **Never blood or wounds.**
 - [x] v3.9.7 — body wear per species (`ruffle`/`cracks`/`bare`/`leafCol`,
       `h.wear`); the loser **falls** (`{fall}`: `FLOP`, `TOPPLE_R`), the
-      winner **cheers** (`cheer`); `doorSound(to,from)`; gifts pop up on a
-      card (`gotCard`, fed by `give()`): never "…aldın!" in the dialogue box.
+      winner **cheers** (`cheer`); `doorSound(to,from)`; gifts and quest
+      pickups pop up on a card (`gotCard`): never "…aldın!" in the dialogue box.
 - [ ] **v2 plan (2026-11-30): all of v2.0–v3.8 done.** Left, the user's call:
       merge `v2` into `main`. `PLAN.md` (Turkish) has every decision. Rules:
       - Work on branch **`v2`**; `main` auto-deploys to Render, so merge a

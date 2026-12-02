@@ -90,6 +90,7 @@ function loadSlot(n){
   const d=readSlot(n);
   if(!d) return false;
   G.slot=n; SET.slot=n; saveSettings();
+  if(typeof gotClear==="function") gotClear();        // ui.js: no card left over from the game that was open
   G.roster=d.roster; G.party=d.party; syncLead();
   G.bag=d.bag; G.money=d.money; G.flags=d.flags; G.play=d.play; G.garden=d.garden;
   G.name=d.name; G.look=d.look; G.dex=d.dex; G.evo=null; G.cut=false;

@@ -50,6 +50,7 @@ function resetGame(slot){
   G.flags={}; G.play=0; G.slot=slot; G.world=null; G.cut=false; G.garden=newGarden();
   G.player=null; G.enemy=null; G.partyMon=null; G.trainer=null; G.battleDone=null;
   G.busy=false; G.over=false;
+  if(typeof gotClear==="function") gotClear();        // ui.js: no "you got something" card left over from the last game
 }
 
 /* ---------- Party helpers (party = ordered ids ≤6; box = roster − party) ----- */

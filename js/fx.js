@@ -116,6 +116,10 @@ const ICONS={
   swap:  `<path d="M5 9h11l-3-3M19 15H8l3 3" fill="none" stroke="#5fd0c5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
   trophy:`<path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="#f3c23a"/><path d="M7 4.6H4.2v1.6A3 3 0 0 0 7.2 9.2M17 4.6h2.8v1.6a3 3 0 0 1-3 3" fill="none" stroke="#f3c23a" stroke-width="1.8"/><path d="M11 13h2v4.2h-2z" fill="#c9962a"/><rect x="7.5" y="17" width="9" height="3.6" rx="1.2" fill="#8a5a2f"/><path d="M9.3 4.6v3.2" stroke="rgba(255,255,255,.5)" stroke-width="1.4" stroke-linecap="round"/>`,
   star:  `<path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z" fill="#f3c23a"/>`,
+  // quest items found on the ground (olay.js PICKUP_KIND): a pinwheel, a straw hat, a little bell
+  q_gul: `<path d="M12 10v12.5" stroke="#8a5a2f" stroke-width="2" stroke-linecap="round"/><path d="M12 10V1.5l6.5 4.5z" fill="#e0532f"/><path d="M12 10h8.5L16 16.5z" fill="#f3c23a"/><path d="M12 10v8.5L5.5 14z" fill="#4ea8ff"/><path d="M12 10H3.5L8 3.5z" fill="#6be07a"/><circle cx="12" cy="10" r="1.7" fill="#fff"/>`,
+  q_sapka:`<ellipse cx="12" cy="16" rx="10.5" ry="4" fill="#d8b877"/><path d="M5.5 15.5a6.5 7.5 0 0 1 13 0z" fill="#e8cc8a"/><path d="M5.7 13.4h12.6v2.1H5.7z" fill="#b8324a"/>`,
+  q_can: `<path d="M11 1.5h2v3h-2z" fill="#a8861f"/><path d="M12 4a6 6 0 0 1 6 6v5l2 3.2H4L6 15v-5a6 6 0 0 1 6-6z" fill="#f3c23a"/><path d="M8.5 9.5a3.5 3.5 0 0 1 2.6-3.3" fill="none" stroke="#fff1a8" stroke-width="1.4" stroke-linecap="round"/><circle cx="12" cy="20.3" r="2" fill="#a8861f"/>`,
   again: `<path d="M19 12a7 7 0 1 1-2.3-5.2" fill="none" stroke="#ffd27a" stroke-width="2.6" stroke-linecap="round"/><path d="M18.2 2.6v5h-5" fill="none" stroke="#ffd27a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
   run:   `<circle cx="14" cy="5" r="2.4" fill="#f0c39a"/><path d="M13 8l-4 3 1 4-3 5M12 12l4 3v5M10 9l5 1 3 2" fill="none" stroke="#eaf0ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
 };

@@ -277,7 +277,19 @@ await step("a gift comes up on a card of its own, not as a line of dialogue", `
   try{ delete G.flags.g_fidan; await d.talk(d); } finally { say = say0; }
   if(said.some(l => /ald\u0131n/.test(l))) throw new Error("a line of dialogue still says what you got: " + said.find(l => /ald\u0131n/.test(l)));
   if(G.bag.fidan !== had + 5) throw new Error("Dursun's saplings did not arrive");
-  return "card: " + txt.trim();`);
+  // quest items lying on the ground: each comes up on the card too, and opens no dialogue
+  const found = [];
+  for(const area in PICKUPS){ T.fresh(); G.flags.q_sapka_a = G.flags.q_can_a = true; T.go(area); await T.wait(120);
+    for(const p of PICKUPS[area]){ document.querySelector("#got").classList.add("hidden"); GOT = [];
+      placePlayer(p.x, p.y, "down"); if(!pickupStep()) throw new Error("nothing was picked up at " + area + " " + p.x + "," + p.y);
+      await T.wait(120); const c = document.querySelector("#got"), k = PICKUP_KIND[p.kind];
+      if(c.classList.contains("hidden") || !c.textContent.includes(k.name) || !c.textContent.includes("Görev eşyası")) throw new Error("no quest card for " + p.flag + ": " + c.textContent);
+      if(!c.querySelector("svg path")) throw new Error("the quest card for " + p.flag + " has no picture");
+      if(DLG.active || G.cut) throw new Error("picking up " + p.flag + " opened the dialogue box");
+      if(!G.flags[p.flag]) throw new Error(p.flag + " was not recorded");
+      found.push(c.textContent.trim()); } }
+  await T.alive("after the pickups");
+  return "card: " + txt.trim() + " | quest items: " + found.join(" · ");`);
 
 await step("every menu opens and closes", `
   T.fresh(); T.go("bahce"); await T.wait(200); const seen = [];

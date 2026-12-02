@@ -70,15 +70,17 @@ function toast(msg){                                  // short, non-blocking not
 /* "You got something" — a card of its own at the top of the screen, never a line in the dialogue box
    (there it read as more talk: user, v3.9.7). give() and giveMoney() (act1.js) feed it, a seal adds a
    row too; things got together share one card. It stays while a conversation is going on and a few
-   seconds more.  row: {ic: icon name, name, n? (×n), note? (e.g. "2/5"), bag?: it went into the bag} */
+   seconds more.  row: {ic: icon name, name, n? (×n), note? (e.g. "2/5"), bag?: it went into the bag,
+   hd?, ft?: this row's own heading and foot for the card — a quest item found on the ground (olay.js)} */
 let GOT=[], gotTimer=0;
+function gotClear(){ clearTimeout(gotTimer); GOT=[]; $("#got").classList.add("hidden"); }   // a new or loaded game starts without a leftover card
 function gotCard(row){
   const same=GOT.find(r=>r.name===row.name && !r.note && !row.note);
   if(same) same.n=(same.n||0)+(row.n||0); else GOT.push(Object.assign({},row));
-  const el=$("#got"), bag=GOT.some(r=>r.bag);
-  el.innerHTML=`<div class="hd">${GOT.every(r=>r.bag) ? "Yeni eşya" : "Kazandın"}</div>`+
-    GOT.map(r=>`<div class="row">${icon(r.ic)}<span>${r.name}</span><b>${r.note || ("×"+r.n)}</b></div>`).join("")+
-    (bag ? `<div class="ft">Çantana eklendi</div>` : "");
+  const el=$("#got"), bag=GOT.some(r=>r.bag), hd=GOT.filter(r=>r.hd).pop(), ft=GOT.filter(r=>r.ft).pop();
+  el.innerHTML=`<div class="hd">${hd ? hd.hd : GOT.every(r=>r.bag) ? "Yeni eşya" : "Kazandın"}</div>`+
+    GOT.map(r=>`<div class="row">${icon(r.ic)}<span>${r.name}</span><b>${r.note || (r.n ? "×"+r.n : "")}</b></div>`).join("")+
+    (ft ? `<div class="ft">${ft.ft}</div>` : bag ? `<div class="ft">Çantana eklendi</div>` : "");
   el.classList.remove("hidden"); el.style.animation="none"; void el.offsetWidth; el.style.animation="";   // pop again
   clearTimeout(gotTimer);
   const wait=()=>{ gotTimer=setTimeout(()=>{ if(DLG.active) return wait(); el.classList.add("hidden"); GOT=[]; }, 3000+GOT.length*500); };
