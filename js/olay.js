@@ -127,14 +127,14 @@ NPCS.aslantepe.push(
 GUARD.kaya.pre=async ()=>{
   const K="Kaya", n=["t_kazici1","t_kazici2"].filter(f=>flag(f)).length;
   if(n>=2){
-    if(!flag("kaya_ok")){ setFlag("kaya_ok"); await say({who:K, text:"Kazma sesi kesildi. Eline sağlık; höyük nefes aldı."}); }
+    if(!flag("kaya_ok")){ setFlag("kaya_ok"); await say({who:K, text:"Kazma sesi kesildi. Eline sağlık; höyük de ben de rahat bir nefes aldık."}); }
     return true;
   }
   if(!flag("kaya_gorev")){
     setFlag("kaya_gorev");
-    await say(whoSays(K, ["Hoş geldin yolcu. Mühürden önce höyüğün bir derdi var.",
+    await say(whoSays(K, ["Hoş geldin. Mühre geçmeden önce çözmemiz gereken bir sorun var.",
       "Taş halkanın dışında iki Defineci toprağı oyuyor: biri batıdaki otlukta, öbürü doğudaki çalılıkta. Onlar kazdıkça taş huzursuzlanıyor.",
-      "İkisini de kov. Sonra gel, seni sınayayım."]));
+      "İkisini de gönder. Sonra gel, seni deneyeyim."]));
   } else await say({who:K, text:`Defineciler hâlâ kazıyor (${n}/2 kovuldu). Biri halkanın batısındaki otlukta, öbürü doğusundaki çalılıkta.`});
   return false;
 };
@@ -159,9 +159,9 @@ GUARD.alaz.pre=async ()=>{
   }
   if(!flag("alaz_gorev")){
     setFlag("alaz_gorev");
-    await say(whoSays(A, ["Demek mühür için geldin. Burada her sınav ateşle başlar.",
+    await say(whoSays(A, ["Demek mühür için geldin. Güzel! Ama burada her sınav ateşle başlar.",
       "Nemrut'un taş başlarının doğu dibinde eski bir ocak yanar; köyün ateşi oradan gelir. Git, bir parça köz al, söndürmeden bana getir.",
-      "Ateşi taşımayı bilene mührü emanet ederim."]));
+      "Ateşi taşımayı bilen, mührü de taşır."]));
   } else await say({who:A, text: flag("koz") ? "Kapıdaki maskeliyi savuşturmadan içeri girmişsin… Yok, olmaz; önce onu hallet."
                                               : "Köz, taş başların doğu dibindeki ocakta. Yolun batı yanında, dolmuşun arkasında."});
   return false;
@@ -192,13 +192,13 @@ async function cemreTalk(){
   const r=await wildFight("korpuhu",21);
   if(!r.won && !r.caught) return;                      // ran or lost: she is still there
   setFlag("cemre");
-  await say([{who:C, text:"Kaçtı! Çok güçlüsün. Annem şifahanenin orada; yolu artık bulurum!"},
+  await say([{who:C, text:"Kaçtı! Sen acayip güçlüsün! Annem şifahanenin orada; yolu artık bulurum!"},
              "Cemre koşarak köye döndü. Eren'e haber ver."]);
 }
 NPCS.yagmur.push(
   { id:"cemre",  x:8,  y:24, w:true, dir:"up",   look:"kiz2", talk:cemreTalk, show:()=>flag("eren_gorev") && !flag("cemre") },
   { id:"cemre2", x:14, y:15, w:true, dir:"down", look:"kiz2", show:()=>flag("cemre"),
-    talk:talk("Cemre", ()=>"Annemi buldum! Teşekkür ederim. Sazlığa bir daha tek başıma gitmeyeceğim.") });
+    talk:talk("Cemre", ()=>"Annemi buldum! Çok teşekkür ederim. Sazlığa bir daha tek başıma gitmek yok, söz!") });
 GUARD.eren.pre=async ()=>{
   const E="Eren";
   if(flag("cemre")){
@@ -244,15 +244,15 @@ function eventHint(){
    ============================================================ */
 const ERRANDS=[
   { area:"nemrut", npc:"koz_k", who:"Közlü Fatma", flag:"q_azik", title:"Fatma'nın azığı",
-    ask:"Ocak başındaki işçilere azık lazım. Bahçenden üç Gün Kurusu getirirsen sevinirim; karşılıksız bırakmam.",
+    ask:"Ocak başındaki işçiler acıktı, atıştırmalık lazım. Bahçenden üç Gün Kurusu getirirsen çok sevinirim; karşılıksız bırakmam.",
     hint:"Köz'de Közlü Fatma üç Gün Kurusu istiyor.",
     ready:()=>(G.bag.kuru||0)>=3, pay:()=>{ G.bag.kuru-=3; give("bakir",2); giveMoney(150); },
-    thanks:"Üç Gün Kurusu! İşçiler dua edecek. Al, iki Bakır Küp'le 150 altın senin." },
+    thanks:"Üç Gün Kurusu! İşçiler bayılacak. Al, iki Bakır Küp'le 150 altın senin." },
   { area:"aslantepe", npc:"hoyuk_k", who:"Halil Dede", flag:"q_bozkurt", title:"Halil Dede'nin kurdu",
-    ask:"Geceleri bozkırda Bozkurt ulur; sürüden korkarım. Bir tanesini yoldaş edip göstersen, belki korkum geçer.",
+    ask:"Geceleri bozkırda Bozkurt uluyor; itiraf edeyim, biraz korkuyorum. Birini yoldaş edip bana göstersen belki korkum geçer.",
     hint:"Höyük'te Halil Dede bir Bozkurt görmek istiyor.",
     ready:()=>!!G.roster.bozkurt, pay:()=>give("pestil",2),
-    thanks:"Bak hele, kuzu gibi duruyor! Korkum geçti. Al evlat, iki Pestil." },
+    thanks:"Şuna bak, kuzu gibi duruyor! Korkum geçti. Al, iki Pestil senin." },
   { area:"gunes", npc:"gunes_k", who:"Sabri Dede", flag:"q_alapul", title:"Sabri Dede'nin göleti",
     ask:"Göletimizde eskiden benekli balıklar oynaşırdı; Alapul derlerdi. Gözüm artık seçmiyor. Oltayla bir tane tutup gösterir misin?",
     hint:"Günova'da Sabri Dede bir Alapul görmek istiyor.",

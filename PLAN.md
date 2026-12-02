@@ -1,8 +1,31 @@
 # Malatya Yaratıkları — v2 İyileştirme Planı
 
-> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.12 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
+> Durum: **v2.0 Temel, v2.1 Perde 1, v2.2 Büyüme, v2.3 Görsel dünya, v2.4 Ses, v2.5 Perde 2–3, v2.5.1 ve v2.5.2 Müzik, v2.6 Yan sistemler, v3.0, v3.1, v3.1.1 ve v3.2 v, v3.3–v3.9.13 tamamlandı (`v2` dalında), oynayıp onaylaman bekleniyor.**
 > Plandaki bütün sürümler bitti. Sıradaki adım senin onayınla: `v2` dalını `main` ile birleştirmek ve siteyi `main`'den yayınlamak. Kararlar 2026-11-30'da alındı; temel alınan sürüm v1.9.
 > Çevrimiçi deneme: <https://burkay.github.io/malatya-yaratiklari/> (şimdilik `v2` dalını yayınlıyor).
+
+## v3.9.13'te yapılanlar (köylülerin ve eğitmenlerin replikleri)
+
+Geri bildirimin: çete repliklerinden sonra "Evet, onları da" (köylülerin ve öbür eğitmenlerin replikleri de modernleşsin).
+
+88 replik yeniden yazıldı (altı dosyada). Kimin sesi nasıl değişti:
+
+- **Eğitmenler (Kerem, Sami, Derya, Hüseyin, Davut, Cemile, Zeynep, Ali, İhsan):** Üç kelimelik espriler yerine ikinci bir cümlesi
+  olan, bugün konuşulduğu gibi replikler ("maç", "rövanş", "moralim sıfır", "stüdyom", "skor da senin").
+- **Poyraz:** Bugünün çocuğu gibi konuşuyor ("İddiaya var mısın?", "bunu bir kenara yaz", "Yine mi ya?"). Kazan iddiası duruyor.
+- **Bekçiler (Irmak, Kaya, Alaz, Yaprak, Eren):** Ağırbaşlılıkları duruyor ama atasözü gibi değil, insan gibi konuşuyorlar. Arenadaki
+  replikleri de aynı tarza geçti.
+- **Çocuklar (Elif, Cemre):** "Taktik şu", "Bence", "acayip güçlüsün", "söz!".
+- **Köylüler (Hasan Dede, Nuri Amca, Gülsüm, Közlü Fatma, Sabri Dede, Bekir Dede…):** Yaşlılar yaşlı gibi konuşmayı sürdürüyor; yalnızca
+  kalıp sözler gitti, yer yer bugünden bir ayrıntı geldi ("görüntülü aramayla idare ediyoruz", "mesaideyim").
+- **Şifacılar:** "Turp gibi" yerine "gayet formda"; "Tamamdır!".
+
+**Bilerek değişmeyenler:** Yol tarifi, tür ipucu, görevin ne istediği ve ödül sayıları kelimesi kelimesine aynı. Anlatıcı satırları,
+kullanım açıklamaları, tabelalar, Battalruh'un sözleri, Tellal Hıdır'ın "Duyduk duymadık demeyin!"i ve Zeliha Nine'nin hikâyeyi
+anlatan satırları aynı kaldı. Zaten iyi bulduğum replikleri de bıraktım (örneğin Emine'nin uçan şapkası, Halil Dede'nin taş kapısı).
+
+**Bilmen gerekenler:** Hangi repliğin "basit" kaçtığına ben karar verdim; senin kulağına hâlâ eski gelen biri olursa adını söylemen
+yeter. Karakterler "savaş" yerine çoğu yerde "maç" diyor; düğmenin adı "Savaş" olarak duruyor.
 
 ## v3.9.12'de yapılanlar (aynı türden ikinci yaratık, zayıflatma etiketi, çete replikleri)
 
@@ -1092,6 +1115,7 @@ Dört alanın hepsi tam derinlikte işlenecek.
 | **v2.5.1 Müzik** | Gerçek çalgıya yakın sesler, yankı, uzun düzenlemeler, her savaş türüne ayrı ezgi |
 | **v2.5.2 Müzik** | "Oryantal ama modern": tek çalgı + soru–cevap, modern ritim bölümü, köy nakaratları, duruşlar |
 | **v2.6 Yan sistemler** | Kayısı yetiştirme (dik, sula, topla, kurut, sat), balık tutma (olta, Alapul ve Gölağa); 8-bit ses seçeneği kalktı |
+| **v3.9.13** | Köylülerin, eğitmenlerin, bekçilerin ve Poyraz'ın replikleri bugünün Türkçesiyle (88 replik) |
 | **v3.9.12** | Aynı türden ikincisi: güçlü olan gerçekten kalıyor, ekran hangisi olduğunu ve hamlelerini yazıyor; zayıflatma/güçlendirme etiketi; çete replikleri, "Sedat Abi" |
 | **v3.9.11** | Ses efektleri daha modern: yuvarlak tahta / cam / çan tonları, yumuşak vuruşlar, hafif yankı |
 | **v3.9.10** | Bütün ses efektleri (menü, konuşma, savaş, hamleler, yaratık sesleri, kapılar) eski el konsolu tarzında |

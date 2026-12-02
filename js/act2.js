@@ -102,7 +102,7 @@ const DRIVER={ bahce:[11,6], kanyon:[2,7], nemrut:[8,7], aslantepe:[13,2], kar:[
 const STOPS ={ bahce:[11,7], kanyon:[2,8], nemrut:[8,8], aslantepe:[12,2], kar:[7,8], yagmur:[16,8], gunes:[7,8], ruzgar:[19,8] };
 async function dolmusTalk(){
   const D="Dolmuşçu";
-  if(!flag("seal_su")){ await say({who:D, text:"Yollar kapalıyken dolmuş mu işler? Su Mührü bulunsun, o zaman kalkarız."}); return; }
+  if(!flag("seal_su")){ await say({who:D, text:"Yollar kapalıyken dolmuş mu çalışır? Su Mührü bulunsun, o zaman kalkarız."}); return; }
   const list=Object.keys(STOPS).filter(id=>id!==AREA && G.flags["v_"+id]);
   if(!list.length){ await say({who:D, text:"Daha gittiğin başka köy yok. Bir kere yürüyerek uğra; sonrasında ben götürürüm."}); return; }
   const i=await ask({who:D, text:"Nereye gidiyoruz? Zeliha Nine'nin yolcusundan para alınmaz."},
@@ -119,17 +119,17 @@ const rivalMon=lvl=>[evoAt(G.flags.rival||"aslatas",lvl), lvl];
 Object.assign(TRAINERS,{
   // --- Höyük / Köz (Sv 10–15) ---
   huseyin:{ name:"Hüseyin", cls:"Çoban", money:90, party:[["bozkurt",11],["komes",11]],
-    intro:"Höyüğün etrafında dolanan sen misin? Sürümü ürkütme, gel yaratıklarımız konuşsun.",
-    win:"Sürü de ben de sakinleştik. Geç bakalım.", after:"Höyüğün içinden geceleri kazma sesi geliyor. Koyunlar bile uyuyamıyor." },
+    intro:"Höyüğün etrafında dolanan sen misin? Koyunlarım zaten gergin. Gel, bu işi yaratıklarımız çözsün.",
+    win:"Tamam, sürü de sakinleşti ben de. Geçebilirsin.", after:"Geceleri höyüğün içinden kazma sesi geliyor. Koyunlar uyuyamıyor; onları saymaya kalkınca ben de uyuyamıyorum." },
   davut:{ name:"Davut", cls:"Kömürcü", money:90, party:[["nemralev",11],["komes",12]],
-    intro:"Köz'de yürüyen ısınır, duran yanar! Durdun bak… Savaş o zaman.",
-    win:"Elim kömür, yüzüm kül. Sen kazandın.", after:"Alaz'ın konağı yolun hemen üstünde. Ateşle oynamayı sever, hazırlıklı git." },
+    intro:"Köz'de kural basit: yürüyen ısınır, duran yanar. Sen durdun… O zaman maç yapıyoruz!",
+    win:"Elim kömür, yüzüm kül, skor da senin. Tebrikler.", after:"Alaz'ın konağı yolun hemen üstünde. Ateşle oynamayı çok sever; hazırlıklı git." },
   kaya:{ name:"Kaya", cls:"Taş Bekçisi", money:350, music:"boss", party:[["bozkurt",13],["orcikan",14],["aslatas",15]] },
   alaz:{ name:"Alaz", cls:"Ateş Bekçisi", money:350, music:"boss", party:[["korbaykus",13],["gunbas",14],["nemralev",15]] },
   // --- Günova / Beydağı (Sv 15–17) ---
   cemile:{ name:"Cemile", cls:"Bahçeci", money:130, party:[["gunbas",15],["dutkus",15]],
-    intro:"Bu sıcakta gezen ya delidir ya kahraman. Hangisi olduğunu anlayalım!",
-    win:"Kahramanmışsın. Git bir gölgeye otur.", after:"Güneşte Ateş hamleleri daha çok yakar, Su hamleleri buharlaşır. Aklında olsun." },
+    intro:"Bu sıcakta dışarıda gezen ya çok cesurdur ya da başına güneş geçmiştir. Hangisi olduğunu görelim!",
+    win:"Cesurmuşsun. Yine de git bir gölgeye otur, su iç.", after:"Güneşte Ateş hamleleri daha çok yakar, Su hamleleri buharlaşır. Aklında olsun." },
   rival2:{ name:"Poyraz", cls:"Rakip", soft:true, money:200, music:"rival",
     party:()=>[rivalMon(17), ["korbaykus",15]],
     loseText:"Poyraz bu sefer hazırlıklıydı. Yaratıklarını gölgede dinlendirdin." },
@@ -137,18 +137,18 @@ Object.assign(TRAINERS,{
     intro:["Dur! Bu yol bakım çalışması nedeniyle kapalı. Tabelayı da ben yazdım.","Mühürleri toplayan sensin, değil mi? Sedat Abi fotoğrafını gruba attı, hepimiz seni tanıyoruz!"],
     win:"Nasıl oldu bu şimdi? Sedat Abi'ye “yol kendiliğinden açıldı” derim artık…", after:"…" },
   zeynep:{ name:"Zeynep", cls:"Kayakçı", money:130, party:[["kartilki",15],["tohmakan",15]],
-    intro:"Karda iz bırakmadan yürüyemezsin; seni çoktan gördüm!",
-    win:"Kaydım, düştüm. Güzel savaştı.", after:"Karda Ateş hamleleri zayıflar. Kartilki bunu iyi bilir." },
+    intro:"Karda iz bırakmadan yürüyemezsin; seni ta yukarıdan gördüm. Hadi, kayaklarımı çıkarmadan bir maç!",
+    win:"Kaydım, düştüm, kaybettim. Olsun, çok iyi maçtı!", after:"Karda Ateş hamleleri zayıflar. Kartilki bunu iyi bilir." },
   balyoz:{ name:"Balyoz", cls:"Defineci", money:220, party:[["aslakaya",16],["kartilki",16],["bozkurt",17]],
     intro:["Brr… Bu soğukta nöbet mi olur? Sedat Abi sıcacık odasında çay içiyordur şimdi.","Neyse, mesai mesaidir: buradan geçiş yok!"],
     win:"Dondum, yenildim… Ben bu işi bırakıyorum. Eve gidip çorba içeceğim.", after:"…" },
   // --- Rüzgârtepe / Sürgü (Sv 19–23) ---
   ali:{ name:"Ali", cls:"Uçurtmacı", money:170, party:[["yelyaprak",19],["pekmezkanat",19]],
-    intro:"Uçurtmam kaçtı, sinirim tepemde. Biraz savaşsam geçer!",
-    win:"Geçti. Uçurtma hâlâ yok ama.", after:"Bekçi Yaprak'ın konağı ileride. Rüzgâr gibi hızlı yaratıkları vardır." },
+    intro:"Uçurtmam kaçtı, moralim sıfır. Bir maç yapsam belki düzelir!",
+    win:"Moralim düzeldi. Uçurtma hâlâ yok ama.", after:"Bekçi Yaprak'ın konağı ileride. Yaratıkları rüzgâr gibi hızlıdır, haberin olsun." },
   ihsan:{ name:"İhsan", cls:"Yağmurcu", money:170, party:[["yagkurba",19],["sazejder",19]],
-    intro:"Şemsiye mi? Sürgü'de şemsiye taşıyana gülerler. Savaşana ise saygı duyarlar!",
-    win:"Saygı duydum.", after:"Yağmurda Su hamleleri güçlenir. Eren'in yaratıkları bunu sonuna kadar kullanır." },
+    intro:"Şemsiye mi arıyorsun? Sürgü'de şemsiye taşıyana gülerler. Maç yapana ise saygı duyarlar!",
+    win:"Saygı duydum. Hem de çok.", after:"Yağmurda Su hamleleri güçlenir. Eren'in yaratıkları bunu sonuna kadar kullanır." },
   yaprak:{ name:"Yaprak", cls:"Meyve Bekçisi", money:450, music:"boss", party:[["yelyaprak",20],["pekmezkanat",21],["altinsah",22]] },
   eren:{ name:"Eren", cls:"Ruh Bekçisi", money:450, music:"boss", party:[["bulutkurba",21],["korpuhu",22],["tipitilki",23]] },
   // --- the palace (Sv 23–27) ---
@@ -180,20 +180,20 @@ function guardianTalk(o){
 }
 const GUARD={
   kaya:{ id:"kaya", who:"Kaya", seal:"tas", sealName:"Taş", reward:()=>give("pestil",2),
-    intro:["Dur yolcu. Höyüğün taşı sabırlıdır; acele edeni yorar.","Su Mührü'nü almışsın, gördüm. Taş'ınki o kadar kolay kopmaz. Hazırsan başlayalım."],
-    win:["Taş yerinden oynadı demek… Helal olsun.","Taş Mührü senin. İki Pestil'i de al, güney yolu uzundur."],
+    intro:["Yavaş gel. Burada her şey taş gibidir: sabırlı, ağır, inatçı. Ben de dahil.","Su Mührü'nü almışsın, gördüm. Taş'ınki o kadar kolay gelmez. Hazırsan başlayalım."],
+    win:["Taşı yerinden oynattın… Bunu pek kimse başaramaz. Tebrikler.","Taş Mührü senin. İki Pestil'i de al; güney yolu uzundur."],
     after:"Güneyde Günova var; oradan Rüzgârtepe'ye geçilir. Meyve Mührü orada, Yaprak'ta." },
   alaz:{ id:"alaz", who:"Alaz", seal:"ates", sealName:"Ateş", reward:()=>give("pestil",2),
-    intro:["Köz'e hoş geldin! Burada soğukkanlı olan kazanır; sıcağa kapılan yanar.","Mührü istiyorsan ateşimden geçeceksin."],
-    win:["Vay… Ateşi harlayan değil, tutmasını bilen kazanıyormuş.","Ateş Mührü senin. İki Pestil de benden. Doğuda Beydağı var, sıkı giyin."],
+    intro:["Köz'e hoş geldin! Burada kural tek: soğukkanlı kalan kazanır, heyecana kapılan yanar.","Mührü istiyorsan önce beni geçeceksin. Uyarayım, ben biraz sıcak oynarım!"],
+    win:["Vay be… Demek ateşi körükleyen değil, kontrol eden kazanıyormuş. Not aldım.","Ateş Mührü senin. İki Pestil de benden. Doğuda Beydağı var; sıkı giyin."],
     after:"Beydağı'nın ötesi Sürgü. Ruh Mührü'nü Eren saklar; onu yağmurun altında ara." },
   yaprak:{ id:"yaprak", who:"Yaprak", seal:"meyve", sealName:"Meyve", reward:()=>{ give("altin",1); give("pestil",2); },
-    intro:["Rüzgârtepe'de her şey savrulur: yaprak da, plan da.","Bakalım seninki rüzgâra dayanıyor mu?"],
-    win:["Köklerin sağlammış. Meyve Mührü'nü hak ettin.","Bir Altın Küp'le iki Pestil de yanında gitsin. Bahçelerin çiçek açması sana kaldı."],
-    after:"Rüzgâr dindiğinde kayısı çiçeğinin kokusu buraya kadar gelir. İnşallah bu yıl da gelir." },
+    intro:["Rüzgârtepe'de her şey uçar: yaprak da, şapka da, plan da.","Bakalım senin planın rüzgâra dayanıyor mu?"],
+    win:["Köklerin sağlammış, hiç sallanmadın. Meyve Mührü'nü hak ettin.","Bir Altın Küp'le iki Pestil de yanında gitsin. Bahçelerin çiçek açması artık sana bağlı."],
+    after:"Rüzgâr dinince kayısı çiçeğinin kokusu buraya kadar gelir. Umarım bu yıl da gelir." },
   eren:{ id:"eren", who:"Eren", seal:"ruh", sealName:"Ruh", reward:()=>{ give("altin",1); give("pestil",2); },
-    intro:["Yağmurun sesi kalabalıktır ama dinlemesini bilene tek tek konuşur.","Ruh Mührü'nü taşıyacak el titrememeli. Göster bakalım."],
-    win:["Elin titremedi. Emanet artık sende; bir Altın Küp'le iki Pestil de.","Battalruh'un uykusu hafifledi, hissediyorum. Acele et."],
+    intro:["Yağmurun sesi kalabalıktır. Ama dinlemeyi bilirsen her damla ayrı bir şey söyler.","Ruh Mührü'nü taşıyacak el titrememeli. Seninkine bir bakalım."],
+    win:["Elin hiç titremedi. Mühür artık sende; bir Altın Küp'le iki Pestil de.","Battalruh'un uykusu hafifledi, hissediyorum. Acele et."],
     after:"Mühürler bir araya gelince höyüğün kapısı açılır. Orada seni bekleyen yalnız Defineciler değil." },
 };
 
@@ -229,7 +229,7 @@ AREA_ENTER.saray = ()=>{
   runScript(async ()=>{
     G.flags.saray_in=true;
     await say(["Taş kapı ağır ağır açıldı. İçeriden kazma sesleri ve boğuk bir uğultu geliyor.",
-               {who:"Zeliha Nine", text:"Geldim işte {ad}. Yaratıkların yorulursa bana gel; gerisini sen bilirsin."}]);
+               {who:"Zeliha Nine", text:"Ben de geldim {ad}. Yaratıkların yorulursa bana gel; gerisi sende."}]);
   });
 };
 async function nineSaray(){
@@ -242,7 +242,7 @@ async function rival3Talk(){
   const P="Poyraz";
   if(flag("ending")){ await say({who:P, text:"Burası artık sessiz. Hadi köye dönelim, kazan soğuyor."}); return; }
   if(flag("t_rival3")){ await say({who:P, text:"“Sedat Abi” dedikleri adam içeride. Hadi, sen yaparsın; ben kapıyı tutuyorum."}); return; }
-  const i=await ask({who:P, text:"Vay, benden önce varmışsın! Girmeden son bir prova yapalım mı? Kazanana iki Pestil."}, ["Olur","Sonra"], {cancel:1});
+  const i=await ask({who:P, text:"Vay, benden önce gelmişsin! İçeri girmeden son bir antrenman maçı yapalım mı? Kazanana iki Pestil."}, ["Olur","Sonra"], {cancel:1});
   if(i!==0) return;
   const r=await trainerBattle(TRAINERS.rival3);
   if(r.won) give("pestil",2);
@@ -341,9 +341,9 @@ NPCS.kanyon.push(mkDriver("kanyon"));
 NPCS.nemrut=[ mkDriver("nemrut"),
   mkTrainer("davut",10,7,"down","dede",1),
   mkFolk("koz_k",16,7,"down","koylu","Közlü Fatma", ()=> flag("seal_ates")
-    ? "Alaz seni övdü. Köz'de övgü az bulunur, kıymetini bil."
-    : ["Taş başları gördün mü? Nemrut'un bekçileridir; biz onlara selam vermeden geçmeyiz.",
-       "Korbaykuş'u gündüz arama. Yalnızca gece, közler parlarken çıkar."]) ];
+    ? "Alaz seni övdü. Köz'de övgü zor bulunur, tadını çıkar."
+    : ["Taş başları gördün mü? Nemrut'un bekçileridir. Biz önlerinden selam vermeden geçmeyiz; sen de ver, bir kaybın olmaz.",
+       "Bir de tüyo: Korbaykuş'u gündüz arama. Yalnızca gece, közler parlarken çıkar."]) ];
 NPCS.sifa_n=[mkHealer("sifaci_n","Şifacı Gülizar")];
 NPCS.dukkan_n=[mkKeeper("bakkal_n","Bakkal Sadık",STOCK_A)];
 NPCS.bekci_n=[{ id:"alaz", x:5,y:2, dir:"down", look:"alaz", talk:guardianTalk(GUARD.alaz) }];
@@ -362,24 +362,24 @@ NPCS.gunes=[ mkDriver("gunes"),
   mkTrainer("cemile",9,7,"down","koylu",1),
   { id:"poyraz_g", x:13,y:7, dir:"down", look:"poyraz", sight:2, trainer:"rival2", show:()=>!flag("t_rival2"),
     talk:async ()=>{
-      await say(whoSays("Poyraz", ["{ad}! Sen de mi buradasın? Günova'ya senden önce vardım, haberin olsun.",
-                                   "Yoldaşım büyüdü, görmen lazım. Hadi, yolun ortasında bir tur!"]));
+      await say(whoSays("Poyraz", ["{ad}! Sen de mi buradasın? Günova'ya senden önce geldim, bunu bir kenara yaz.",
+                                   "Yoldaşım kocaman oldu, görmen lazım! Hadi, hemen burada bir maç!"]));
       const r=await trainerBattle(TRAINERS.rival2);
       healParty(); setFlag("t_rival2"); updateWorldHud();
-      await say({who:"Poyraz", text: r.won ? "Yine mi? Tamam… Doğu yolunu Defineciler kesmiş, bilgin olsun. Ben öbür taraftan dolanacağım."
-                                           : "İşte bu! Doğu yolunu Defineciler kesmiş, bilgin olsun. Görüşürüz!"});
+      await say({who:"Poyraz", text: r.won ? "Yine mi ya? Tamam… Doğu yolunu Defineciler kesmiş, haberin olsun. Ben öbür taraftan dolanacağım."
+                                           : "İşte bu! Doğu yolunu Defineciler kesmiş, haberin olsun. Görüşürüz!"});
     } },
   mkTrainer("kazma",20,8,"left","defineci",1,{show:()=>!flag("t_kazma")}),
   mkFolk("gunes_k",18,7,"down","dede","Sabri Dede", ()=> flag("t_kazma")
     ? "Maskeli gitti, yol açıldı. Rüzgârtepe'ye selam söyle."
-    : "Doğu yolunda maskeli biri var; kimseyi geçirmiyor. Rüzgârtepe'deki torunumu göremedim.") ];
+    : "Doğu yolunda maskeli biri var, kimseyi geçirmiyor. Rüzgârtepe'deki torunuma gidecektim; bir haftadır görüntülü aramayla idare ediyoruz.") ];
 NPCS.sifa_g=[mkHealer("sifaci_g","Şifacı Hacer")];
 NPCS.dukkan_g=[mkKeeper("bakkal_g","Bakkal Kemal",STOCK_A)];
 
 NPCS.ruzgar=[ mkDriver("ruzgar"),
   mkTrainer("ali",13,7,"down","cirak",1),
   mkFolk("ruzgar_k",6,7,"down","koylu","Emine", ()=> flag("seal_meyve")
-    ? "Yaprak'ı yenen sen misin? Rüzgâr bile durdu sanki."
+    ? "Yaprak'ı yenen sen misin? Rüzgâr bile bir an durdu sanki."
     : "Burada şapkanı sıkı tut. Geçen hafta benimki Günova'ya kadar uçtu.") ];
 NPCS.sifa_r=[mkHealer("sifaci_r","Şifacı Dudu")];
 NPCS.dukkan_r=[mkKeeper("bakkal_r","Bakkal Nazım",STOCK_B)];
@@ -390,7 +390,7 @@ NPCS.kar=[ mkDriver("kar"),
   mkTrainer("balyoz",20,8,"left","defineci",1,{show:()=>!flag("t_balyoz")}),
   mkFolk("kar_k",10,7,"down","dede","Bekir Dede", ()=> flag("t_balyoz")
     ? "Yol açıldı. Sürgü'ye inerken ayağını sağlam bas, çamurdur."
-    : "Doğu yolunda biri titreyerek nöbet tutuyor. Acıyıp çay götürdüm, içmedi; “görevdeyim” dedi.") ];
+    : "Doğu yolunda biri titreye titreye nöbet tutuyor. Acıdım, çay götürdüm; içmedi, “mesaideyim” dedi.") ];
 NPCS.sifa_k=[mkHealer("sifaci_k","Şifacı Fadime")];
 NPCS.dukkan_k=[mkKeeper("bakkal_k","Bakkal Osman",STOCK_A)];
 

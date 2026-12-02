@@ -37,17 +37,17 @@ Object.assign(TRAINERS,{
     party:()=>[[G.flags.rival||"aslatas", 3]],      // a gentle first fight: Sv 3 knows only Toslama
     loseText:"Poyraz bu sefer daha iyiydi. Zeliha Nine takımını bir güzel toparladı." },
   cirak:{ name:"Kerem", cls:"Çırak", money:40, party:[["komes",3],["dutkus",4]],
-    intro:"Dur bakalım! Yeni yoldaşın mı var? Benimkilerle tanıştırayım.",
-    win:"Vay, iyiymişsin! Zeliha Nine seni boşuna seçmemiş.",
-    after:"Otlarda biraz daha çalışacağım. Bir dahaki sefere hazır ol!" },
+    intro:"Bir dakika, o yeni yoldaşın mı? Çok iyi ya! Hemen benimkilerle tanıştıralım.",
+    win:"Vay, ciddi ciddi iyisin! Zeliha Nine seni boşuna seçmemiş.",
+    after:"Ben biraz daha antrenman yapacağım. Rövanşı isterim, haberin olsun!" },
   balikci:{ name:"Sami", cls:"Balıkçı", money:60, party:[["sazkeler",6]],
-    intro:"Hışt! Balıkları ürkütüyorsun. Madem geldin, bari yaratığımla bir tur at!",
-    win:"Eh. Bugün oltaya da bir şey takılmadı zaten.",
-    after:"Tohma'nın balığı da yaratığı da inatçıdır." },
+    intro:"Şşt, sessiz! Üç saattir bekliyorum, balık tam gelecekti… Neyse, kaçtı zaten. Gel, bari bir maç yapalım!",
+    win:"Bugün ne balık tuttum ne maç aldım. Tam benim günüm.",
+    after:"Tohma'nın balığı da yaratığı da inatçıdır; sabredeceksin. Ben hâlâ sabrediyorum." },
   sazci:{ name:"Derya", cls:"Sazcı", money:80, party:[["tohmakan",6],["komes",7]],
-    intro:"Sazlığın içinde ne arıyorsun? Burası benim çalışma yerim!",
-    win:"Tamam, tamam. Sazlık hepimizin.",
-    after:"Sazkeler'le sazdan düdük yapıyoruz. Yani o kemiriyor, ben üflüyorum." },
+    intro:"Hop, sazlıkta ne işin var? Burası benim stüdyom, prova yapıyorum!",
+    win:"Tamam tamam, sazlık hepimizin. Ama sessiz ol, kayıttayım.",
+    after:"Sazkeler'le ikili olduk: o sazı kemiriyor, ben üflüyorum. Düdük böyle çıkıyor." },
   /* The Defineciler speak today's Turkish (user, v3.9.12: "çok basit diyaloglar, daha modern olsun") and
      their boss is "Sedat Abi", never "Reis". Only the words changed: his id, flags and look stay `reis`. */
   defineci1:{ name:"Kürek", cls:"Defineci", money:120, party:[["komes",6],["aslatas",7]],
@@ -116,18 +116,18 @@ async function nineScene(){
   if(!flag("rival1")){
     const rv=SPECIES[G.flags.rival||"aslatas"].name;
     await say([
-      {who:P, text:`Dur dur dur! {ad} yola çıkıyorsa ben de çıkarım. Benim yoldaşım da ${rv}!`},
-      {who:P, text:"Hadi bir deneme yapalım. Kaybeden, şenlikte kazan karıştırır!"},
+      {who:P, text:`Dur dur dur! {ad} yola çıkıyorsa ben evde oturmam. Benim yoldaşım da ${rv}, tanış!`},
+      {who:P, text:"Hadi bir maç yapalım. İddiaya var mısın? Kaybeden, şenlikte kazan karıştırır!"},
     ]);
     const r=await trainerBattle(TRAINERS.rival1);
     await say({who:P, text: r.won
-      ? "Tamam tamam, şanslıydın! Tohma'ya senden önce varacağım, görürsün."
-      : "Ha! Kazanı sen karıştırıyorsun. Hadi, Tohma'da görüşürüz!"});
+      ? "Tamam tamam, şanstı o! Tohma'ya senden önce varıyorum, orada görüşürüz."
+      : "İşte bu! Kazan sende, kaşığını hazırla. Hadi, Tohma'da görüşürüz!"});
     healParty(); give("kup",5); give("kuru",3);
     setFlag("rival1");                               // Poyraz dashes off; the east gate opens
     sfx("heal");
     await say([
-      {who:N, text:"Deli oğlan, koşa koşa gitti. Sen bir soluklan; yaratığını toparladım."},
+      {who:N, text:"Koşa koşa gitti, deli çocuk. Sen bir nefes al; yaratığını toparladım."},
       {who:N, text:"Al şunları {ad}: beş Kayısı Küpü, üç de Gün Kurusu. Vahşi bir yaratığı yoldaş etmek istersen önce canını azalt, sonra Çanta'dan küp at."},
       {who:N, text:"Doğu kapısından Tohma'ya çık. Yaralanırsan şifahaneye uğra, parası pulu yok. Haydi, yolun açık olsun."},
     ]);
@@ -137,7 +137,7 @@ async function nineTalk(){
   const N="Zeliha Nine";
   if(!flag("rival1")) return nineScene();
   if(flag("seal_su")) return nineAct2();           // act2.js: what is left, and the way to the palace
-  await say({who:N, text:"Tohma doğuda, kapıdan çıkınca. Bekçi Irmak serttir ama haksızlık etmez."});
+  await say({who:N, text:"Tohma doğuda, kapıdan çıkınca. Bekçi Irmak biraz serttir ama adildir; gözün korkmasın."});
 }
 AREA_ENTER.usta_ev = ()=>{ if(!flag("rival1")) runScript(nineScene); };
 
@@ -145,20 +145,20 @@ AREA_ENTER.usta_ev = ()=>{ if(!flag("rival1")) runScript(nineScene); };
 async function irmakTalk(){
   const I="Irmak";
   if(flag("seal_su")){
-    await say({who:I, text:"Su Mührü emin ellerde. Öbür bekçiler de seni sınayacak; suyun sabrını unutma."});
+    await say({who:I, text:"Su Mührü emin ellerde. Öbür bekçiler de seni deneyecek; acele etme, su gibi sakin kal."});
     return;
   }
   await say([
-    {who:I, text:"Demek Zeliha Nine'nin gönderdiği sensin. Kapıdaki maskeliyi de sen kovmuşsun; eline sağlık."},
-    {who:I, text:"Mühür, suyun emaneti. Emaneti de ancak hak edene veririm."},
-    {who:I, text:"Tohma'nın suyu sakin görünür ama akıntısı serttir. Göster bakalım kendini!"},
+    {who:I, text:"Demek Zeliha Nine'nin gönderdiği sensin. Kapıdaki maskeliyi de sen göndermişsin; eline sağlık, epeydir canımı sıkıyordu."},
+    {who:I, text:"Ama mühür bana emanet; öyle herkese veremem. Önce seni bir göreyim."},
+    {who:I, text:"Tohma'nın suyu sakin görünür ama akıntısı serttir. Ben de öyleyim. Hazırsan başlıyoruz!"},
   ]);
   const r=await trainerBattle(TRAINERS.irmak);
   if(!r.won) return;
   G.flags.t_irmak=true; setFlag("seal_su"); sfx("caught");
   gotCard({ic:"seal", name:"Su Mührü", note:"1/5"}); give("bakir",2); give("pestil",2);
   await say([
-    {who:I, text:"Akıntıya karşı yüzmeyi bilmişsin. Su Mührü artık sende. İki Bakır Küp'le iki Pestil de yol azığın olsun."},
+    {who:I, text:"Akıntıya karşı yüzmeyi biliyorsun, tebrikler. Su Mührü artık sende. İki Bakır Küp'le iki Pestil de yanında olsun."},
     {who:I, text:"Öbür parçalar da kendi köylerinde: Taş Mührü Höyük'te, Ateş Mührü Köz'de. Defineciler de peşlerinde; oyalanma."},
     "Höyük ve Köz yolları açıldı. Dolmuşlar da çalışmaya başladı: bir kere yürüyerek gittiğin köye sonra duraktan dönebilirsin.",
   ]);
@@ -170,19 +170,19 @@ async function irmakTalk(){
 NPCS.bahce=[
   { id:"dursun", x:13,y:5, dir:"down", look:"bahcivan", roam:true,
     talk:showQuest({ who:"Bahçıvan Dursun", species:"dutkus", flag:"q_dutkus",
-      ask:"Ağaçlar çiçek açmadı, Dutkuşlar da bahçeye uğramaz oldu. Bir tanesini yakalayıp bana gösterir misin? Özledim keratayı.",
-      thanks:"A, Dutkuş! Demek hâlâ buralardalar; içim rahatladı. Al, bir Bakır Küp'le iki Gün Kurusu senin olsun.",
+      ask:"Ağaçlar çiçek açmadı, Dutkuşlar da bahçeye uğramaz oldu. Bir tane yakalayıp bana gösterir misin? Cıvıltılarını özledim.",
+      thanks:"Aa, Dutkuş! Demek hâlâ buralardalar; içim rahatladı. Al, bir Bakır Küp'le iki Gün Kurusu senin.",
       after:"Dutkuş'una iyi bak. Çiçekler açınca yine gel.",
       reward:()=>{ give("bakir",1); give("kuru",2); } }) },
   { id:"elif", x:8,y:8, dir:"up", look:"kiz", roam:true,
     talk:talk("Elif", ()=> G.party.length
-      ? ["Otların içinde yürürsen vahşi yaratıklar çıkar. Önce canını azalt, sonra küp at; öyle daha kolay yakalanıyor!",
-         "Tek yoldaşla Tohma'ya gitme derim. Buradaki Dutkuş'la Kömeş, Su türüne karşı çok işe yarar."]
-      : "Senin yoldaşın yok mu? Zeliha Nine'ye git, o verir!") },
+      ? ["Otların içinde yürürsen vahşi yaratık çıkıyor! Taktik şu: önce canını azalt, sonra küp at. Öyle çok daha kolay yakalanıyor.",
+         "Bence Tohma'ya tek yoldaşla gitme. Buradaki Dutkuş'la Kömeş, Su türüne karşı çok iyi iş çıkarıyor."]
+      : "Senin daha yoldaşın yok mu? Hemen Zeliha Nine'ye git, o veriyor!") },
   { id:"hasan", x:11,y:13, dir:"right", look:"dede",
     talk:talk("Hasan Dede", ()=> flag("seal_su")
-      ? "Mührü almışsın, helal olsun! Höyük yolu sana açık artık."
-      : "Güneydeki Höyük yolunu kapattılar. Dün geceki gümbürtüden sonra iyi de ettiler.") },
+      ? "Mührü almışsın, bravo! Höyük yolu artık sana açık."
+      : "Güneydeki Höyük yolunu kapattılar. Dün geceki gümbürtüden sonra iyi de yaptılar; ben bile yerimden zıpladım.") },
   { id:"kerem", x:19,y:8, dir:"up", look:"cirak", sight:1, trainer:"cirak", talk:trainerTalk("cirak") },
 ];
 NPCS.usta_ev=[
@@ -200,14 +200,14 @@ NPCS.kanyon=[
     show:()=>!flag("t_defineci1") },
   { id:"nuri", x:8,y:9, dir:"up", look:"dede",
     talk:showQuest({ who:"Nuri Amca", species:"sazkeler", flag:"q_sazkeler",
-      ask:"Sazlıkta bir Sazkeler var, oltamı kemirip duruyor. Yakalayıp bir göster de şu keratanın yüzünü göreyim.",
-      thanks:"Hah, işte bu! Demek oltamı yiyen sendin… Al evlat, iki Pestil. Emeğinin karşılığı.",
-      after:"Oltam artık sağlam. Sazkeler'e selam söyle.",
+      ask:"Sazlıkta bir Sazkeler var, oltamı kemirip duruyor. Bu üçüncü oltam! Yakalayıp bir göster de şu yaramazın yüzünü göreyim.",
+      thanks:"Hah, işte bu! Demek oltalarımı yiyen sendin… Al, iki Pestil; emeğinin karşılığı.",
+      after:"Oltam artık sağlam. Sazkeler'e selam söyle; ama oltama yaklaşmasın.",
       reward:()=>give("pestil",2) }) },
   { id:"gulsum", x:20,y:7, dir:"left", look:"koylu",
     talk:talk("Gülsüm", ()=> flag("t_defineci1")
-      ? "Maskeli gitti, oh! Bu arada: Irmak'ın yaratıkları Su türü. Yanında Meyve türü bir yoldaş varsa işin kolaylaşır; Taş ile Ateş ise suda çabuk yorulur."
-      : "Konağın önündeki maskeli adamı gördün mü? Sabahtan beri kapıda dikiliyor. Bekçi Irmak içeride, haberi bile yok.") },
+      ? "Maskeli gitti, oh be! Bu arada bir tüyo: Irmak'ın yaratıkları Su türü. Yanında Meyve türü bir yoldaş varsa işin kolay; Taş ile Ateş suda çabuk yorulur."
+      : "Konağın önündeki maskeli adamı gördün mü? Sabahtan beri kapıda dikiliyor, hiç hoşuma gitmedi. Bekçi Irmak içeride, haberi bile yok.") },
 ];
 NPCS.bekci_t =[ { id:"irmak", x:5,y:2, dir:"down", look:"irmak", talk:irmakTalk } ];
 NPCS.sifa_t  =[ { id:"sifaci_t", x:4,y:1, dir:"down", look:"sifaci", talk:()=>useHealer("Şifacı Zehra") } ];

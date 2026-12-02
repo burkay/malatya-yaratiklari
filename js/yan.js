@@ -137,7 +137,7 @@ async function sellTalk(who){
     if(!G.party.length || flag("g_fidan")) return errand(n);
     setFlag("g_fidan");
     await say(whoSays("Bahçıvan Dursun", [
-      "{ad}, yola çıkıyormuşsun. Gitmeden bir işin ucundan tutsan?",
+      "{ad}, yola çıkıyormuşsun. Gitmeden sana bir teklifim var.",
       "Çeşmenin doğusunda, çitin arasında dört boş ocak var. Orası artık senin bahçen. Al, iki kayısı fidanı.",
       "Fidanı ocağa dik, çeşmeden sula. Meyveye durunca topla, Zeliha Nine'nin evinin yanındaki sergide kurut.",
       "Gün kurusu yaratığına ilaçtır, bakkala götürürsen paradır. Daha fazla fidanı Bakkal Rıza satıyor." ]));

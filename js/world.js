@@ -583,17 +583,17 @@ async function useHealer(who){
   }
   const hurt=G.party.some(id=>{ const r=G.roster[id]; return r && (r.hp!=null || r.st); });
   if(!hurt){
-    await say({who, text:"Takımın zaten turp gibi. Yine de iyi şanslar!"});
+    await say({who, text:"Takımın zaten gayet formda. Yine de bol şans!"});
     return;
   }
-  await say({who, text:"Yaratıkların yorulmuş. Dur, şöyle bir el atayım…"});
+  await say({who, text:"Yaratıkların yorulmuş. Dur, hemen ilgileniyorum…"});
   for(const id of G.party){
     const r=G.roster[id]; if(!r) continue;
     delete r.hp;                              // absent → restored at full HP
     r.st=null;                                // cure non-volatile status
   }
   jingle("heal"); saveGame(); updateWorldHud();
-  await say({who, text:"Oldu bu iş! Tüm takımının canı ve durumu yenilendi. ✨"});
+  await say({who, text:"Tamamdır! Takımının canı da durumu da yenilendi. ✨"});
 }
 
 /* --- ground details ---

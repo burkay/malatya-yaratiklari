@@ -395,10 +395,10 @@ Old Pokémon games are the design inspiration — this is original IP, not a fan
   facade — plus its `NPCS[roomId]`. Check the tiles against the area's
   builder in `world.js` first, keep the tile below the door walkable, and
   leave a free tile on both sides of a `T_DOLMUS` (it is drawn 54 px wide).
-- A road block is an exit `lock` on the trainer's `t_<id>` flag with the
-  trainer standing nearby: an NPC alone can be walked around.
-- A tile you can talk to: put a script in `TILE_TALK[tile]` (it runs through
-  `runScript` when the player faces the tile and presses A).
+- A road block is an exit `lock` on the trainer's `t_<id>` flag with the trainer standing nearby: an NPC alone can be walked around.
+- A tile you can talk to: put a script in `TILE_TALK[tile]` (it runs through `runScript` when the player faces the tile and presses A).
+- **Dialogue voice** (user, v3.9.12–13: "çok basit diyaloglar, daha modern olsun"): today's Turkish; no three-word punchlines — a trainer
+  gets a second beat; children talk like children now, elders stay elders. Directions, type hints, quest asks, rewards: word for word.
 - Weather that should matter in a fight goes in `weatherMul` / `WEATHER_NOTE`
   (battle.js). Keep it to small type nudges so the Gen-1 core stays intact.
 - **Adding a building**: `rect(…,T_BLD)` + one `T_DOOR` on its bottom row,
